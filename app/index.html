@@ -77,10 +77,14 @@ tr.er td:first-child{box-shadow:inset 3px 0 #d63b3b}tr.av td:first-child{box-sha
 tr.gr td{background:#eaf2ff;color:var(--mu);font-size:11px;text-transform:uppercase;letter-spacing:.05em;padding:6px}
 tr.tt td{font-weight:700;color:var(--ac);padding:4px 6px}
 @media(max-width:900px){.ctlg{grid-template-columns:1fr}}
-table.ajus{width:max-content;table-layout:fixed;min-width:0}
-table.ajus td,table.ajus th{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-table.ajus td input{min-width:0;text-overflow:ellipsis}
-html,body,button,input,select,textarea,table,th,td,small,label{font-family:'Pathway','Segoe UI',system-ui,sans-serif}
+table.ajus{width:max-content;min-width:100%}
+table.ajus td,table.ajus th{white-space:nowrap;position:relative}
+table.ajus td{height:32px}
+table.ajus .sz{display:block;visibility:hidden;height:0;overflow:hidden;white-space:pre;padding:0 14px;font-size:12.5px}
+table.ajus tr:not(.nv) td input{position:absolute;left:0;top:0;width:100%;height:100%;min-width:0;box-sizing:border-box;padding:0 10px}
+table.ajus tr.nv td input{min-width:96px}
+table.ajus th{padding:8px 14px}
+table.ajus td:last-child{padding:0 8px}
 </style>
 </head>
 <body>
@@ -373,16 +377,11 @@ function pintaCtl(f){
 function tabla(){
  const f=lineas(),ej=A.ejercicio;
  const sr=f.filter(([l])=>!/^(R\.)?I\./.test(l.codigo)),sum=k=>rr(sr.reduce((a,[l])=>a+l[k],0));
- const filas=f.slice(0,LIM).map(([l,i])=>`<tr class="${ISS.get(i)==='e'?'er':ISS.get(i)==='a'?'av':''}">${COLS.map(([k,,c])=>`<td class="${c||''}"><input data-e="${i}|${k}" value="${esc(val(l,k))}"></td>`).join('')}<td><button class="pill" data-del="${i}">✕ línea</button></td></tr>`).join('');
+ const filas=f.slice(0,LIM).map(([l,i])=>`<tr class="${ISS.get(i)==='e'?'er':ISS.get(i)==='a'?'av':''}">${COLS.map(([k,,c])=>`<td class="${c||''}"><span class="sz">${esc(val(l,k))}</span><input data-e="${i}|${k}" value="${esc(val(l,k))}"></td>`).join('')}<td><button class="pill" data-del="${i}">✕ línea</button></td></tr>`).join('');
  const nv=NV?`<tr class="nv">${[['fecha','dd/mm/aaaa'],['','' ],['','' ],['factura','nº factura'],['nif','NIF'],['nombre','nombre'],['codigo','código'],['base','base','n'],['pct','% IVA','n'],['cuota','cuota (auto)','n']].map(([k,p,c])=>k?`<td class="${c||''}"><input data-nv="${k}" placeholder="${p}" value="${esc(NV[k]??'')}"></td>`:'<td></td>').join('')}<td><button class="pill" data-nvok>✔ Añadir</button> <button class="pill" data-nvx>✕</button></td></tr>`:'';
  const tot=f.length?`<tr class="tot"><td colspan="7">Total (sin retenciones)</td><td class="n">${fnum(sum('base'))}</td><td></td><td class="n">${fnum(sum('cuota'))}</td><td></td></tr>`:'';
  const mas=f.length>LIM?`<tr><td colspan="11" style="text-align:center;padding:10px">Se muestran ${LIM} de ${f.length}. <button class="pill" data-mas>Mostrar 500 más</button> <button class="pill" data-mas="all">Todas</button></td></tr>`:'';
- // ancho de cada columna = su texto más largo (cabecera incluida), medido con la propia letra
- const cv=tabla.cv??(tabla.cv=document.createElement('canvas').getContext('2d'));
- const medir=(t,f)=>{cv.font=f;return cv.measureText(t).width};
- const anchos=COLS.map(([k,t])=>{let m=medir(t.toUpperCase(),"11px Pathway")+t.length*.6;for(const [l] of f.slice(0,LIM)){const w=medir(String(val(l,k)),"12.5px Pathway");if(w>m)m=w}return Math.ceil(m)+30});
- const cg=`<colgroup>${anchos.map(w=>`<col style="width:${w}px">`).join('')}<col style="width:128px"></colgroup>`;
- return{n:new Set(f.map(([l])=>l.factura)).size,html:`<table class="ajus">${cg}<thead><tr>${COLS.map(([,t,c])=>`<th class="${c||''}">${t}</th>`).join('')}<th></th></tr></thead><tbody>${nv}${filas}${mas}${tot}</tbody></table>`};
+ return{n:new Set(f.map(([l])=>l.factura)).size,html:`<table class="ajus"><thead><tr>${COLS.map(([,t,c])=>`<th class="${c||''}">${t}</th>`).join('')}<th></th></tr></thead><tbody>${nv}${filas}${mas}${tot}</tbody></table>`};
 }
 function pintaLib(){
  const ej=A.ejercicio;
