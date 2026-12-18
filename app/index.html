@@ -1941,7 +1941,7 @@ function leerMayorXls(filas){
  return out.length?out:null;
 }
 // movimientos de una cuenta: la cuenta configurada y sus subcuentas (por prefijo)
-const movCuenta=(e,x)=>{const d=String(x.c||'').replace(/\D/g,'');return (LIBS.MAY||[]).filter(m=>d&&String(m[1]).split('-')[0].replace(/\D/g,'').startsWith(d))};
+const movCuenta=(e,x)=>{const d=String(x.c||'').replace(/\D/g,'');return (LIBS.MAY||[]).filter(m=>d&&casaCta(x.c,String(m[1]).split('-')[0].replace(/\D/g,'')))};
 // movimientos de IVA sacados de los libros (cuota repercutida → 477 haber; cuota soportada → 472 debe)
 function movDeLibros(d){
  const out=[];
@@ -2129,7 +2129,7 @@ function cerrarExt(){pext.classList.remove('show');document.getElementById('back
 async function cargaMayor(f){
  try{const hojas=(await hojasExcel(f)).map(leerMayorXls).filter(Boolean),todas=[].concat(...hojas);if(!todas.length){EXT.msg=['No reconozco el fichero: faltan las columnas fecha, cuenta y debe/haber.',1];return pintaExt()}
   // de un mayor con varias cuentas solo se guardan las de la cuenta abierta (y sus subcuentas), igual que las muestra movCuenta
-  const e0=empActiva(),x0=e0&&e0.cuentas[EXT.j],d0=x0?String(x0.c||'').replace(/\D/g,''):'',L=d0?todas.filter(m=>String(m[1]).split('-')[0].replace(/\D/g,'').startsWith(d0)):todas;
+  const e0=empActiva(),x0=e0&&e0.cuentas[EXT.j],d0=x0?String(x0.c||'').replace(/\D/g,''):'',L=d0?todas.filter(m=>casaCta(x0.c,String(m[1]).split('-')[0].replace(/\D/g,''))):todas;
   if(!L.length){const ctas=[...new Set(todas.map(m=>String(m[1]).replace(/\D/g,'').slice(0,4)))].slice(0,8).join(', ');EXT.msg=[`El fichero se lee bien (${todas.length} movimientos) pero ninguno es de la cuenta ${x0.c}. Trae las cuentas: ${ctas}.`,1];return pintaExt()}
   const k=m=>m.slice(0,7).join('|'),ya=new Set((LIBS.MAY||[]).map(k)),nuevas=L.filter(m=>!ya.has(k(m)));
   LIBS.MAY=(LIBS.MAY||[]).concat(nuevas);save();EXT.msg=[`${nuevas.length} movimientos cargados de ${f.name} (${L.length-nuevas.length} ya estaban${todas.length>L.length?`; ${todas.length-L.length} de otras cuentas no se cargan`:''}).`,0];
