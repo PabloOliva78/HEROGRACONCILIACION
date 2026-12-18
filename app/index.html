@@ -18,7 +18,7 @@ header{position:fixed;top:0;left:0;right:0;z-index:5;display:grid;grid-template-
 .logo{font:700 22px 'DM Sans';color:var(--tx)}.logo b{color:var(--ac)}
 .mid{font-size:12px}.mid b{color:var(--ac);font-weight:500}
 .lang{justify-self:end;font-size:12px;color:var(--tx)}
-.back{position:fixed;top:62px;left:24px;z-index:6;background:none;border:1px solid var(--line);color:var(--ac);border-radius:99px;padding:6px 14px;cursor:pointer;font:inherit;font-size:12px}
+.back{position:fixed;top:62px;left:24px;z-index:20;width:38px;height:38px;display:grid;place-items:center;font-size:24px;line-height:1;padding:0 0 3px !important;background:#fff !important;background:none;border:1px solid var(--line);color:var(--ac);border-radius:99px;padding:6px 14px;cursor:pointer;font:inherit;font-size:12px}
 .wall.few{width:100vw}.wall.few .row,.wall.few .row:nth-child(2){margin-left:0;justify-content:center;width:100%}
 .stage{position:fixed;inset:0;display:flex;align-items:center;}
 .stage.drag{cursor:grabbing}
@@ -71,7 +71,8 @@ tr.nv td{background:#eef4ff}
 </head>
 <body>
 <div class="glow"></div>
-<header><div class="logo"><b>/</b>conta</div><div class="mid" id="mid"></div><button class="back" id="back" style="display:none">← Inicio</button><div class="lang">ESP ⌄</div></header>
+<header><div class="logo"><b>/</b>conta</div><div class="mid" id="mid"></div><div class="lang">ESP ⌄</div></header>
+<button class="back" id="back" title="Volver" aria-label="Volver">←</button>
 <div class="stage" id="stage"><div class="wall" id="wall"></div></div>
 
 <div class="panel" id="panel"><div class="box"><h2>Ajustes</h2>
@@ -128,19 +129,21 @@ function pintaMuro(){
  wall.innerHTML=pocas?`<div class="row">${items.join('')}</div>`:`<div class="row">${items.filter((_,i)=>i%2===0).join('')}</div><div class="row">${items.filter((_,i)=>i%2).join('')}</div>`;
  cards=[...wall.querySelectorAll('.c')];
  T=x=pocas?0:60;TY=Y=0;
- document.getElementById('back').style.display=VISTA<0?'none':'block';
+ document.getElementById('back').style.opacity=VISTA<0&&!hayPanel()?.3:1;
  document.getElementById('mid').innerHTML=VISTA<0?'':`<b>${BLOQUES[VISTA].n}</b>`;
  apply();
 }
-document.getElementById('back').onclick=()=>{VISTA=-1;pintaMuro()};
-addEventListener('keydown',e=>{if(e.key==='Escape'){if(panel.classList.contains('show')||document.getElementById('plib').classList.contains('show')){cerrar();cerrarLib()}else if(VISTA>=0){VISTA=-1;pintaMuro()}}});
+const hayPanel=()=>document.getElementById('panel').classList.contains('show')||document.getElementById('plib').classList.contains('show');
+function volver(){if(hayPanel()){cerrar();cerrarLib()}else if(VISTA>=0){VISTA=-1}pintaMuro();document.getElementById('back').style.opacity=VISTA<0?.3:1}
+document.getElementById('back').onclick=volver;
+addEventListener('keydown',e=>{if(e.key==='Escape')volver();});
 pintaMuro();
 (function loop(){x+=(T-x)*.03;Y+=(TY-Y)*.03;wall.style.top=Y.toFixed(1)+'px';apply();requestAnimationFrame(loop)})();
 // Ajustes
 const panel=document.getElementById('panel'),form=document.getElementById('aj');
 function pintaCab(){}
-function abrir(){for(const k in A)if(form.elements[k])form.elements[k].value=A[k];document.getElementById('ok').textContent='';panel.classList.add('show')}
-function cerrar(){panel.classList.remove('show')}
+function abrir(){document.getElementById('back').style.opacity=1;for(const k in A)if(form.elements[k])form.elements[k].value=A[k];document.getElementById('ok').textContent='';panel.classList.add('show')}
+function cerrar(){panel.classList.remove('show');document.getElementById('back').style.opacity=VISTA<0?.3:1}
 wall.addEventListener('click',e=>{if(moved>=6)return;
  const b=e.target.closest('[data-b]');if(b){VISTA=+b.dataset.b;return pintaMuro()}
  const c=e.target.closest('[data-open]');if(c)c.dataset.open==='Ajustes'?abrir():abrirLib(c.dataset.open)});
@@ -245,12 +248,12 @@ function pintaLib(){
 }
 function pintaTabla(){const t=tabla();document.getElementById('tw').innerHTML=LIB.length||NV?t.html:`<p style="padding:18px;color:var(--mu)">Sin datos: carga el libro de IVA ${SEN==='E'?'repercutido':'soportado'}.</p>`;document.getElementById('cuenta').textContent=t.n+' facturas'}
 const TITULO={E:'Libro facturas cliente',R:'Libro facturas proveedor'};
-function abrirLib(nombre){
+function abrirLib(nombre){document.getElementById('back').style.opacity=1;
  SEN=/proveedor|soportado/i.test(nombre||'')?'R':'E';LIB=LIBS[SEN];
  P='';F={factura:'',nif:'',nombre:'',fecha:'',codigo:'',base:'',cuota:''};LIM=300;NV=null;MSG=['',0];
  document.getElementById('libt').textContent=/cliente|proveedor/i.test(nombre||'')?TITULO[SEN]:(SEN==='E'?'Libro repercutido':'Libro soportado');
  pintaLib();document.getElementById('plib').classList.add('show')}
-function cerrarLib(){document.getElementById('plib').classList.remove('show')}
+function cerrarLib(){document.getElementById('plib').classList.remove('show');document.getElementById('back').style.opacity=VISTA<0?.3:1}
 async function cargar(f){
  try{const filas=await filasExcel(f),L=leerLibro(filas);
   if(!L){MSG=['No reconozco el archivo: falta la cabecera «Factura/Documento» y «Código de impuestos».',1];return}
