@@ -7,7 +7,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { DatabaseSync } = require('node:sqlite');
 
-const PUERTO = +process.env.CONTA_PUERTO || 8787;
+const PUERTO = +process.env.CONTA_PUERTO || 8741;
 const RAIZ = path.resolve(__dirname, '..');
 const CARPETA = process.env.CONTA_DATOS ? path.resolve(process.env.CONTA_DATOS) : path.join(RAIZ, 'DATOS');
 const APP = path.join(RAIZ, 'app');
@@ -96,7 +96,7 @@ http.createServer((req, res) => {
     }
     if (req.method === 'OPTIONS') return fin(204, '');
     const url = new URL(req.url, 'http://x');
-    if (url.pathname === '/api/ping') return fin(200, JSON.stringify({ ok: true, bd: BD }));
+    if (url.pathname === '/api/ping') return fin(200, JSON.stringify({ ok: true, app: 'conta-sqlite', bd: BD }));
     if (url.pathname === '/api/estado' && req.method === 'GET') return fin(200, JSON.stringify(leer()));
     if (url.pathname === '/api/estado' && req.method === 'PUT') {
       const trozos = []; let n = 0;
@@ -105,7 +105,7 @@ http.createServer((req, res) => {
       return;
     }
     if (req.method !== 'GET') return fin(405, '{"error":"método"}');
-    // la propia app, para abrirla en http://127.0.0.1:8787/
+    // la propia app, para abrirla en http://127.0.0.1:8741/
     let p = decodeURIComponent(url.pathname); if (p === '/') p = '/index.html';
     const f = path.resolve(APP, '.' + p);
     if (!f.startsWith(APP + path.sep) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) return fin(404, 'No encontrado', 'text/plain; charset=utf-8');

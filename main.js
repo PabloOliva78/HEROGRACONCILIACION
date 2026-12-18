@@ -26,7 +26,7 @@ ipcMain.handle('conta:elegir', async (e) => {
 // Si el servidor local de Conta (SQLite en DATOS) está encendido, la app se abre desde él y guarda también allí
 const http = require('http');
 const servidorActivo = () => new Promise(ok => {
-  const r = http.get('http://127.0.0.1:8787/api/ping', { timeout: 800 }, res => { res.resume(); ok(res.statusCode === 200); });
+  const r = http.get('http://127.0.0.1:8741/api/ping', { timeout: 800 }, res => { let t = ''; res.on('data', d => t += d); res.on('end', () => { try { ok(res.statusCode === 200 && JSON.parse(t).app === 'conta-sqlite'); } catch (_) { ok(false); } }); });
   r.on('error', () => ok(false)); r.on('timeout', () => { r.destroy(); ok(false); });
 });
 
@@ -36,7 +36,7 @@ async function crear() {
     width: 1400, height: 850, title: 'Conta', backgroundColor: '#ffffff', autoHideMenuBar: true,
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false }
   });
-  if (await servidorActivo()) w.loadURL('http://127.0.0.1:8787/');
+  if (await servidorActivo()) w.loadURL('http://127.0.0.1:8741/');
   else w.loadFile(path.join(__dirname, 'app', 'index.html'));
 }
 app.whenReady().then(crear);
