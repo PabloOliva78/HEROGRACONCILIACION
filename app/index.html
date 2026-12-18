@@ -136,6 +136,7 @@ table.sii{width:max-content;min-width:100%;font-size:12px}table.sii td,table.sii
 @media(max-width:1100px){.idf{grid-template-columns:1fr 1fr}.hd3,.r3,.r2,.r1,.tot3,.blq{grid-template-columns:1fr}}
 .cs.vd{background:#eaf6ee;border-color:#c9e3d1}
 .cs.am{background:#fffbe6;border-color:#efe3a8}
+.cs.rj{background:#fdeeee;border-color:#f0cccc}
 </style>
 </head>
 <body>
@@ -970,7 +971,7 @@ function pinta303(){
  const c45=rr(g('c45').q+c42+c43+c44),c46=rr(c27-c45),c58=man('c58'),c76=man('c76'),c64=rr(c46+c58+c76),c65=V.c65===undefined||V.c65===''?100:(parseES(V.c65)||0);
  const c66=rr(c64*c65/100),c77=V.c77!==undefined&&V.c77!==''?man('c77'):rr(g('c32').q+g('c34').q),c110=man('c110'),c78=man('c78'),c87=rr(c110-c78),c68=man('c68'),c108=man('c108'),c70=man('c70'),c109=man('c109'),c112=man('c112');
  const c69=rr(c66+c77-c78+c68+c108),c71=rr(c69-c70+c109-c112);
- const box=(n,val,o={})=>{const ed=o.ed,f=val===0&&!o.cero?'':fnum(val);return `<span class="cs${o.k?' cl':''}${o.vd?' vd':''}${o.am?' am':''}"${o.k?` data-c303="${o.k}"`:''}><i>${n}</i>${ed?`<input data-v303="c${n}" value="${esc(V['c'+n]??(val?fnum(val):''))}" inputmode="decimal">`:`<b>${f}</b>`}</span>`};
+ const box=(n,val,o={})=>{const ed=o.ed,f=val===0&&!o.cero?'':fnum(val);return `<span class="cs${o.k?' cl':''}${o.vd?' vd':''}${o.am?' am':''}${o.rj?' rj':''}"${o.k?` data-c303="${o.k}"`:''}><i>${n}</i>${ed?`<input data-v303="c${n}" value="${esc(V['c'+n]??(val?fnum(val):''))}" inputmode="decimal">`:`<b>${f}</b>`}</span>`};
  const tipo=n=>`<span class="cs tp"><i>${n}</i><b>${TIPOS303[n]||''}</b></span>`;
  const rowDev=([k,b,t,q,lab])=>{const r=g(k);return `<div class="r2 r3l"><span class="lb">${lab}</span>${box(b,r.b,{k:R[k]?k:''})}${tipo(t)}${box(q,r.q,{k:R[k]?k:''})}</div>`};
  const rowK=(lab,k,b,q,ed)=>{const r=g(k);return `<div class="r2"><span class="lb">${lab}</span>${box(b,r.b,{k:R[k]?k:''})}${box(q,r.q,{k:R[k]?k:''})}</div>`};
@@ -1017,7 +1018,7 @@ function pinta303(){
  </section>
  <section class="s3"><h3><span>Resultado</span></h3>
   <div class="r1"><span class="lb">Regularización cuotas art. 80.Cinco.5ª LIVA</span>${box('76',c76,{ed:1})}</div>
-  <div class="r1"><span class="lb">Suma de resultados (46 + 58 + 76)</span>${box('64',c64,{cero:1})}</div>
+  <div class="r1"><span class="lb">Suma de resultados (46 + 58 + 76)</span>${box('64',c64,{cero:1,rj:1})}</div>
   <div class="r1 p65"><span class="lb">Atribuible a la Administración del Estado · porcentaje</span>${box('65',c65,{ed:1,cero:1})}${box('66',c66,{cero:1})}</div>
   <div class="r1"><span class="lb">IVA a la importación liquidado por la Aduana pendiente de ingreso</span>${box('77',c77,{ed:1})}</div>
   <div class="r1"><span class="lb">Cuotas a compensar pendientes de periodos anteriores</span>${box('110',c110,{ed:1})}</div>
