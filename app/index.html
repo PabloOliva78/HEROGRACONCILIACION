@@ -118,6 +118,8 @@ tr.ok td{background:#eefaf1}
 .tw3{overflow:auto;border:1px solid var(--line);border-radius:8px;background:#fff}
 table.lt{border-collapse:collapse;width:100%;font-size:13px}table.lt th,table.lt td{padding:4px 6px;border-bottom:1px solid var(--line);white-space:nowrap}table.lt th{background:#eaf2ff;color:var(--mu);font-weight:500;font-size:11px;text-transform:uppercase}
 table.lt .lt-m{min-width:110px}table.lt td.tc{text-align:center}table.lt td.lt-c.on{background:#e3eeff}table.lt select{padding:4px 6px;font-size:13px}table.lt input[type=checkbox]{width:auto;margin-right:3px}
+table.sii{width:max-content;min-width:100%;font-size:12px}table.sii td,table.sii th{white-space:nowrap;padding:3px 8px}table.sii td:first-child,table.sii th:first-child{position:sticky;left:0;background:#f4f8ff;z-index:1}
+.siiw{max-height:60vh}
 </style>
 </head>
 <body>
@@ -160,7 +162,7 @@ const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({ajustes:A,libs:(LIB
 // Bloques principales; al abrir uno salen sus módulos. [nombre, descripción, siglas, activo]
 const BLOQUES=[
  {n:'Contabilidad',d:'Libros y cuentas',ic:'CO',h:[['Libro facturas cliente','Facturas emitidas','FC',1],['Libro facturas proveedor','Facturas recibidas','FP',1]]},
- {n:'Fiscal',d:'IVA y modelos',ic:'FI',h:[['Libro repercutido','Facturas emitidas','LR',1],['Libro soportado','Facturas recibidas','LS',1],['Libro SII emitidas','Suministro inmediato','SE',1],['Libro SII recibidas','Suministro inmediato','SR',1],['Modelo 303','IVA desde el SII','M3',1],['Calendario fiscal','Plazos y estado','CF',1]]},
+ {n:'Fiscal',d:'IVA y modelos',ic:'FI',h:[['Libro SII emitidas','Suministro inmediato','SE',1],['Libro SII recibidas','Suministro inmediato','SR',1],['Modelo 303','IVA desde el SII','M3',1],['Calendario fiscal','Plazos y estado','CF',1]]},
  {n:'Laboral',d:'Nóminas y personal',ic:'LA',h:[]},
  {n:'Conciliación',d:'Cruces y control',ic:'CN',h:[]},
  {n:'Configuración',d:'Empresa y accesos',ic:'CF',h:[['Empresa','Empresas dadas de alta','EM',1],['Crear empresa','Alta de empresa','CE',1],['Ajustes','Ejercicio y moneda','AJ',1]]}
@@ -806,9 +808,9 @@ function leerSiiEmitidas(filas){
    g.t.forEach((_,k)=>{const t=N(f[g.t[k]]),bi=N(f[g.bi[k]]),q=N(f[g.q[k]]),rt=g.rt[k]!==undefined?N(f[g.rt[k]]):0,rq=g.rq[k]!==undefined?N(f[g.rq[k]]):0;if(eF(f[g.t[k]])||bi||q)l.push([b,tne,t,bi,q,rt,rq])});
    g.ex.forEach((_,k)=>{const bi=N(f[g.ex[k]]);if(bi)x.push([b,eF(f[g.ca[k]]),bi])});
    na+=g.na!==undefined?N(f[g.na]):0;const lv=g.nl!==undefined?N(f[g.nl]):0;nl+=lv;if(b==='S')nlS+=lv}
-  out.push({n:eF(f[c.n]).replace(/^\+/,''),ej:+eF(f[c.ej]),per:eF(f[c.per]),fe:fechaIso(f[c.fe]),fo:fechaIso(f[c.fo]),nif:(eF(f[c.nif])||eF(f[c.idd])).toUpperCase(),nom:eF(f[c.nom]),tp:eF(f[c.tp]),cl:eF(f[c.cl]),es:eF(f[c.es]),cu:eF(f[c.cu]),md:eF(f[c.md]),ni:/NIF-IVA/i.test(eF(f[c.ti]))?1:0,pa:eF(f[c.pa]),csv:eF(f[c.csv]),ts:eF(f[c.tr]),rb:N(f[c.rb]),rc:N(f[c.rq]),rr:N(f[c.rr]),l,x,na,nl,nlS});
+  out.push({n:eF(f[c.n]).replace(/^\+/,''),ej:+eF(f[c.ej]),per:eF(f[c.per]),fe:fechaIso(f[c.fe]),fo:fechaIso(f[c.fo]),nif:(eF(f[c.nif])||eF(f[c.idd])).toUpperCase(),nom:eF(f[c.nom]),tp:eF(f[c.tp]),cl:eF(f[c.cl]),es:eF(f[c.es]),cu:eF(f[c.cu]),md:eF(f[c.md]),ni:/NIF-IVA/i.test(eF(f[c.ti]))?1:0,pa:eF(f[c.pa]),csv:eF(f[c.csv]),ts:eF(f[c.tr]),rb:N(f[c.rb]),rc:N(f[c.rq]),rr:N(f[c.rr]),l,x,na,nl,nlS,_f:f});
  }
- return out;
+ out.h=h;return out;
 }
 function leerSiiRecibidas(filas){
  const h=filas[0].map(x=>String(x??'').trim()),ix=n=>h.indexOf(n);
@@ -819,9 +821,9 @@ function leerSiiRecibidas(filas){
  const N=v=>parseES(v)||0,out=[];
  for(const f of filas.slice(1)){if(!f||!eF(f[c.n]))continue;
   const l=[];for(const g of [0,1]){const o=G[g];o.b.forEach((_,k)=>{const t=N(f[o.t[k]]),b=N(f[o.b[k]]),q=N(f[o.q[k]]),rt=N(f[o.rt[k]]),rq=N(f[o.rq[k]]);if(b||q||eF(f[o.t[k]]))l.push([g,t,b,q,rt,rq,/^(S|SI)$/i.test(eF(f[o.bi[k]]))?1:0])})}
-  out.push({n:eF(f[c.n]).replace(/^\+/,''),ej:+eF(f[c.ej]),per:eF(f[c.per]),fr:fechaIso(f[c.fr]),fe:fechaIso(f[c.fe]),nif:(eF(f[c.nif])||eF(f[c.ide])).toUpperCase(),nom:eF(f[c.nom]),ded:N(f[c.ded]),tp:eF(f[c.tp]),es:eF(f[c.es]),cu:eF(f[c.cu]),md:eF(f[c.md]),cl:eF(f[c.cl]),pa:eF(f[c.pa]),dp:eF(f[c.dp]),ed:eF(f[c.ed]),pd:eF(f[c.pd]),rb:N(f[c.rb]),rc:N(f[c.rc]),ts:eF(f[c.ts]),l});
+  out.push({n:eF(f[c.n]).replace(/^\+/,''),ej:+eF(f[c.ej]),per:eF(f[c.per]),fr:fechaIso(f[c.fr]),fe:fechaIso(f[c.fe]),nif:(eF(f[c.nif])||eF(f[c.ide])).toUpperCase(),nom:eF(f[c.nom]),ded:N(f[c.ded]),tp:eF(f[c.tp]),es:eF(f[c.es]),cu:eF(f[c.cu]),md:eF(f[c.md]),cl:eF(f[c.cl]),pa:eF(f[c.pa]),dp:eF(f[c.dp]),ed:eF(f[c.ed]),pd:eF(f[c.pd]),rb:N(f[c.rb]),rc:N(f[c.rc]),ts:eF(f[c.ts]),l,_f:f});
  }
- return out;
+ out.h=h;return out;
 }
 // totales de una factura del SII
 const siiTotE=e=>{let b=0,q=0,rec=0,ex=0;for(const [,tne,t,bi,qq,,rq] of e.l){if(tne==='S2'){continue}b+=bi;q+=qq;rec+=rq}for(const [,,bi] of e.x)ex+=bi;return {b:rr(b),q:rr(q),rec:rr(rec),ex:rr(ex),ns:rr(e.nl)}};
@@ -855,32 +857,44 @@ function pintaSii(){
  const q=sinAc(SIIQ.q);
  let f=S.filter(e=>(!SIIQ.est||e.cu===SIIQ.est)&&(!SIIQ.cmp||res.get(e)?.tipo===SIIQ.cmp)&&(!q||sinAc(e.n+' '+e.nif+' '+e.nom).includes(q)));
  const chip=(k,v,t,n)=>`<button class="pill${SIIQ[k]===v?' on':''}" data-sq="${k}|${v}">${t}: ${n}</button>`;
- const filas=f.slice(0,3000).map(e=>{const t=E?siiTotE(e):siiTotR(e),r=res.get(e);
-  return `<tr class="${r.tipo==='difiere'?'er':r.tipo!=='coincide'?'av':''}" title="${esc(r.dif.join(' | '))}"><td>${esc(e.n)}</td><td>${fmt(E?(e.fo||e.fe):e.fr)}</td><td>${esc(e.nif)}</td><td>${esc(e.nom)}</td><td>${esc(e.tp)}</td><td>${esc(e.cl)}</td><td class="n">${fnum(t.b)}</td><td class="n">${fnum(t.q)}</td>${E?`<td class="n">${fnum(t.rec)}</td><td class="n">${fnum(t.ex)}</td><td class="n">${fnum(t.ns)}</td>`:`<td class="n">${fnum(t.ded)}</td>`}<td>${esc(e.cu)}</td><td>${r.tipo==='coincide'?'✔':esc(r.tipo)}${r.dif.length?': '+esc(r.dif[0]):''}</td></tr>`}).join('');
- const sum=(fn)=>rr(f.reduce((a,e)=>a+fn(e),0));
+ // columnas: todas las que tienen datos en las facturas mostradas, en el orden del fichero
+ const SHL=LIBS.SHL||[],HM=SHL.map(h=>new Map(h.map((n,i)=>[n,i])));
+ const cols=[];const vistos=new Set();
+ for(const e of f)if(e.hi!==undefined&&!vistos.has(e.hi)){vistos.add(e.hi);for(const n of SHL[e.hi])if(!cols.includes(n))cols.push(n)}
+ const val=(e,n)=>{const i=HM[e.hi]?.get(n);return i===undefined?'':(e.r?.[i]??'')};
+ const vis=f.slice(0,SIIQ.lim||800),NUM=/^-?\d[\d.]*(,\d+)?$/;
+ const esNum=cols.map(n=>{let hay=false;for(const e of vis){const v=val(e,n);if(v==='')continue;hay=true;if(!NUM.test(v))return false}return hay});
+ const sumas=cols.map((n,k)=>esNum[k]&&/(Base|Cuota|Importe)/i.test(n)&&!/Tipo|%/.test(n)?rr(f.reduce((a,e)=>a+(parseES(val(e,n))||0),0)):null);
+ const filas=vis.map(e=>{const r=res.get(e);
+  return `<tr class="${r.tipo==='difiere'?'er':r.tipo!=='coincide'?'av':''}">${cols.map((n,k)=>`<td class="${esNum[k]?'n':''}">${esc(val(e,n))}</td>`).join('')}<td title="${esc(r.dif.join(' | '))}">${r.tipo==='coincide'?'✔ coincide':esc(r.tipo)}${r.dif.length?': '+esc(r.dif.join(' · ')):''}</td></tr>`}).join('');
  document.getElementById('siic').innerHTML=`
  <div class="drop" id="siidrop">Suelta aquí el CSV del libro SII de la AEAT (${E?'facturas emitidas':'facturas recibidas'}) o haz clic para elegirlo<input type="file" id="siifile" accept=".csv,.txt" hidden></div>
  <p class="msg ${SIIMSG[1]?'err':''}">${esc(SIIMSG[0])}</p>
  ${S.length?`<div class="bar"><input type="search" id="siiq" placeholder="Buscar factura, NIF o nombre" value="${esc(SIIQ.q)}" style="width:240px">
-  <span class="msg" style="margin:0">${f.length} de ${S.length} facturas</span></div>
+  <span class="msg" style="margin:0">${f.length} de ${S.length} facturas · ${cols.length} columnas con datos</span></div>
  <div class="bar">${chip('cmp','coincide','Coinciden con el libro',cnt('coincide'))}${chip('cmp','difiere','Con diferencias',cnt('difiere'))}${chip('cmp','solo SII','Solo en el SII',cnt('solo SII'))}<span class="msg" style="margin:0">Solo en el libro: ${soloLibro.length}</span></div>
  <div class="bar">${Object.entries(cu).map(([k,n])=>chip('est',k,k||'(sin estado)',n)).join('')}${SIIQ.cmp||SIIQ.est?' <button class="pill" data-sq="x|">✕ Quitar filtros</button>':''}</div>
- <div class="tw"><table class="dl"><thead><tr><th>Nº factura</th><th>Fecha</th><th>NIF</th><th>Nombre</th><th>Tipo</th><th>Clave</th><th class="n">Base</th><th class="n">Cuota</th>${E?'<th class="n">Recargo</th><th class="n">Exenta</th><th class="n">No sujeto</th>':'<th class="n">Cuota deducible</th>'}<th>Cuadre AEAT</th><th>Libro</th></tr></thead><tbody>${filas}
- <tr class="tot"><td colspan="6">Total (${f.length})</td><td class="n">${fnum(sum(e=>(E?siiTotE(e):siiTotR(e)).b))}</td><td class="n">${fnum(sum(e=>(E?siiTotE(e):siiTotR(e)).q))}</td>${E?`<td class="n">${fnum(sum(e=>siiTotE(e).rec))}</td><td class="n">${fnum(sum(e=>siiTotE(e).ex))}</td><td class="n">${fnum(sum(e=>siiTotE(e).ns))}</td>`:`<td class="n">${fnum(sum(e=>siiTotR(e).ded))}</td>`}<td></td><td></td></tr></tbody></table></div>
- ${SIIQ.cmp===''&&soloLibro.length?`<p class="msg">Solo en el libro (no están en el SII): ${soloLibro.slice(0,12).map(([n])=>esc(n)).join(', ')}${soloLibro.length>12?'…':''}</p>`:''}`:'<p class="msg">Aún no hay datos del SII para esta empresa.</p>'}`;
+ ${cols.length?`<div class="tw siiw"><table class="dl sii"><thead><tr>${cols.map((n,k)=>`<th class="${esNum[k]?'n':''}">${esc(n)}</th>`).join('')}<th>Libro</th></tr></thead><tbody>${filas}
+ <tr class="tot">${cols.map((n,k)=>`<td class="n">${k===0?'Total ('+f.length+')':sumas[k]!==null?fnum(sumas[k]):''}</td>`).join('')}<td></td></tr>${f.length>vis.length?`<tr><td colspan="${cols.length+1}" style="text-align:center;padding:10px">Se muestran ${vis.length} de ${f.length}. <button class="pill" data-sq="mas|">Mostrar 1000 más</button></td></tr>`:''}</tbody></table></div>`:'<p class="msg">Vuelve a cargar el CSV para ver todas las columnas.</p>'}`:'<p class="msg">Aún no hay datos del SII para esta empresa.</p>'}`;
 }
 async function cargaSii(file){
  try{const filas=await filasExcel(file),L=SIIQ.tipo==='E'?leerSiiEmitidas(filas):leerSiiRecibidas(filas);
   if(!L||!L.length){SIIMSG=['No reconozco el fichero: no es el CSV de '+(SIIQ.tipo==='E'?'facturas emitidas':'facturas recibidas')+' del SII.',1];return pintaSii()}
   const K=siiK(),pers=new Set(L.map(e=>e.ej+'|'+e.per));
-  LIBS[K]=(LIBS[K]||[]).filter(e=>!pers.has(e.ej+'|'+e.per)).concat(L);save();
+  const keep=L.h.map((_,i)=>i).filter(i=>L.some(e=>eF(e._f[i])!==''));
+  (LIBS.SHL??=[]).push(keep.map(i=>L.h[i]));const hi=LIBS.SHL.length-1;
+  for(const e of L){e.r=keep.map(i=>eF(e._f[i]));e.hi=hi;delete e._f}
+  LIBS[K]=(LIBS[K]||[]).filter(e=>!pers.has(e.ej+'|'+e.per)).concat(L);
+  // cabeceras que ya no usa ningún registro
+  const usados=new Set([...(LIBS.SE||[]),...(LIBS.SR||[])].map(e=>e.hi));LIBS.SHL=LIBS.SHL.map((h,i)=>usados.has(i)?h:[]);
+  save();
   SIIMSG=[`${L.length} facturas del SII cargadas (${[...pers].map(p=>p.replace('|','-')).join(', ')}).`,0];
  }catch(e){SIIMSG=['No se pudo leer el fichero: '+e.message,1]}
  pintaSii();
 }
 psii.addEventListener('click',e=>{const t=e.target;if(t===psii)return cerrarSii();
  if(t.closest('#siidrop'))return document.getElementById('siifile').click();
- if(t.dataset.sq){const [k,v]=t.dataset.sq.split('|');if(k==='x'){SIIQ.cmp='';SIIQ.est=''}else SIIQ[k]=SIIQ[k]===v?'':v;pintaSii()}});
+ if(t.dataset.sq){const [k,v]=t.dataset.sq.split('|');if(k==='x'){SIIQ.cmp='';SIIQ.est=''}else if(k==='mas')SIIQ.lim=(SIIQ.lim||800)+1000;else{SIIQ[k]=SIIQ[k]===v?'':v;SIIQ.lim=800}pintaSii()}});
 psii.addEventListener('change',e=>{if(e.target.id==='siifile'&&e.target.files[0])cargaSii(e.target.files[0])});
 psii.addEventListener('input',e=>{if(e.target.id==='siiq'){SIIQ.q=e.target.value;const p=e.target.selectionStart;pintaSii();const i=document.getElementById('siiq');i.focus();i.setSelectionRange(p,p)}});
 psii.addEventListener('dragover',e=>e.preventDefault());psii.addEventListener('drop',e=>{e.preventDefault();if(e.dataTransfer.files[0])cargaSii(e.dataTransfer.files[0])});
