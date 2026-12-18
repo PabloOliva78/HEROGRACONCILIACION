@@ -76,3 +76,11 @@ Son las mismas R1 a R12 del repercutido, con estas diferencias:
 - Los códigos `I.*` (`I.ALQ`, `I.INT`, `I.PR.GN`, `I.PR.PRA`, `I.PR.SR`, `I.NM`, `I.DV`, `I.DV.E`) son **siempre libro soportado**: si vienen en el fichero del repercutido, pasan al soportado.
 - `R.I.ALQ` y `R.I.INT` son **siempre repercutido**.
 - A **todas** las líneas de retención (`I.*` y `R.I.*`) se les **cambia el signo de la cuota** al cargarlas (− pasa a +, + pasa a −). El % queda como en el catálogo (−19, −15…). Se hace una sola vez; al recargar el mismo fichero no se duplican.
+
+# Libros SII y Modelo 303 (desde el SII)
+Origen: CSV de la sede de la AEAT (emitidas y recibidas) y los documentos «Bloques funcionales» (IVA devengado, IVA deducible, Información adicional).
+- **Cruce con el libro:** por número de factura. Emitidas: base, cuota, recargo, exenta y no sujeto. Recibidas: base y cuota totales (el SII reparte ISP / no ISP de otra forma que el libro).
+- **Modelo 303 (calculado):** devengado 150-152, 01-03, 04-06, 07-09, 10-11 (AIB), 12-13 (ISP), 14-15 (abonos y rectificativas), recargos 19-21, 22-24, 156-158 y 168-170, 25-26; total 27. Deducible 28-29, 30-31, 32-33, 34-35, 36-37, 38-39, 40-41; total 45. Resultado 46 = 27 − 45. Información adicional 59, 60, 120 y 122.
+- Emitidas: fecha de operación (o de expedición) dentro del periodo; solo líneas con cuota > 0 en 01-09; líneas con cuota negativa a 14-15.
+- Recibidas: periodo de la factura = periodo del modelo; si la cuota deducible es 0, la base es 0; facturas a deducir en periodo posterior solo en ese periodo; DUA (F5) a 32-35 y clave 09 a 10-11 y 36-39.
+- Comprobación con la muestra de marzo 2026: el total a deducir (casilla 45) coincide con la suma de «Cuota Deducible» del SII (1.915.703,76 €).

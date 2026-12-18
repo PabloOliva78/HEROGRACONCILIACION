@@ -134,6 +134,7 @@ table.lt .lt-m{min-width:110px}table.lt td.tc{text-align:center}table.lt td.lt-c
 <div class="acts"><button class="btn">Guardar</button><button type="button" class="ghost" id="cerrar">Cerrar</button><span class="ok" id="ok"></span></div>
 </form></div></div>
 <div class="panel" id="pobl"><div class="box big"><div id="oblc"></div></div></div>
+<div class="panel" id="p303"><div class="box big"><div id="p303c"></div></div></div>
 <div class="panel" id="psii"><div class="box big"><h2 id="siit"></h2><div id="siic"></div></div></div>
 <div class="panel" id="pver"><div class="box big"><div id="verc"></div></div></div>
 <div class="panel" id="pemp"><div class="box big"><div id="empc"></div></div></div>
@@ -159,7 +160,7 @@ const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({ajustes:A,libs:(LIB
 // Bloques principales; al abrir uno salen sus módulos. [nombre, descripción, siglas, activo]
 const BLOQUES=[
  {n:'Contabilidad',d:'Libros y cuentas',ic:'CO',h:[['Libro facturas cliente','Facturas emitidas','FC',1],['Libro facturas proveedor','Facturas recibidas','FP',1]]},
- {n:'Fiscal',d:'IVA y modelos',ic:'FI',h:[['Libro repercutido','Facturas emitidas','LR',1],['Libro soportado','Facturas recibidas','LS',1],['Libro SII emitidas','Suministro inmediato','SE',1],['Libro SII recibidas','Suministro inmediato','SR',1],['Calendario fiscal','Plazos y estado','CF',1]]},
+ {n:'Fiscal',d:'IVA y modelos',ic:'FI',h:[['Libro repercutido','Facturas emitidas','LR',1],['Libro soportado','Facturas recibidas','LS',1],['Libro SII emitidas','Suministro inmediato','SE',1],['Libro SII recibidas','Suministro inmediato','SR',1],['Modelo 303','IVA desde el SII','M3',1],['Calendario fiscal','Plazos y estado','CF',1]]},
  {n:'Laboral',d:'Nóminas y personal',ic:'LA',h:[]},
  {n:'Conciliación',d:'Cruces y control',ic:'CN',h:[]},
  {n:'Configuración',d:'Empresa y accesos',ic:'CF',h:[['Empresa','Empresas dadas de alta','EM',1],['Crear empresa','Alta de empresa','CE',1],['Ajustes','Ejercicio y moneda','AJ',1]]}
@@ -200,8 +201,8 @@ function pintaMuro(){
  pintaMid();
  apply();
 }
-const hayPanel=()=>['panel','plib','pdet','pemp','pobl','pver','psii'].some(id=>document.getElementById(id).classList.contains('show'));
-function volver(){if(document.getElementById('pdet').classList.contains('show'))cerrarDet();else if(document.getElementById('pemp').classList.contains('show'))cerrarEmp();else if(document.getElementById('pobl').classList.contains('show'))cerrarObl();else if(document.getElementById('pver').classList.contains('show'))cerrarVer();else if(document.getElementById('psii').classList.contains('show'))cerrarSii();else if(hayPanel()){cerrar();cerrarLib()}else if(VISTA>=0){VISTA=-1}pintaMuro();document.getElementById('back').style.opacity=VISTA<0?.3:1}
+const hayPanel=()=>['panel','plib','pdet','pemp','pobl','pver','psii','p303'].some(id=>document.getElementById(id).classList.contains('show'));
+function volver(){if(document.getElementById('pdet').classList.contains('show'))cerrarDet();else if(document.getElementById('pemp').classList.contains('show'))cerrarEmp();else if(document.getElementById('pobl').classList.contains('show'))cerrarObl();else if(document.getElementById('pver').classList.contains('show'))cerrarVer();else if(document.getElementById('psii').classList.contains('show'))cerrarSii();else if(document.getElementById('p303').classList.contains('show'))cerrar303();else if(hayPanel()){cerrar();cerrarLib()}else if(VISTA>=0){VISTA=-1}pintaMuro();document.getElementById('back').style.opacity=VISTA<0?.3:1}
 document.getElementById('back').onclick=volver;
 addEventListener('keydown',e=>{if(e.key==='Escape')volver();});
 pintaMuro();
@@ -213,7 +214,7 @@ function abrir(){document.getElementById('back').style.opacity=1;for(const k in 
 function cerrar(){panel.classList.remove('show');document.getElementById('back').style.opacity=VISTA<0?.3:1}
 wall.addEventListener('click',e=>{if(moved>=6)return;
  const b=e.target.closest('[data-b]');if(b){VISTA=+b.dataset.b;return pintaMuro()}
- const c=e.target.closest('[data-open]');if(c)c.dataset.open==='Ajustes'?abrir():c.dataset.open==='Crear empresa'?abrirEmp():c.dataset.open==='Empresa'?abrirVer():c.dataset.open==='Calendario fiscal'?abrirObl():/^Libro SII/.test(c.dataset.open)?abrirSii(c.dataset.open):abrirLib(c.dataset.open)});
+ const c=e.target.closest('[data-open]');if(c)c.dataset.open==='Ajustes'?abrir():c.dataset.open==='Crear empresa'?abrirEmp():c.dataset.open==='Empresa'?abrirVer():c.dataset.open==='Calendario fiscal'?abrirObl():/^Libro SII/.test(c.dataset.open)?abrirSii(c.dataset.open):c.dataset.open==='Modelo 303'?abrir303():abrirLib(c.dataset.open)});
 document.getElementById('cerrar').onclick=cerrar;
 panel.addEventListener('click',e=>{if(e.target===panel)cerrar()});
 form.addEventListener('submit',e=>{e.preventDefault();const d=Object.fromEntries(new FormData(form));A=Object.assign(A,d,{ejercicio:+d.ejercicio});save();pintaCab();document.getElementById('ok').textContent='Guardado'});
@@ -783,11 +784,171 @@ pver.addEventListener('click',e=>{const t=e.target.closest('button')||e.target;
  if(t.dataset.ved){EDI=JSON.parse(JSON.stringify(EMP.find(x=>x.id===t.dataset.ved)));pintaEmp();pemp.classList.add('show');return}
  if(t.id==='vnueva'){abrirEmp()}
 });
-// ================= Libros SII (emitidas / recibidas): tarjetas creadas, contenido pendiente de definir =================
+// ================= Libros SII (emitidas / recibidas) y Modelo 303 desde el SII =================
+// Reglas de casillas: documentos «Bloques funcionales» de la AEAT (IVA devengado, IVA deducible, Información adicional).
 const psii=document.getElementById('psii');
-function abrirSii(n){document.getElementById('siit').textContent=n+(empActiva()?' · '+empActiva().nombre:'');document.getElementById('siic').innerHTML='';psii.classList.add('show');document.getElementById('back').style.opacity=1}
+let SIIQ={tipo:'E',q:'',est:'',cmp:''},SIIMSG=['',0];
+const siiK=()=>SIIQ.tipo==='E'?'SE':'SR';
+const sg=x=>x<0?-1:1;
+const eF=v=>String(v??'').trim();
+// ---------- lectura del CSV de la AEAT ----------
+function leerSiiEmitidas(filas){
+ const h=filas[0].map(x=>String(x??'').trim()),ix=n=>h.indexOf(n);
+ const blq={F:'Factura',S:'Servicio',B:'Bienes'};
+ const col=(b,re)=>h.map((c,i)=>[c,i]).filter(([c])=>new RegExp('^\\('+blq[b]+'\\) '+re+'$').test(c)).map(([,i])=>i);
+ const G={};for(const b of 'FSB'){G[b]={tne:col(b,'Tipo No Exenta')[0],t:col(b,'Tipo Impositivo(?:\\(%\\))?\\s*\\d+'),bi:col(b,'Base Imponible\\s*\\d+'),q:col(b,'Cuota Repercutida\\s*\\d+'),rt:col(b,'Tipo de Recargo de Equivalencia\\s*\\d+'),rq:col(b,'Cuota Recargo Equivalencia\\s*\\d+'),ex:col(b,'Base Imponible Sujeta / Exenta\\s*\\d+'),ca:col(b,'Causa Exenta\\s*\\d+'),na:col(b,'Importe no sujeto por artículo 7, 14, otros')[0],nl:col(b,'Importe no sujeto por reglas de localización')[0]}}
+ const c={n:ix('Nº Serie  + Nº Factura'),ej:ix('Ejercicio'),per:ix('Periodo'),fe:ix('Fecha Expedición'),fo:ix('Fecha Operacion'),nif:ix('NIF Destinatario'),nom:ix('Nombre o Razón Social Destinatario'),tp:ix('Tipo de factura'),es:ix('Estado'),cu:ix('Estado Cuadre'),md:ix('Factura Modificada'),ti:ix('Tipo Identificación Destinatario'),pa:ix('Código Pais Destinatario'),idd:ix('Identificador Destinatario'),cl:ix('Clave de Régimen Especial'),csv:ix('CSV'),tr:ix('Tipo de Factura Rectificativa'),rb:ix('Base Rectificada'),rq:ix('Cuota Rectificada'),rr:ix('Cuota Recargo Rectificada')};
+ if(c.n<0||c.fe<0)return null;
+ const N=v=>parseES(v)||0,out=[];
+ for(const f of filas.slice(1)){if(!f||!eF(f[c.n]))continue;
+  const l=[],x=[];let na=0,nl=0,nlS=0;
+  for(const b of 'FSB'){const g=G[b];if(g.t.length===0&&g.ex.length===0)continue;const tne=eF(f[g.tne]);
+   g.t.forEach((_,k)=>{const t=N(f[g.t[k]]),bi=N(f[g.bi[k]]),q=N(f[g.q[k]]),rt=g.rt[k]!==undefined?N(f[g.rt[k]]):0,rq=g.rq[k]!==undefined?N(f[g.rq[k]]):0;if(eF(f[g.t[k]])||bi||q)l.push([b,tne,t,bi,q,rt,rq])});
+   g.ex.forEach((_,k)=>{const bi=N(f[g.ex[k]]);if(bi)x.push([b,eF(f[g.ca[k]]),bi])});
+   na+=g.na!==undefined?N(f[g.na]):0;const lv=g.nl!==undefined?N(f[g.nl]):0;nl+=lv;if(b==='S')nlS+=lv}
+  out.push({n:eF(f[c.n]).replace(/^\+/,''),ej:+eF(f[c.ej]),per:eF(f[c.per]),fe:fechaIso(f[c.fe]),fo:fechaIso(f[c.fo]),nif:(eF(f[c.nif])||eF(f[c.idd])).toUpperCase(),nom:eF(f[c.nom]),tp:eF(f[c.tp]),cl:eF(f[c.cl]),es:eF(f[c.es]),cu:eF(f[c.cu]),md:eF(f[c.md]),ni:/NIF-IVA/i.test(eF(f[c.ti]))?1:0,pa:eF(f[c.pa]),csv:eF(f[c.csv]),ts:eF(f[c.tr]),rb:N(f[c.rb]),rc:N(f[c.rq]),rr:N(f[c.rr]),l,x,na,nl,nlS});
+ }
+ return out;
+}
+function leerSiiRecibidas(filas){
+ const h=filas[0].map(x=>String(x??'').trim()),ix=n=>h.indexOf(n);
+ const pat=(g,re)=>h.map((c,i)=>[c,i]).filter(([c])=>new RegExp('^\\('+g+'\\) '+re+'$').test(c)).map(([,i])=>i);
+ const G={0:{t:pat('NO ISP','Tipo Impositivo\\s*\\d+'),b:pat('NO ISP','Base Imponible\\s*\\d+'),q:pat('NO ISP','Cuota Soportada\\s*\\d+'),rt:pat('NO ISP','Tipo de Recargo de Equivalencia\\s*\\d+'),rq:pat('NO ISP','Cuota Recargo Equivalencia\\s*\\d+'),bi:pat('NO ISP','Bien Inversión\\s*\\d+')},1:{t:pat('ISP','Tipo Impositivo\\(%\\)\\s*\\d+'),b:pat('ISP','Base Imponible\\s*\\d+'),q:pat('ISP','Cuota Soportada\\s*\\d+'),rt:pat('ISP','Tipo Recargo Equivalencia\\(%\\)\\s*\\d+'),rq:pat('ISP','Cuota Recargo Equivalencia\\s*\\d+'),bi:pat('ISP','Bien Inversión\\s*\\d+')}};
+ const c={n:ix('Nº Serie  + Nº Factura'),ej:ix('Ejercicio'),per:ix('Periodo'),fr:ix('Fecha Registro Contable'),fe:ix('Fecha Expedición'),nif:ix('NIF Emisor'),nom:ix('Nombre o Razón Social Factura Emisor'),ded:ix('Cuota Deducible'),tp:ix('Tipo de factura'),es:ix('Estado'),cu:ix('Estado Cuadre'),md:ix('Factura Modificada'),cl:ix('Clave de Régimen Especial'),pa:ix('Código País Emisor'),ide:ix('Identificador Emisor'),dp:ix('Factura a deducir en periodo posterior'),ed:ix('Ejercicio de deducción'),pd:ix('Periodo de deducción'),rb:ix('Base Rectificada'),rc:ix('Cuota Rectificada'),ts:ix('Tipo de Factura Rectificativa')};
+ if(c.n<0||c.fr<0)return null;
+ const N=v=>parseES(v)||0,out=[];
+ for(const f of filas.slice(1)){if(!f||!eF(f[c.n]))continue;
+  const l=[];for(const g of [0,1]){const o=G[g];o.b.forEach((_,k)=>{const t=N(f[o.t[k]]),b=N(f[o.b[k]]),q=N(f[o.q[k]]),rt=N(f[o.rt[k]]),rq=N(f[o.rq[k]]);if(b||q||eF(f[o.t[k]]))l.push([g,t,b,q,rt,rq,/^(S|SI)$/i.test(eF(f[o.bi[k]]))?1:0])})}
+  out.push({n:eF(f[c.n]).replace(/^\+/,''),ej:+eF(f[c.ej]),per:eF(f[c.per]),fr:fechaIso(f[c.fr]),fe:fechaIso(f[c.fe]),nif:(eF(f[c.nif])||eF(f[c.ide])).toUpperCase(),nom:eF(f[c.nom]),ded:N(f[c.ded]),tp:eF(f[c.tp]),es:eF(f[c.es]),cu:eF(f[c.cu]),md:eF(f[c.md]),cl:eF(f[c.cl]),pa:eF(f[c.pa]),dp:eF(f[c.dp]),ed:eF(f[c.ed]),pd:eF(f[c.pd]),rb:N(f[c.rb]),rc:N(f[c.rc]),ts:eF(f[c.ts]),l});
+ }
+ return out;
+}
+// totales de una factura del SII
+const siiTotE=e=>{let b=0,q=0,rec=0,ex=0;for(const [,tne,t,bi,qq,,rq] of e.l){if(tne==='S2'){continue}b+=bi;q+=qq;rec+=rq}for(const [,,bi] of e.x)ex+=bi;return {b:rr(b),q:rr(q),rec:rr(rec),ex:rr(ex),ns:rr(e.nl)}};
+const siiTotR=e=>{let b=0,q=0;for(const [,,bi,qq] of e.l){b+=bi;q+=qq}return {b:rr(b),q:rr(q),ded:rr(e.ded)}};
+// totales del libro de la misma factura (para cruzar)
+function libroPor(sen){
+ const m=new Map(),L=LIBS[sen];
+ for(const l of L){const d=m.get(l.factura)??m.set(l.factura,{b:0,q:0,rec:0,ex:0,ns:0,n:0,cods:new Set()}).get(l.factura);d.n++;d.cods.add(l.codigo);
+  if(sen==='E'){const c=l.codigo;if(/^R\.RC\./.test(c))d.rec+=l.cuota;else if(['R.UE','R.EX','R.NC.EX','R.ISP'].includes(c))d.ex+=l.base;else if(['R.NAC.NS','R.UE.S','R.EX.S'].includes(c))d.ns+=l.base;else if(/^R\.NC\./.test(c)){d.b+=l.base;d.q+=l.cuota}}
+  else if(!/^I\./.test(l.codigo)){d.b+=l.base;d.q+=l.cuota}}
+ return m;
+}
+function cruzaSii(){
+ const K=siiK(),S=LIBS[K]||[],lib=libroPor(SIIQ.tipo),res=new Map();let solo=0;
+ for(const e of S){const d=lib.get(e.n);
+  if(!d){res.set(e,{tipo:'solo SII',dif:[]});continue}
+  const t=SIIQ.tipo==='E'?siiTotE(e):siiTotR(e),dif=[];
+  if(SIIQ.tipo==='E'){for(const [k,a,b] of [['base',t.b,d.b],['cuota',t.q,d.q],['recargo',t.rec,d.rec],['exenta',t.ex,d.ex],['no sujeto',t.ns,d.ns]])if(Math.abs(a-b)>.011)dif.push(`${k}: SII ${fnum(a)} · libro ${fnum(b)}`)}
+  else{for(const [k,a,b] of [['base',t.b,d.b],['cuota',t.q,d.q]])if(Math.abs(a-b)>.011)dif.push(`${k}: SII ${fnum(a)} · libro ${fnum(b)}`)}
+  res.set(e,{tipo:dif.length?'difiere':'coincide',dif})}
+ const set=new Set(S.map(e=>e.n)),soloLibro=[...lib.entries()].filter(([n,d])=>!set.has(n)&&(Math.abs(d.b)>.005||Math.abs(d.ex)>.005||Math.abs(d.ns)>.005));
+ return {res,soloLibro,lib};
+}
+// ---------- pantalla del libro SII ----------
+function abrirSii(n){SIIQ.tipo=/emitidas/i.test(n)?'E':'R';SIIQ.q='';SIIQ.est='';SIIQ.cmp='';SIIMSG=['',0];
+ document.getElementById('siit').textContent=n+(empActiva()?' · '+empActiva().nombre:'');pintaSii();psii.classList.add('show');document.getElementById('back').style.opacity=1}
 function cerrarSii(){psii.classList.remove('show');document.getElementById('back').style.opacity=VISTA<0?.3:1}
-psii.addEventListener('click',e=>{if(e.target===psii)cerrarSii()});
+function pintaSii(){
+ const K=siiK(),S=(LIBS[K]??=[]),E=SIIQ.tipo==='E',{res,soloLibro}=cruzaSii();
+ const cnt=t=>[...res.values()].filter(r=>r.tipo===t).length,cu={};for(const e of S)cu[e.cu]=(cu[e.cu]||0)+1;
+ const q=sinAc(SIIQ.q);
+ let f=S.filter(e=>(!SIIQ.est||e.cu===SIIQ.est)&&(!SIIQ.cmp||res.get(e)?.tipo===SIIQ.cmp)&&(!q||sinAc(e.n+' '+e.nif+' '+e.nom).includes(q)));
+ const chip=(k,v,t,n)=>`<button class="pill${SIIQ[k]===v?' on':''}" data-sq="${k}|${v}">${t}: ${n}</button>`;
+ const filas=f.slice(0,3000).map(e=>{const t=E?siiTotE(e):siiTotR(e),r=res.get(e);
+  return `<tr class="${r.tipo==='difiere'?'er':r.tipo!=='coincide'?'av':''}" title="${esc(r.dif.join(' | '))}"><td>${esc(e.n)}</td><td>${fmt(E?(e.fo||e.fe):e.fr)}</td><td>${esc(e.nif)}</td><td>${esc(e.nom)}</td><td>${esc(e.tp)}</td><td>${esc(e.cl)}</td><td class="n">${fnum(t.b)}</td><td class="n">${fnum(t.q)}</td>${E?`<td class="n">${fnum(t.rec)}</td><td class="n">${fnum(t.ex)}</td><td class="n">${fnum(t.ns)}</td>`:`<td class="n">${fnum(t.ded)}</td>`}<td>${esc(e.cu)}</td><td>${r.tipo==='coincide'?'✔':esc(r.tipo)}${r.dif.length?': '+esc(r.dif[0]):''}</td></tr>`}).join('');
+ const sum=(fn)=>rr(f.reduce((a,e)=>a+fn(e),0));
+ document.getElementById('siic').innerHTML=`
+ <div class="drop" id="siidrop">Suelta aquí el CSV del libro SII de la AEAT (${E?'facturas emitidas':'facturas recibidas'}) o haz clic para elegirlo<input type="file" id="siifile" accept=".csv,.txt" hidden></div>
+ <p class="msg ${SIIMSG[1]?'err':''}">${esc(SIIMSG[0])}</p>
+ ${S.length?`<div class="bar"><input type="search" id="siiq" placeholder="Buscar factura, NIF o nombre" value="${esc(SIIQ.q)}" style="width:240px">
+  <span class="msg" style="margin:0">${f.length} de ${S.length} facturas</span></div>
+ <div class="bar">${chip('cmp','coincide','Coinciden con el libro',cnt('coincide'))}${chip('cmp','difiere','Con diferencias',cnt('difiere'))}${chip('cmp','solo SII','Solo en el SII',cnt('solo SII'))}<span class="msg" style="margin:0">Solo en el libro: ${soloLibro.length}</span></div>
+ <div class="bar">${Object.entries(cu).map(([k,n])=>chip('est',k,k||'(sin estado)',n)).join('')}${SIIQ.cmp||SIIQ.est?' <button class="pill" data-sq="x|">✕ Quitar filtros</button>':''}</div>
+ <div class="tw"><table class="dl"><thead><tr><th>Nº factura</th><th>Fecha</th><th>NIF</th><th>Nombre</th><th>Tipo</th><th>Clave</th><th class="n">Base</th><th class="n">Cuota</th>${E?'<th class="n">Recargo</th><th class="n">Exenta</th><th class="n">No sujeto</th>':'<th class="n">Cuota deducible</th>'}<th>Cuadre AEAT</th><th>Libro</th></tr></thead><tbody>${filas}
+ <tr class="tot"><td colspan="6">Total (${f.length})</td><td class="n">${fnum(sum(e=>(E?siiTotE(e):siiTotR(e)).b))}</td><td class="n">${fnum(sum(e=>(E?siiTotE(e):siiTotR(e)).q))}</td>${E?`<td class="n">${fnum(sum(e=>siiTotE(e).rec))}</td><td class="n">${fnum(sum(e=>siiTotE(e).ex))}</td><td class="n">${fnum(sum(e=>siiTotE(e).ns))}</td>`:`<td class="n">${fnum(sum(e=>siiTotR(e).ded))}</td>`}<td></td><td></td></tr></tbody></table></div>
+ ${SIIQ.cmp===''&&soloLibro.length?`<p class="msg">Solo en el libro (no están en el SII): ${soloLibro.slice(0,12).map(([n])=>esc(n)).join(', ')}${soloLibro.length>12?'…':''}</p>`:''}`:'<p class="msg">Aún no hay datos del SII para esta empresa.</p>'}`;
+}
+async function cargaSii(file){
+ try{const filas=await filasExcel(file),L=SIIQ.tipo==='E'?leerSiiEmitidas(filas):leerSiiRecibidas(filas);
+  if(!L||!L.length){SIIMSG=['No reconozco el fichero: no es el CSV de '+(SIIQ.tipo==='E'?'facturas emitidas':'facturas recibidas')+' del SII.',1];return pintaSii()}
+  const K=siiK(),pers=new Set(L.map(e=>e.ej+'|'+e.per));
+  LIBS[K]=(LIBS[K]||[]).filter(e=>!pers.has(e.ej+'|'+e.per)).concat(L);save();
+  SIIMSG=[`${L.length} facturas del SII cargadas (${[...pers].map(p=>p.replace('|','-')).join(', ')}).`,0];
+ }catch(e){SIIMSG=['No se pudo leer el fichero: '+e.message,1]}
+ pintaSii();
+}
+psii.addEventListener('click',e=>{const t=e.target;if(t===psii)return cerrarSii();
+ if(t.closest('#siidrop'))return document.getElementById('siifile').click();
+ if(t.dataset.sq){const [k,v]=t.dataset.sq.split('|');if(k==='x'){SIIQ.cmp='';SIIQ.est=''}else SIIQ[k]=SIIQ[k]===v?'':v;pintaSii()}});
+psii.addEventListener('change',e=>{if(e.target.id==='siifile'&&e.target.files[0])cargaSii(e.target.files[0])});
+psii.addEventListener('input',e=>{if(e.target.id==='siiq'){SIIQ.q=e.target.value;const p=e.target.selectionStart;pintaSii();const i=document.getElementById('siiq');i.focus();i.setSelectionRange(p,p)}});
+psii.addEventListener('dragover',e=>e.preventDefault());psii.addEventListener('drop',e=>{e.preventDefault();if(e.dataTransfer.files[0])cargaSii(e.dataTransfer.files[0])});
+
+// ---------- Modelo 303 desde el SII ----------
+const p303=document.getElementById('p303');
+let M303={per:'',det:''};
+const meses303=p=>/^\d\d$/.test(p)?[+p]:/^[1-4]T$/.test(p)?[1,2,3].map(i=>(+p[0]-1)*3+i):[];
+function calc303(emp,ej,per){
+ const meses=meses303(per),R={},add=(k,doc,b,q)=>{const o=R[k]??(R[k]={b:0,q:0,docs:new Map()});o.b+=b;o.q+=q;const d=o.docs.get(doc)??o.docs.set(doc,{b:0,q:0}).get(doc);d.b+=b;d.q+=q};
+ const SE=(LIBS.SE||[]),SR=(LIBS.SR||[]);
+ const enPer=iso=>iso&&+iso.slice(0,4)===ej&&meses.includes(+iso.slice(5,7));
+ // IVA devengado: facturas emitidas por fecha de operación (o expedición)
+ const REC={5.2:'rc52',1.4:'rc14',.5:'rc05',1.75:'rc175'};
+ for(const e of SE){if(!enPer(e.fo||e.fe))continue;const rect=/^R/.test(e.tp);
+  for(const [b,tne,t,bi,q,rt,rq] of e.l){
+   if(tne==='S2'){add('c122',e.n,bi,0);continue}
+   if(tne!=='S1'&&tne!=='S3')continue;
+   if(rect){add('c14',e.n,bi,q);if(rq)add('c25',e.n,bi,rq);continue}
+   if(q>0&&t>0){const k={4:'c1',10:'c4',21:'c7'}[t];if(k)add(k,e.n,bi,q)}
+   else if(t===0&&tne==='S1'&&bi>0)add('c150',e.n,bi,0);
+   else if(q<0||(q===0&&bi<0&&t>0))add('c14',e.n,bi,q);
+   if(rt>0&&rq>0&&REC[rt])add(REC[rt],e.n,bi,rq);else if(rq<0)add('c25',e.n,bi,rq)}
+  if(rect&&e.ts==='S'&&(e.rb||e.rc))add('c14',e.n,-e.rb,-e.rc);
+  for(const [b,causa,bi] of e.x){const k=causa==='E5'?'c59':['E2','E3','E4'].includes(causa)?'c60':(e.ni?'c59':'c60');if(causa==='E1')continue;add(k,e.n,bi,0)}
+  if(e.nl)add(e.ni&&e.nlS?'c59':'c120',e.n,e.nl,0)}
+ // IVA deducible y adquisiciones: facturas recibidas con periodo de la autoliquidación
+ for(const e of SR){const per_ok=meses.includes(+e.per)||e.per===per;if(!per_ok||(e.ej&&e.ej!==ej))continue;
+  const post=/^SI$/i.test(e.dp);if(post&&!(+e.ed===ej&&(e.pd===per||meses.includes(+e.pd))))continue;
+  const rect=/^R/.test(e.tp),aib=e.cl==='09',dua=e.tp==='F5'||e.tp==='LC';
+  const Q=e.l.reduce((a,l)=>a+Math.max(l[3],0),0),ded=e.ded,f=ded<=0?0:(Q>0?Math.min(1,ded/Q):1);
+  for(const [isp,t,bi,q,rt,rq,binv] of e.l){
+   if(!rect&&q>0){if(isp&&!aib)add('c12',e.n,bi,q);if(aib)add('c10',e.n,bi,q)}
+   if(rect&&aib){add('c14',e.n,bi,q);continue}
+   if(rect||q<0){add('c40',e.n,bi,q);continue}
+   if(q>0&&f>0){const k=dua?(binv?'c34':'c32'):aib?(binv?'c38':'c36'):(binv?'c30':'c28');add(k,e.n,bi,rr(q*f))}}}
+ // totales
+ const S=(ks,f)=>rr(ks.reduce((a,k)=>a+(R[k]?R[k][f]:0),0));
+ const devQ=['c1','c4','c7','c10','c12','c14','rc52','rc14','rc05','rc175','c25'],dedQ=['c28','c30','c32','c34','c36','c38','c40'];
+ R.c27={q:S(devQ,'q'),b:0};R.c45={q:S(dedQ,'q'),b:0};R.c46={q:rr(R.c27.q-R.c45.q),b:0};
+ return R;
+}
+const FILAS303=[
+ ['IVA DEVENGADO'],['c150','150 / 152','Base imponible al 0%'],['c1','01 / 03','Régimen general 4%'],['c4','04 / 06','Régimen general 10%'],['c7','07 / 09','Régimen general 21%'],
+ ['c10','10 / 11','Adquisiciones intracomunitarias de bienes y servicios'],['c12','12 / 13','Otras operaciones con inversión del sujeto pasivo'],['c14','14 / 15','Modificación de bases y cuotas'],
+ ['rc175','156 / 158','Recargo de equivalencia 1,75%'],['rc05','168 / 170','Recargo de equivalencia 0,5%'],['rc14','19 / 21','Recargo de equivalencia 1,4%'],['rc52','22 / 24','Recargo de equivalencia 5,2%'],['c25','25 / 26','Modificación bases y cuotas del recargo'],['c27','27','TOTAL CUOTA DEVENGADA',1],
+ ['IVA DEDUCIBLE'],['c28','28 / 29','Operaciones interiores corrientes'],['c30','30 / 31','Operaciones interiores con bienes de inversión'],['c32','32 / 33','Importaciones de bienes corrientes'],['c34','34 / 35','Importaciones de bienes de inversión'],
+ ['c36','36 / 37','Adquisiciones intracomunitarias corrientes'],['c38','38 / 39','Adquisiciones intracomunitarias de bienes de inversión'],['c40','40 / 41','Rectificación de deducciones'],['c45','45','TOTAL A DEDUCIR',1],
+ ['c46','46','RESULTADO RÉGIMEN GENERAL (27 − 45)',1],
+ ['INFORMACIÓN ADICIONAL'],['c59','59','Entregas intracomunitarias de bienes y servicios'],['c60','60','Exportaciones y operaciones asimiladas'],['c120','120','Operaciones no sujetas por reglas de localización'],['c122','122','Operaciones sujetas con inversión del sujeto pasivo']];
+function pinta303(){
+ const e=empActiva(),el=document.getElementById('p303c'),ej=+A.ejercicio;
+ if(!M303.per)M303.per=e&&e.iva==='M'?String(Math.max(1,new Date().getMonth())).padStart(2,'0'):'1T';
+ const ops=['01','02','03','04','05','06','07','08','09','10','11','12'].map(m=>[m,`Mes ${m} (${MESES[+m-1]})`]).concat([['1T','1T · 1.er trimestre'],['2T','2T · 2.º trimestre'],['3T','3T · 3.er trimestre'],['4T','4T · 4.º trimestre']]);
+ const R=e?calc303(e,ej,M303.per):{},n=(LIBS.SE||[]).length+(LIBS.SR||[]).length;
+ const fil=FILAS303.map(([k,c,t,tot])=>{if(!c)return `<tr class="gr"><td colspan="4">${k}</td></tr>`;const r=R[k]||{b:0,q:0};
+  return `<tr class="${tot?'tt':''}${R[k]?.docs?' cl':''}" ${R[k]?.docs?`data-c303="${k}"`:''}><td><b>${c}</b></td><td>${t}</td><td class="n">${tot?'':fnum(rr(r.b))}</td><td class="n">${fnum(rr(r.q))}</td></tr>`}).join('');
+ const d=M303.det&&R[M303.det]?.docs?[...R[M303.det].docs.entries()].map(([n,v])=>`<tr><td>${esc(n)}</td><td class="n">${fnum(rr(v.b))}</td><td class="n">${fnum(rr(v.q))}</td></tr>`).join(''):'';
+ el.innerHTML=`<h2>Modelo 303${e?' · '+esc(e.nombre):''}</h2>
+ <p class="msg">${n?`Calculado con los libros SII cargados (${(LIBS.SE||[]).length} emitidas, ${(LIBS.SR||[]).length} recibidas), ejercicio ${ej}, según los bloques funcionales de la AEAT. Pincha una fila para ver sus facturas.`:'Carga antes los CSV del SII en Libro SII emitidas y Libro SII recibidas.'}</p>
+ <div class="bar"><label style="flex-direction:row;align-items:center;gap:6px">Periodo<select id="s303">${ops.map(([v,t])=>`<option value="${v}"${v===M303.per?' selected':''}>${t}</option>`).join('')}</select></label></div>
+ <div class="tw"><table class="dl"><thead><tr><th>Casilla</th><th>Concepto</th><th class="n">Base imponible</th><th class="n">Cuota</th></tr></thead><tbody>${fil}</tbody></table></div>
+ ${d?`<h4 style="margin:14px 0 6px;font:400 20px 'Pathway',sans-serif">Facturas de la casilla ${(FILAS303.find(x=>x[0]===M303.det)||[])[1]||''}</h4><div class="tw"><table class="dl"><thead><tr><th>Factura</th><th class="n">Base</th><th class="n">Cuota</th></tr></thead><tbody>${d}</tbody></table></div>`:''}`;
+}
+function abrir303(){pinta303();p303.classList.add('show');document.getElementById('back').style.opacity=1}
+function cerrar303(){p303.classList.remove('show');document.getElementById('back').style.opacity=VISTA<0?.3:1}
+p303.addEventListener('click',e=>{if(e.target===p303)return cerrar303();const tr=e.target.closest('tr[data-c303]');if(tr){M303.det=M303.det===tr.dataset.c303?'':tr.dataset.c303;pinta303()}});
+p303.addEventListener('change',e=>{if(e.target.id==='s303'){M303.per=e.target.value;M303.det='';pinta303()}});
 document.fonts.load("12.5px Pathway").then(()=>{if(document.getElementById('plib').classList.contains('show'))pintaTabla()});
 pintaCab();pintaMid();
 </script>
