@@ -1,4 +1,5 @@
 node_modules/
+DATOS/
 dist/
 *.zip
 graphify-out/cache/

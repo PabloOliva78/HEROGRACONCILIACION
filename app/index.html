@@ -197,6 +197,7 @@ table.mov td:first-child input{min-width:92px}table.mov td:nth-child(2) input{mi
 <div class="panel" id="pdet"><div class="box big"><div id="detc"></div></div></div>
 <div class="panel" id="plib"><div class="box big"><h2 id="libt">Libro repercutido</h2><div id="libc"></div></div></div>
 <script>
+var SRV_LS0=''; try{SRV_LS0=localStorage.getItem('conta-lastsave')||''}catch(_){} // sello del último guardado ANTES de que arranque la app (para decidir con el servidor)
 const KEY='conta-v1';
 let LIB=[],LIBS={E:[],R:[]},SEN='E',EMP=[],EMPA='';
 const esRetC=c=>/^(R\.)?I\./.test(c);
@@ -211,7 +212,7 @@ const claveEmp=()=>EMPA||'_';
 LIBS=LIBALL[claveEmp()]||(LIBALL[claveEmp()]={E:[],R:[]});LIBS.E??=[];LIBS.R??=[];
 // datos guardados antes: las retenciones se pasan una sola vez al signo cambiado (marca sc)
 for(const B of Object.values(LIBALL))for(const L of [B.E||[],B.R||[]])for(const l of L)if(esRetC(l.codigo)&&!l.sc){l.cuota=l.cuota?-l.cuota:0;l.sc=1}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({ajustes:A,libs:(LIBALL[claveEmp()]=LIBS,LIBALL),emp:EMP,empa:EMPA}));bkTick()}catch(e){const t=document.getElementById('toast');if(t){t.textContent='No se pudo guardar: el almacenamiento del navegador está lleno. Quita libros que no uses.';t.style.display='block';setTimeout(()=>t.style.display='none',8000)}}};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({ajustes:A,libs:(LIBALL[claveEmp()]=LIBS,LIBALL),emp:EMP,empa:EMPA}));bkTick();srvTick()}catch(e){const t=document.getElementById('toast');if(t){t.textContent='No se pudo guardar: el almacenamiento del navegador está lleno. Quita libros que no uses.';t.style.display='block';setTimeout(()=>t.style.display='none',8000)}}};
 // Módulos: los que tengan on:true son funcionales. Añadir aquí cada módulo nuevo.
 // Bloques principales; al abrir uno salen sus módulos. [nombre, descripción, siglas, activo]
 const BLOQUES=[
@@ -1646,6 +1647,23 @@ addEventListener('online',pintaEntorno);addEventListener('offline',pintaEntorno)
 
 
 // ================= Copia de seguridad (un solo archivo que se sustituye cada día) y guardado automático =================
+// Servidor local SQLite (DATOS\conta.sqlite, ver servidor\conta-servidor.js). Si está encendido, cada guardado también va allí
+// y al abrir manda lo más reciente; si no está, la app sigue guardando en el navegador como siempre.
+var SRV=null;
+function srvTick(){if(!SRV||!SRV.ok)return;clearTimeout(SRV.t);SRV.t=setTimeout(srvPush,1200)}
+async function srvPush(){if(!SRV)return;try{const datos=localStorage.getItem(KEY);if(!datos)return;const st=localStorage.getItem('conta-lastsave')||new Date().toISOString();const r=await fetch(SRV.url+'/api/estado',{method:'PUT',headers:{'Content-Type':'application/json','X-Stamp':st},body:datos});if(!r.ok)throw new Error(r.status)}catch(_){SRV.ok=false;setTimeout(()=>{if(SRV)SRV.ok=true},30000)}}
+async function srvInit(){
+ if(location.protocol==='file:')return;
+ const local=location.protocol==='http:'&&(location.hostname==='127.0.0.1'||location.hostname==='localhost'),url=local?'':'http://127.0.0.1:8787';
+ try{const r=await fetch(url+'/api/estado',{cache:'no-store'});if(!r.ok)return;const s=await r.json();SRV={url,ok:true,t:null};
+  const loc=localStorage.getItem(KEY);
+  if(!s.datos){if(loc)await srvPush();return}
+  const pull=()=>{if(sessionStorage.getItem('srvpull')===s.actualizado)return;sessionStorage.setItem('srvpull',s.actualizado);localStorage.setItem(KEY,JSON.stringify(s.datos));localStorage.setItem('conta-lastsave',s.actualizado);location.reload()};
+  if(!loc){pull();return}
+  if(!SRV_LS0){if(confirm('El servidor local ya tiene datos guardados y este navegador tiene otros distintos.\n\nAceptar = usar los del servidor (los de este navegador se sustituyen).\nCancelar = quedarse con los de este navegador y subirlos al servidor (el servidor guarda antes una copia).'))pull();else await srvPush();return}
+  if(s.actualizado>SRV_LS0)pull();else if(s.actualizado<SRV_LS0)await srvPush();
+ }catch(_){}}
+srvInit();
 const BKK='conta-bk';let BK={};try{BK=JSON.parse(localStorage.getItem(BKK)||'{}')}catch(_){}BK.auto??=true;BK.cambios??=false;
 const bkGuarda=()=>{try{localStorage.setItem(BKK,JSON.stringify(BK))}catch(_){}};
 const idbBk=(modo,fn)=>new Promise((ok,ko)=>{try{const r=indexedDB.open('conta-bk',1);r.onupgradeneeded=()=>r.result.createObjectStore('h');r.onerror=()=>ko(r.error);r.onsuccess=()=>{try{const t=r.result.transaction('h',modo),o=fn(t.objectStore('h'));t.oncomplete=()=>ok(o.result);t.onerror=()=>ko(t.error)}catch(e){ko(e)}}}catch(e){ko(e)}});
