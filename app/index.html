@@ -1704,7 +1704,7 @@ async function cargaRlc(f){progIni(2);await progPaso(0);try{
  for(const r of rec){const em=EMP.find(x=>{const a=normEmp(x.nombre),b=normEmp(r.razon);return a&&b&&(a===b||a.includes(b)||b.includes(a))});
   if(!em){sin.push(r.razon||'(sin razón social)');continue}
   const R=(em.rlc??={})[r.periodo]??={},ant=R[r.ccc];
-  if(ant&&ant.fecha&&r.fecha&&rlcFechaK(ant.fecha)>rlcFechaK(r.fecha))continue;
+  if(ant&&/^\d{2}-\d{2}-\d{4}$/.test(ant.fecha||'')&&/^\d{2}-\d{2}-\d{4}$/.test(r.fecha||'')&&rlcFechaK(ant.fecha)>rlcFechaK(r.fecha))continue;
   R[r.ccc]={trab:r.trab,base:r.base,cc:r.cc,at:r.at,otras:r.otras,liq:r.liq,comp:r.comp,red:r.red,inem:r.inem,form:r.form,ref:r.ref,fecha:r.fecha};ok++;mp.add(r.periodo)}
  save();const ps=[...mp].sort(),nom=p=>MESES_ES[+p.slice(5)-1]+' '+p.slice(0,4);
  RLC.msg=[ok?`${ok} recibo${ok===1?'':'s'} leído${ok===1?'':'s'}${ps.length?` (${ps.length===1?nom(ps[0]):nom(ps[0])+' a '+nom(ps[ps.length-1])})`:''}${sin.length?`. Sin empresa dada de alta con ese nombre: ${[...new Set(sin)].join(', ')}`:''}.`:`Ningún recibo se ha incorporado: no hay empresa dada de alta con el nombre ${[...new Set(sin)].join(', ')}.`,ok?0:1];
