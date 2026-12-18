@@ -113,6 +113,8 @@ tr.ok td{background:#eefaf1}
 .vgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px 16px}.vf{display:flex;flex-direction:column;border-bottom:1px solid var(--line);padding:4px 0}.vf.full{grid-column:1/-1}.vf span{font-size:12px;color:var(--mu)}.vf b{font-weight:400;font-size:15px}
 .vd h4{margin:16px 0 6px;font:400 20px 'Pathway',sans-serif}.chips{display:flex;flex-wrap:wrap;gap:6px}
 @media(max-width:900px){.vg{grid-template-columns:1fr}}
+.vf input,.vf select{background:#f6f9ff;border:1px solid var(--line);border-radius:8px;padding:6px 8px;color:var(--tx);font:inherit;font-size:15px;margin-top:2px}
+.vf{border-bottom:0 !important}
 </style>
 </head>
 <body>
@@ -695,16 +697,18 @@ function pintaVer(){
  if(!EMP.length){el.innerHTML='<h2>Empresa</h2><p class="msg">Aún no hay empresas dadas de alta.</p><div class="bar"><button class="btn" id="vnueva">＋ Crear empresa</button></div>';return}
  if(!EMP.some(x=>x.id===VER))VER=EMPA||EMP[0].id;
  const e=EMP.find(x=>x.id===VER),v=(x)=>x?esc(x):'<span class="msg">—</span>';
- const f=(t,x,full)=>`<div class="vf${full?' full':''}"><span>${t}</span><b>${v(x)}</b></div>`;
+ // campos editables directamente: se guardan al salir de cada uno
+ const f=(t,x,full,k,tipo)=>k==='tipo'||k==='iva'||k==='sii'?`<label class="vf"><span>${t}</span><select data-vf="${k}">${({tipo:[['','—'],['GE','GE (gran empresa)'],['PYME','PYME']],iva:[['T','Trimestral'],['M','Mensual']],sii:[['N','No'],['S','Sí']]})[k].map(([a,b])=>`<option value="${a}"${(e[k]??(k==='iva'?'T':k==='sii'?'N':''))===a?' selected':''}>${b}</option>`).join('')}</select></label>`:`<label class="vf${full?' full':''}"><span>${t}</span><input data-vf="${k}" ${tipo?`type="${tipo}"`:''} value="${esc(x??'')}"></label>`;
  const lista=EMP.map(x=>`<button class="vi${x.id===VER?' on':''}" data-ver="${x.id}">${x.logo?`<img src="${x.logo}" alt="">`:'<i></i>'}<span><b>${esc(x.nombre)}</b><small>${esc(x.nif||'')}${x.id===EMPA?' · activa':''}</small></span></button>`).join('');
  el.innerHTML=`<h2>Empresa</h2><div class="vg"><div class="vl">${lista}<button class="ghost" id="vnueva" style="margin-top:8px">＋ Crear empresa</button></div>
  <div class="vd">
-  <div class="bar"><span class="msg" style="margin:0;flex:1">${e.id===EMPA?'Empresa activa':''}</span>${e.id===EMPA?'':`<button class="ghost" data-vact="${e.id}">Usar esta empresa</button>`}<button class="btn" data-ved="${e.id}">Editar</button></div>
+  <div class="bar"><span class="msg" style="margin:0;flex:1">${e.id===EMPA?'Empresa activa':''}</span>${e.id===EMPA?'':`<button class="ghost" data-vact="${e.id}">Usar esta empresa</button>`}<button class="btn" data-ved="${e.id}">Editar todo</button></div>
   <div class="vhead">${e.logo?`<img src="${e.logo}" alt="Logo">`:''}<div><h3>${esc(e.nombre)}</h3><span class="msg">${esc(e.siglas||'')}${e.siglas&&e.nif?' · ':''}${esc(e.nif||'')}</span></div></div>
-  <div class="vgrid">${f('Razón social',e.nombre)}${f('NIF',e.nif)}${f('Siglas',e.siglas)}${f('Fecha de constitución',e.fconst?fmt(e.fconst):'')}${f('Domicilio fiscal',e.domicilio,1)}
-   ${f('Actividad',e.actividad)}${f('CNAE 2009',e.cnae09)}${f('CNAE 2025',e.cnae25)}${f('Tipo de empresa',e.tipo==='GE'?'GE (gran empresa)':e.tipo)}${f('ERP',e.erp)}
-   ${f('Periodicidad del IVA',e.iva==='M'?'Mensual':'Trimestral')}${f('SII',e.sii==='S'?'Sí':'No')}
-   ${f('Datos registrales',e.registrales,1)}${f('LEI',e.lei)}${f('IRUS',e.irus)}${f('EUID',e.euid)}</div>
+  <div class="vgrid">${f('Razón social',e.nombre,0,'nombre')}${f('NIF',e.nif,0,'nif')}${f('Siglas',e.siglas,0,'siglas')}${f('Fecha de constitución',e.fconst,0,'fconst','date')}${f('Domicilio fiscal',e.domicilio,1,'domicilio')}
+   ${f('Actividad',e.actividad,0,'actividad')}${f('CNAE 2009',e.cnae09,0,'cnae09')}${f('CNAE 2025',e.cnae25,0,'cnae25')}${f('Tipo de empresa',e.tipo,0,'tipo')}${f('ERP',e.erp,0,'erp')}
+   ${f('Periodicidad del IVA',e.iva,0,'iva')}${f('SII',e.sii,0,'sii')}
+   ${f('Datos registrales',e.registrales,1,'registrales')}${f('LEI',e.lei,0,'lei')}${f('IRUS',e.irus,0,'irus')}${f('EUID',e.euid,0,'euid')}</div>
+  <p class="msg" id="vmsg">Los campos se guardan al salir de cada uno. Para el logo, las cuentas, los impuestos y los centros de coste usa «Editar todo».</p>
   <h4>Cuentas contables</h4>${(e.cuentas||[]).length?`<table class="dl"><thead><tr><th>Cuenta</th><th>Concepto</th><th>Se usa en</th></tr></thead><tbody>${e.cuentas.map(x=>`<tr><td><b>${esc(x.c)}</b></td><td>${esc(x.t)}</td><td class="msg">${esc(x.u)}</td></tr>`).join('')}</tbody></table>`:'<p class="msg">Sin cuentas.</p>'}
   <h4>Impuestos y obligaciones que presenta</h4>${(e.impuestos||[]).length?`<div class="chips">${e.impuestos.map(k=>`<span class="pill">${esc(IMP_T[k]||k)}</span>`).join(' ')}</div>`:'<p class="msg">Ninguno.</p>'}
   <h4>Centros de coste</h4>${(e.centros||[]).length?`<table class="dl"><tbody>${e.centros.map(c=>`<tr><td style="width:140px"><b>${esc(c.c)}</b></td><td>${esc(c.n)}</td></tr>`).join('')}</tbody></table>`:'<p class="msg">Sin centros de coste.</p>'}
@@ -712,6 +716,13 @@ function pintaVer(){
 }
 function abrirVer(){pintaVer();pver.classList.add('show');document.getElementById('back').style.opacity=1}
 function cerrarVer(){pver.classList.remove('show');pintaMid();document.getElementById('back').style.opacity=VISTA<0?.3:1}
+pver.addEventListener('change',e=>{const t=e.target,k=t.dataset.vf;if(!k)return;const em=EMP.find(x=>x.id===VER);if(!em)return;
+ let v=t.value.trim();if(k==='nombre'&&!v){t.value=em.nombre;return}
+ if(k==='nif'||k==='siglas'){v=v.toUpperCase();t.value=v}
+ em[k]=v;save();
+ const vm=document.getElementById('vmsg');if(vm)vm.textContent='Guardado.';
+ if(['nombre','nif','siglas'].includes(k)){pintaMid();const li=document.querySelector(`.vi[data-ver="${em.id}"]`);if(li)li.querySelector('span').innerHTML=`<b>${esc(em.nombre)}</b><small>${esc(em.nif||'')}${em.id===EMPA?' · activa':''}</small>`;const h=document.querySelector('.vhead h3');if(h)h.textContent=em.nombre;const sg=document.querySelector('.vhead .msg');if(sg)sg.textContent=[em.siglas,em.nif].filter(Boolean).join(' · ')}
+});
 pver.addEventListener('click',e=>{const t=e.target.closest('button')||e.target;
  if(e.target===pver)return cerrarVer();
  if(t.dataset.ver){VER=t.dataset.ver;return pintaVer()}
