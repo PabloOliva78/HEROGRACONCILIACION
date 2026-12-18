@@ -140,6 +140,7 @@ table.sii{width:max-content;min-width:100%;font-size:12px}table.sii td,table.sii
 .cs.mo{background:#f3eefb;border-color:#dccff0}
 .cs.bg{background:#f7f1e3;border-color:#e6d9b8}
 .aut{font-style:normal;font-size:11px;color:var(--mu);margin-left:4px}
+.cdet td{background:#eef4ff;padding:8px 14px !important}.cdb ul{margin:4px 0 0 18px;padding:0}.cdb li{margin:2px 0}
 </style>
 </head>
 <body>
@@ -1081,15 +1082,25 @@ function pintaCta(){
  el.innerHTML=`<h2>Cuentas contables · ${esc(e.nombre)}</h2>
  <p class="msg">Cuentas de la empresa para las conciliaciones y los modelos. Se guardan al salir de cada campo; son las mismas de su ficha.</p>
  <div class="bar"><input type="search" id="ctq" placeholder="Buscar cuenta o concepto" style="width:240px" value="${esc(CTQ)}"><span style="flex:1"></span><button class="ghost" id="ctnew">＋ Añadir cuenta</button><button class="ghost" id="ctrest">Restaurar las de Herogra Gestión</button></div>
- <div class="tw"><table class="dl"><thead><tr><th>Cuenta</th><th>Concepto</th><th>Se usa en / documento oficial</th><th></th></tr></thead><tbody>${e.cuentas.map((x,j)=>({x,j})).filter(({x})=>!CTQ||sinAc(x.c+' '+x.t+' '+x.u).includes(sinAc(CTQ))).map(({x,j})=>`<tr><td style="width:130px"><input data-cc="${j}|c" value="${esc(x.c)}"></td><td><input data-cc="${j}|t" value="${esc(x.t)}"></td><td><input data-cc="${j}|u" value="${esc(x.u)}"></td><td style="width:70px"><button class="pill" data-ccx="${j}">✕</button></td></tr>`).join('')||'<tr><td colspan="4" class="msg">Sin cuentas.</td></tr>'}</tbody></table></div>`;
+ <div class="tw"><table class="dl"><thead><tr><th>Cuenta</th><th>Concepto</th><th>Se usa en / documento oficial</th><th></th></tr></thead><tbody>${e.cuentas.map((x,j)=>({x,j})).filter(({x})=>!CTQ||sinAc(x.c+' '+x.t+' '+x.u).includes(sinAc(CTQ))).map(({x,j})=>`<tr><td style="width:130px"><input data-cc="${j}|c" value="${esc(x.c)}"></td><td><input data-cc="${j}|t" value="${esc(x.t)}"></td><td><input data-cc="${j}|u" value="${esc(x.u)}"></td><td style="width:110px"><button class="pill" data-ccd="${j}">${CTS===j?'▾ Detalle':'▸ Detalle'}</button> <button class="pill" data-ccx="${j}">✕</button></td></tr>${CTS===j?detCta(e,x):''}`).join('')||'<tr><td colspan="4" class="msg">Sin cuentas.</td></tr>'}</tbody></table></div>`;
 }
-let CTQ='';
-function abrirCta(){CTQ='';pintaCta();pcta.classList.add('show');document.getElementById('back').style.opacity=1}
+let CTQ='',CTS=-1;
+// detalle de una cuenta: lo configurado en la ficha de la empresa y las cuentas de su mismo grupo
+function detCta(e,x){
+ const g=String(x.c).slice(0,3),rel=e.cuentas.filter(y=>y!==x&&g&&String(y.c).startsWith(g));
+ const imp=IMPUESTOS.map(([k,t])=>t).filter(t=>sinAc(x.u+' '+x.t).includes(sinAc(t.split(' ')[1]||'zzz'))).slice(0,3);
+ return `<tr class="cdet"><td colspan="4"><div class="cdb"><div><b>${esc(x.c)}</b> · ${esc(x.t)}</div>
+  <div class="msg">Configurada en la ficha de <b>${esc(e.nombre)}</b> → Cuentas contables. Se usa en: ${esc(x.u)||'—'}.</div>
+  <div style="margin-top:6px"><b>Cuentas del grupo ${esc(g)}</b> configuradas en Empresa:</div>
+  ${rel.length?`<ul>${rel.map(y=>`<li><b>${esc(y.c)}</b> · ${esc(y.t)} <span class="msg">${esc(y.u)}</span></li>`).join('')}</ul>`:'<div class="msg">Ninguna más en este grupo.</div>'}</div></td></tr>`;
+}
+function abrirCta(){CTQ='';CTS=-1;pintaCta();pcta.classList.add('show');document.getElementById('back').style.opacity=1}
 function cerrarCta(){pcta.classList.remove('show');document.getElementById('back').style.opacity=VISTA<0?.3:1}
 pcta.addEventListener('click',e=>{const t=e.target,em=empActiva();if(t===pcta)return cerrarCta();if(!em)return;
  if(t.id==='ctnew'){em.cuentas.push({c:'',t:'',u:''});save();CTQ='';return pintaCta()}
  if(t.id==='ctrest'){if(!confirm('¿Volver a las cuentas de Herogra Gestión? Se pierden los cambios.'))return;em.cuentas=cuentasStd();save();return pintaCta()}
- if(t.dataset.ccx!==undefined){if(!confirm('¿Quitar esta cuenta?'))return;em.cuentas.splice(+t.dataset.ccx,1);save();pintaCta()}});
+ if(t.dataset.ccd!==undefined){CTS=CTS===+t.dataset.ccd?-1:+t.dataset.ccd;return pintaCta()}
+ if(t.dataset.ccx!==undefined){if(!confirm('¿Quitar esta cuenta?'))return;em.cuentas.splice(+t.dataset.ccx,1);CTS=-1;save();pintaCta()}});
 pcta.addEventListener('change',e=>{const t=e.target,em=empActiva();if(!em||!t.dataset.cc)return;const [j,k]=t.dataset.cc.split('|');em.cuentas[+j][k]=t.value.trim();save()});
 pcta.addEventListener('input',e=>{if(e.target.id==='ctq'){CTQ=e.target.value;const p=e.target.selectionStart;pintaCta();const i=document.getElementById('ctq');i.focus();i.setSelectionRange(p,p)}});
 document.fonts.load("12.5px Pathway").then(()=>{if(document.getElementById('plib').classList.contains('show'))pintaTabla()});
