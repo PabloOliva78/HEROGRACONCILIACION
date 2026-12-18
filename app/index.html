@@ -1114,7 +1114,7 @@ function retenDe(e,ej,per,pref){const L=lineasPer(LIBS.R,ej,per).filter(l=>pref.
 function op349Auto(e,ej,per){const mp=new Map();
  const add=(l,clave)=>{const ps=pais2(l.nif),nf=nifSin(l.nif),k=ps+'|'+nf+'|'+clave,o=mp.get(k)||{pais:ps,nif:nf,nombre:l.nombre||'',clave,base:0};o.base+=(+l.base||0);mp.set(k,o)};
  for(const l of lineasPer(LIBS.E,ej,per)){const c=String(l.codigo||'');if(c==='R.UE')add(l,'E');else if(c==='R.UE.S')add(l,'S')}
- for(const l of lineasPer(LIBS.R,ej,per)){const c=String(l.codigo||'');if(/^S\.UE/.test(c))add(l,/\.(SR|S)$/.test(c)?'I':'A')}
+ for(const l of lineasPer(LIBS.R,ej,per)){const c=String(l.codigo||'');if(/^S\.UE\.(NR|RD|SR)$/.test(c))add(l,'A')}
  return [...mp.values()].filter(o=>o.base>0).map(o=>({...o,base:rr(o.base)}))}
 const fnumM=v=>v===0||v===null||v===undefined||v===''||isNaN(v)?'':fnum(v);
 function pintaMod(){
@@ -1238,7 +1238,7 @@ function pintaMod(){
    <div class="bar" style="margin-top:6px"><button class="ghost" data-a349="o">＋ Añadir operador</button>${ops?'<button class="ghost" data-a349="auto">↻ Volver al cálculo con los libros</button>':''}</div></section>
    <section class="s3"><h3><span>Rectificaciones</span></h3><div class="tw"><table class="dl"><thead><tr><th>Op.</th><th>Código país</th><th>NIF comunitario</th><th>Nombre</th><th>Clave</th><th>Ejercicio</th><th>Período</th><th class="n">Base rectificada</th><th class="n">Base declarada anteriormente</th><th></th></tr></thead><tbody>
    ${rec.map((o,i)=>`<tr><td>${i+1}</td>${inp('r',i,'pais','46px')}${inp('r',i,'nif','130px')}${inp('r',i,'nombre','160px')}${inp('r',i,'clave','40px')}${inp('r',i,'ej','60px')}${inp('r',i,'per','50px')}${inp('r',i,'rect','100px','n')}${inp('r',i,'ant','100px','n')}<td><button class="pill" data-d349="r§${i}">✕</button></td></tr>`).join('')||'<tr><td colspan="10" class="msg">Sin rectificaciones.</td></tr>'}</tbody></table></div><div class="bar" style="margin-top:6px"><button class="ghost" data-a349="r">＋ Añadir rectificación</button></div></section>`;
-  nota=`Las operaciones se calculan con los libros cargados: entregas (R.UE → clave E), prestaciones no sujetas (R.UE.S → S) y adquisiciones (S.UE* → A, y las .SR → I). El país sale del prefijo del NIF. Se agrupan por operador y clave, y solo van las que tienen base positiva: los abonos se declaran como rectificaciones. Cualquier celda se puede corregir y el cálculo no se pierde.`;
+  nota=`Las operaciones se calculan con los libros cargados: entregas (R.UE → clave E), prestaciones no sujetas (R.UE.S → S) y adquisiciones de bienes (S.UE.NR, S.UE.RD y S.UE.SR → A). El país sale del prefijo del NIF. Se agrupan por operador y clave, y solo van las que tienen base positiva: los abonos se declaran como rectificaciones. Cualquier celda se puede corregir y el cálculo no se pierde.`;
   MOD.res=0;
  }
  el.innerHTML=`<h2>${M[0]} · ${{111:'Retenciones e ingresos a cuenta del IRPF',115:'Retenciones sobre arrendamientos de inmuebles urbanos',123:'Retenciones sobre rendimientos del capital mobiliario',202:'Pago fraccionado del Impuesto sobre Sociedades',349:'Declaración recapitulativa de operaciones intracomunitarias'}[MOD.id]}</h2>
