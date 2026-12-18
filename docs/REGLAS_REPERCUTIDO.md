@@ -1,4 +1,4 @@
-# Reglas del libro repercutido (facturas de cliente)
+# Reglas de los libros de IVA (repercutido = facturas de cliente, soportado = facturas de proveedor)
 
 Origen: documento `CODIGOS_DYNAMICS_CLAUDE.xlsx` y muestra `Líneas de informes de IVA` (marzo 2026, 2.373 líneas).
 
@@ -36,3 +36,38 @@ Origen: documento `CODIGOS_DYNAMICS_CLAUDE.xlsx` y muestra `Líneas de informes 
 ## Lectura del archivo
 - Las líneas de tipo de libro «Impuestos soportados» con códigos autorrepercutidos se aceptan en el repercutido.
 - Resultado en la muestra: 0 errores y 125 avisos (30 base 0, 88 R.UE sin prefijo de país, 6 NIF con formato raro, 1 exportación con NIF francés).
+
+## Resultado cruzando la muestra del repercutido con la del soportado
+- 8 líneas autorrepercutidas del repercutido (5 `S.NC.ISP.A`, 2 `R.UE.RD`, 1 `R.UE.NR.SR`) vienen con % y cuota **negativos**, mientras que su gemela del soportado (`S.NC.ISP`, `S.UE.RD`, `S.UE.NR.SR`) va en positivo. Incumplen R6 (error). El botón **Corregir signos** del control las iguala a su homónimo.
+- 3 líneas de retención (`I.ALQ` ×1, `I.INT` ×2) vienen en el fichero del soportado con tipo de libro «repercutidos»: son retenciones sufridas y pasan al libro cliente como `R.I.ALQ` / `R.I.INT`. Al cargar un fichero, cada línea va al libro que le corresponde.
+
+# Libro soportado (facturas de proveedor)
+
+## Catálogo
+| Grupo | Códigos | % IVA |
+|---|---|---|
+| Compras sujetas y no exentas | S.NC.NR / RD / RDN / SR / SRN | 21 / 10 / 5 / 4 / 2 |
+| | S.NC.ISP, S.ISP.NR, S.ISP.RD (inversión sujeto pasivo) | 21 / 21 / 10 |
+| | IN.NR / RD / SR (bienes de inversión) | 21 / 10 / 4 |
+| Compras sujetas y exentas | S.UE.NR / RD / SR (adquisiciones intracom. bienes) | 21 / 10 / 4 |
+| | S.UE.NR.SR, NR.S, RD.SR, RD.S, SR.SR (servicios) | 21 / 21 / 10 / 10 / 4 |
+| | S.NC.EX (art. 20), S.EX.NR / RD / SR (importaciones de bienes, art. 21) | 0 |
+| Compras no sujetas | S.NAC.NS7-14, S.NAC.NS | 0 |
+| | S.EX.NR.S / S.EX.RD.S (importaciones de servicios, N.S.R.L.) | 21 / 10 |
+| IVA diferido (DUA) | DUA, DUARED, DUALCNR, DUALCRED | 21 / 10 / 21 / 10 |
+| Retenciones modelo 111 | I.PR.GN, I.PR.PRA, I.PR.SR, I.NM | -15 / -7 / -1 / 0 |
+| Retenciones modelo 115 | I.ALQ | -19 |
+| Retenciones modelo 123 | I.INT, I.DV, I.DV.E | -19 / -19 / 0 |
+
+## Reglas
+Son las mismas R1 a R12 del repercutido, con estas diferencias:
+- **R7 Retenciones (error):** cuota = base × % con signo cambiado (abonos: base negativa y cuota positiva).
+- **R6 Homónimo (aviso):** `S.NC.ISP`, `S.ISP.NR/RD` y `S.UE.*` deben tener su gemela en el libro cliente (`S.NC.ISP.A`, `R.ISP.*`, `R.UE.*`). Solo se comprueba cuando ya hay autorrepercutidos en el libro cliente.
+- **R10 NIF:** `S.UE.*` exige NIF-IVA de otro país UE con prefijo; `S.EX.*` (importación) avisa si el NIF es de un país UE o español; nacionales con NIF extranjero. Las líneas DUA no se comprueban (llevan el NIF propio).
+- **R11:** también avisa de factura sin fecha, y de facturas de un ejercicio anterior contabilizadas en el actual.
+- **R12:** la duplicada incluye el NIF.
+
+## Resultado en la muestra del soportado (609 líneas)
+- 5 errores R1: código `S.UE.EX` (no está en el documento de códigos).
+- Avisos: 23 de fechas (4 sin fecha de factura, 2 con factura posterior a la contable, el resto facturas de 2025), 4 NIF de importación, 2 NIF UE sin prefijo, 1 base cero, 1 NIF con puntos (`CHE116.289.746`).
+- Cuotas y % correctos en todas las líneas.

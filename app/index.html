@@ -183,7 +183,7 @@ function leerLibro(filas){
   const factura=String(f?.[c.fa]??'').trim();if(!factura)continue;
   const cod0=String(f[c.co]??'').trim(),codigo=ALIAS[cod0]??cod0;tipos.push(String(f[c.tl]??''));
   const fecha=fechaIso(f[c.fe]);
-  out.push({asiento:String(f[c.as]??''),factura,fecha,ff:fechaIso(f[c.ff])||fecha,nif:String(f[c.nif]??'').trim().toUpperCase(),nombre:String(f[c.nom]??'').trim(),
+  out.push({asiento:String(f[c.as]??''),factura,fecha,ff:fechaIso(f[c.ff])||fecha,...(fechaIso(f[c.ff])?{}:{ffv:1}),nif:String(f[c.nif]??'').trim().toUpperCase(),nombre:String(f[c.nom]??'').trim(),
    base:numero(f[c.ba]),pct:numero(f[c.pc]),cuota:numero(f[c.cu]),codigo,_tl:String(f[c.tl]??''),
    sentido:/^S\.UE\./.test(codigo)?'R':/repercut/i.test(String(f[c.tl]??''))||/^R\./.test(codigo)||/^S\.NC\.ISP\.A/.test(codigo)?'E':'R'});
  }
@@ -234,10 +234,10 @@ function lineas(){
 const COLS=[['fecha','Fecha'],['asiento','Asiento'],['ff','Fecha factura'],['factura','Nº factura'],['nif','NIF'],['nombre','Nombre'],['codigo','Código'],['base','Base','n'],['pct','% IVA','n'],['cuota','Cuota','n']];
 const val=(l,k)=>k==='fecha'||k==='ff'?fmt(l[k]):k==='base'||k==='cuota'?fnum(l[k]):k==='pct'?Number(l.pct).toFixed(2).replace('.',','):l[k]??'';
 
-// ================= Reglas del libro repercutido (documento CODIGOS_DYNAMICS) =================
+// ================= Reglas de los libros (documento CODIGOS_DYNAMICS) =================
 // Catálogo: código → [% de IVA, grupo, descripción]
-const GRP={NE:'Ventas sujetas y no exentas',EX:'Ventas sujetas y exentas',NS:'Ventas no sujetas',AU:'IVA autorrepercutido · cargo revertido',RT:'Retenciones (modelo 200)'};
-const CAT={
+const GRP_E={NE:'Ventas sujetas y no exentas',EX:'Ventas sujetas y exentas',NS:'Ventas no sujetas',AU:'IVA autorrepercutido · cargo revertido',RT:'Retenciones (modelo 200)'};
+const CAT_E={
  'R.NC.NR':[21,'NE','Nacional · general'],'R.NC.RD':[10,'NE','Nacional · reducido'],'R.NC.RDN':[5,'NE','Nacional · reducido 5%'],'R.NC.SR':[4,'NE','Nacional · superreducido'],'R.NC.SRN':[2,'NE','Nacional · superreducido 2%'],
  'R.RC.NR':[5.2,'NE','Recargo de equivalencia · general'],'R.RC.RD':[1.4,'NE','Recargo de equivalencia · reducido'],'R.RC.SR':[.5,'NE','Recargo de equivalencia · superreducido'],
  'R.NC.EX':[0,'EX','Nacional exento (art. 20 LIVA)'],'R.EX':[0,'EX','Exportaciones (art. 21)'],'R.UE':[0,'EX','Entregas intracomunitarias de bienes (art. 25)'],'R.ISP':[0,'EX','Inversión sujeto pasivo (art. 84.Uno.2º)'],
@@ -246,59 +246,83 @@ const CAT={
  'R.UE.NR.SR':[21,'AU','Intracom. servicios · general'],'R.UE.NR.S':[21,'AU','Intracom. servicios · general'],'R.UE.RD.SR':[10,'AU','Intracom. servicios · reducido'],'R.UE.RD.S':[10,'AU','Intracom. servicios · reducido'],'R.UE.SR.SR':[4,'AU','Intracom. servicios · superreducido'],
  'S.NC.ISP.A':[21,'AU','ISP autorrepercutida'],'R.ISP.NR':[21,'AU','ISP · general'],'R.ISP.RD':[10,'AU','ISP · reducido'],
  'R.I.ALQ':[-19,'RT','Retención capital inmobiliario'],'R.I.INT':[-19,'RT','Retención capital mobiliario']};
+const GRP_R={NE:'Compras sujetas y no exentas',EX:'Compras sujetas y exentas',NS:'Compras no sujetas',DI:'IVA diferido (DUA)',R111:'Retenciones · modelo 111',R115:'Retenciones · modelo 115',R123:'Retenciones · modelo 123'};
+const CAT_R={
+ 'S.NC.NR':[21,'NE','Nacional · general'],'S.NC.RD':[10,'NE','Nacional · reducido'],'S.NC.RDN':[5,'NE','Nacional · reducido 5%'],'S.NC.SR':[4,'NE','Nacional · superreducido'],'S.NC.SRN':[2,'NE','Nacional · superreducido 2%'],
+ 'S.NC.ISP':[21,'NE','Inversión sujeto pasivo'],'S.ISP.NR':[21,'NE','ISP · general'],'S.ISP.RD':[10,'NE','ISP · reducido'],
+ 'IN.NR':[21,'NE','Bienes de inversión · general'],'IN.RD':[10,'NE','Bienes de inversión · reducido'],'IN.SR':[4,'NE','Bienes de inversión · superreducido'],
+ 'S.UE.NR':[21,'EX','Adq. intracom. bienes · general'],'S.UE.RD':[10,'EX','Adq. intracom. bienes · reducido'],'S.UE.SR':[4,'EX','Adq. intracom. bienes · superreducido'],
+ 'S.UE.NR.SR':[21,'EX','Adq. intracom. servicios · general'],'S.UE.NR.S':[21,'EX','Adq. intracom. servicios · general'],'S.UE.RD.SR':[10,'EX','Adq. intracom. servicios · reducido'],'S.UE.RD.S':[10,'EX','Adq. intracom. servicios · reducido'],'S.UE.SR.SR':[4,'EX','Adq. intracom. servicios · superreducido'],
+ 'S.NC.EX':[0,'EX','Nacional exento (art. 20)'],'S.EX.NR':[0,'EX','Importaciones de bienes (art. 21)'],'S.EX.RD':[0,'EX','Importaciones de bienes (art. 21)'],'S.EX.SR':[0,'EX','Importaciones de bienes (art. 21)'],
+ 'S.NAC.NS7-14':[0,'NS','No sujeto (art. 7 y 14)'],'S.NAC.NS':[0,'NS','Nacional no sujeto (N.S.R.L.)'],'S.EX.NR.S':[21,'NS','Importaciones de servicios (N.S.R.L.)'],'S.EX.RD.S':[10,'NS','Importaciones de servicios (N.S.R.L.)'],
+ 'DUA':[21,'DI','DUA · IVA diferido'],'DUARED':[10,'DI','DUA · IVA diferido reducido'],'DUALCNR':[21,'DI','DUA complementaria'],'DUALCRED':[10,'DI','DUA complementaria reducido'],
+ 'I.PR.GN':[-15,'R111','Actividades económicas · general'],'I.PR.PRA':[-7,'R111','Actividades económicas · profesionales'],'I.PR.SR':[-1,'R111','Actividades económicas · agrícolas'],'I.NM':[0,'R111','Rendimientos del trabajo'],
+ 'I.ALQ':[-19,'R115','Capital inmobiliario'],'I.INT':[-19,'R123','Capital mobiliario'],'I.DV':[-19,'R123','Dividendos'],'I.DV.E':[0,'R123','Dividendos exentos']};
 const PAR_RC={'R.RC.NR':'R.NC.NR','R.RC.RD':'R.NC.RD','R.RC.SR':'R.NC.SR'}; // el recargo siempre acompaña a su línea nacional
+// código del soportado → código gemelo del repercutido (autorrepercutibles)
+const GEMELO_R=c=>c==='S.NC.ISP'?'S.NC.ISP.A':c==='S.ISP.NR'?'R.ISP.NR':c==='S.ISP.RD'?'R.ISP.RD':/^S\.UE\.(NR|RD|SR)/.test(c)?c.replace(/^S\./,'R.'):null;
 const UE=new Set('AT BE BG CY CZ DE DK EE EL FI FR HR HU IE IT LT LU LV MT NL PL PT RO SE SI SK XI'.split(' '));
 const PROV_NO_PENINSULA=new Set(['35','38','76','78','51','52']); // Canarias, Ceuta y Melilla (donde sí cabe exportación con NIF español)
 const limpiaNif=n=>String(n??'').replace(/[\u200B-\u2064\uFEFF\s.\-]/g,'').toUpperCase();
 const esNifEs=n=>/^[A-Z]?\d{7,8}[A-Z0-9]$/.test(n)&&!/^(ES)/.test(n);
-// Devuelve [{i, sev:'e'|'a', r:'Regla', t:'detalle'}] para toda la lista
-function controlRepercutido(lib){
- const out=[],add=(i,sev,r,t)=>out.push({i,sev,r,t});
- const ej=A.ejercicio,grupoDoc=new Map(),dup=new Map(),twinR=new Map();
- lib.forEach((l,i)=>{(grupoDoc.get(l.factura)??grupoDoc.set(l.factura,[]).get(l.factura)).push(l)});
- for(const q of LIBS.R)(twinR.get(q.asiento+'|'+q.factura)??twinR.set(q.asiento+'|'+q.factura,[]).get(q.asiento+'|'+q.factura)).push(q);
+const catDe=sen=>sen==='E'?CAT_E:CAT_R,grpDe=sen=>sen==='E'?GRP_E:GRP_R;
+// Devuelve [{i, sev:'e'|'a', r:'Regla', t:'detalle', fix?}] para toda la lista
+function controlLibro(lib,sen){
+ const CAT=catDe(sen),out=[],add=(i,sev,r,t,fix)=>out.push({i,sev,r,t,fix});
+ const ej=A.ejercicio,grupoDoc=new Map(),dup=new Map(),otro=new Map();
+ lib.forEach(l=>{(grupoDoc.get(l.factura)??grupoDoc.set(l.factura,[]).get(l.factura)).push(l)});
+ const OTRO=LIBS[sen==='E'?'R':'E'];
+ for(const q of OTRO){const k=q.asiento+'|'+q.factura;(otro.get(k)??otro.set(k,[]).get(k)).push(q)}
+ const otroAU=OTRO.some(q=>sen==='R'?CAT_E[q.codigo]?.[1]==='AU':!!GEMELO_R(q.codigo));
+ const gemela=l=>(otro.get(l.asiento+'|'+l.factura)??[]).find(q=>Math.abs(Math.abs(q.base)-Math.abs(l.base))<.015);
  lib.forEach((l,i)=>{
   const c=CAT[l.codigo],nif=limpiaNif(l.nif),pais=/^[A-Z]{2}/.test(nif)&&!esNifEs(nif)?nif.slice(0,2):'ES',base=l.base||0,cuota=l.cuota||0,pct=l.pct||0;
   // R1 código reconocido
-  if(!c){add(i,'e','R1 Código',`«${l.codigo||'(vacío)'}» no está en el documento de códigos del repercutido.`);return}
-  const [pctEsp,gr]=c;
-  // R2 % acorde al código (los autorrepercutidos pueden venir con el signo del soportado)
-  const okPct=gr==='AU'?Math.abs(Math.abs(pct)-pctEsp)<.001:Math.abs(pct-pctEsp)<.001;
+  if(!c){add(i,'e','R1 Código',`«${l.codigo||'(vacío)'}» no está en el documento de códigos del ${sen==='E'?'repercutido':'soportado'}.`);return}
+  const [pctEsp,gr]=c,esRT=sen==='E'?gr==='RT':/^R1/.test(gr),esAU=sen==='E'&&gr==='AU';
+  const esUE=sen==='R'&&/^S\.UE\./.test(l.codigo),esDUA=sen==='R'&&gr==='DI';
+  // R2 % acorde al código (los autorrepercutidos del repercutido pueden venir con el signo del soportado)
+  const okPct=esAU?Math.abs(Math.abs(pct)-pctEsp)<.001:Math.abs(pct-pctEsp)<.001;
   if(!okPct)add(i,'e','R2 Porcentaje',`${l.codigo} debe llevar ${pctEsp}% y trae ${pct}%.`);
-  // R3 cuota = base × %
-  const teor=Math.abs(base*pct/100);
-  if(Math.abs(Math.abs(cuota)-teor)>.011)add(i,'e','R3 Cuota',`Cuota ${fnum(cuota)} ≠ base ${fnum(base)} × ${pct}% = ${fnum(base*pct/100)}.`);
+  // R3 cuota = base × %  (en retenciones, con el signo cambiado)
+  if(esRT){if(Math.abs(cuota-base*pct/100)>.011)add(i,'e','R7 Retención',`${l.codigo}: la cuota debe ser base × ${pct}% con signo cambiado = ${fnum(base*pct/100)} y trae ${fnum(cuota)}.`)}
+  else if(Math.abs(Math.abs(cuota)-Math.abs(base*pct/100))>.011)add(i,'e','R3 Cuota',`Cuota ${fnum(cuota)} ≠ base ${fnum(base)} × ${pct}% = ${fnum(base*pct/100)}.`);
   // R4 exentas / no sujetas / ISP sin cuota
-  if((gr==='EX'||gr==='NS')&&(pctEsp===0)&&(Math.abs(cuota)>.005||Math.abs(pct)>.001))add(i,'e','R4 Sin IVA',`${l.codigo} no lleva IVA y trae % ${pct} / cuota ${fnum(cuota)}.`);
-  // R5 signo base/cuota coherente (abonos): salvo autorrepercutidos, que siguen a su homónimo del soportado
-  if(gr!=='AU'&&gr!=='RT'&&base&&cuota&&Math.sign(base)!==Math.sign(cuota))add(i,'e','R5 Signo',`Base ${fnum(base)} y cuota ${fnum(cuota)} con distinto signo.`);
+  if((gr==='EX'||gr==='NS')&&pctEsp===0&&(Math.abs(cuota)>.005||Math.abs(pct)>.001))add(i,'e','R4 Sin IVA',`${l.codigo} no lleva IVA y trae % ${pct} / cuota ${fnum(cuota)}.`);
+  // R5 signo base/cuota coherente (abonos)
+  if(!esAU&&!esRT&&base&&cuota&&Math.sign(base)!==Math.sign(cuota))add(i,'e','R5 Signo',`Base ${fnum(base)} y cuota ${fnum(cuota)} con distinto signo.`);
   // R6 autorrepercutido: mismo signo en base y cuota que su homónimo en soportados
-  if(gr==='AU'){
-   if(LIBS.R.length){const tw=(twinR.get(l.asiento+'|'+l.factura)??[]).find(q=>Math.abs(Math.abs(q.base)-Math.abs(base))<.015);
-    if(!tw)add(i,'a','R6 Homónimo',`Sin línea gemela en el libro proveedor (asiento ${l.asiento||'—'} / ${l.factura}).`);
-    else if(Math.sign(tw.base)!==Math.sign(base)||Math.sign(tw.cuota)!==Math.sign(cuota))add(i,'e','R6 Homónimo',`Debe llevar el mismo signo que su homónimo del soportado (base ${fnum(tw.base)}, cuota ${fnum(tw.cuota)}).`)}
-  }
-  // R7 retenciones: la cuota cambia de signo
-  if(gr==='RT'&&cuota>0)add(i,'a','R7 Retención',`${l.codigo}: la cuota debe ir con signo cambiado (negativa).`);
-  // R8 recargo de equivalencia acompaña a su línea nacional con la misma base
+  if(esAU&&otroAU){const tw=gemela(l);
+   if(!tw)add(i,'a','R6 Homónimo',`Sin línea gemela en el libro proveedor (asiento ${l.asiento||'—'} / ${l.factura}).`);
+   else if(Math.sign(tw.base)!==Math.sign(base)||Math.sign(tw.cuota)!==Math.sign(cuota)||Math.sign(tw.pct)!==Math.sign(pct))add(i,'e','R6 Homónimo',`Debe llevar el mismo signo que su homónimo del soportado (${tw.codigo}: base ${fnum(tw.base)}, cuota ${fnum(tw.cuota)}, ${tw.pct}%).`,{tw})}
+  if(sen==='R'&&otroAU&&GEMELO_R(l.codigo)&&!gemela(l))add(i,'a','R6 Homónimo',`${l.codigo} debería tener su línea ${GEMELO_R(l.codigo)} en el libro cliente (asiento ${l.asiento||'—'} / ${l.factura}).`);
+  // R8 recargo de equivalencia
   if(PAR_RC[l.codigo]){const g=(grupoDoc.get(l.factura)??[]).find(x=>x.codigo===PAR_RC[l.codigo]&&Math.abs(x.base-base)<.015);
    if(!g)add(i,'a','R8 Recargo',`${l.codigo} sin su línea ${PAR_RC[l.codigo]} en la misma factura con la misma base.`)}
   // R9 base cero
-  if(!base&&gr!=='RT')add(i,'a','R9 Base cero',`Línea con base 0 (${l.codigo}).`);
+  if(!base&&!esRT)add(i,'a','R9 Base cero',`Línea con base 0 (${l.codigo}).`);
   // R10 NIF
   if(!nif)add(i,'e','R10 NIF','NIF vacío.');
-  else{
-   if(nif!==String(l.nif??'').trim().toUpperCase())add(i,'a','R10 NIF',`NIF con espacios, guiones o caracteres invisibles: «${l.nif}».`);
-   if(/^R\.UE/.test(l.codigo)&&gr!=='AU'||l.codigo==='R.UE'||l.codigo==='R.UE.S'){if(!UE.has(pais)||pais==='ES')add(i,'a','R10 NIF UE',`${l.codigo} exige NIF-IVA de otro país UE con prefijo (trae «${l.nif}»).`)}
-   if(l.codigo==='R.EX'||l.codigo==='R.EX.S'){if(UE.has(pais))add(i,'a','R10 NIF exportación',`Exportación a un NIF de país UE (${pais}): ¿debería ser R.UE?`);
-    else if(pais==='ES'&&/^[A-Z]\d{8}/.test(nif)&&!PROV_NO_PENINSULA.has(nif.slice(1,3)))add(i,'a','R10 NIF exportación',`Exportación con NIF español de la península (${l.nif}): solo procede en Canarias, Ceuta o Melilla.`)}
-   if((gr==='NE'||l.codigo==='R.NC.EX'||l.codigo==='R.NAC.NS')&&pais!=='ES')add(i,'a','R10 NIF nacional',`${l.codigo} es nacional y el NIF es de ${pais}.`);
+  else if(!esDUA){
+   if(nif!==String(l.nif??'').trim().toUpperCase())add(i,'a','R10 NIF',`NIF con espacios, guiones, puntos o caracteres invisibles: «${l.nif}».`);
+   if(sen==='E'){
+    if((l.codigo==='R.UE'||l.codigo==='R.UE.S')&&(!UE.has(pais)||pais==='ES'))add(i,'a','R10 NIF UE',`${l.codigo} exige NIF-IVA de otro país UE con prefijo (trae «${l.nif}»).`);
+    if(l.codigo==='R.EX'||l.codigo==='R.EX.S'){if(UE.has(pais))add(i,'a','R10 NIF exportación',`Exportación a un NIF de país UE (${pais}): ¿debería ser R.UE?`);
+     else if(pais==='ES'&&/^[A-Z]\d{8}/.test(nif)&&!PROV_NO_PENINSULA.has(nif.slice(1,3)))add(i,'a','R10 NIF exportación',`Exportación con NIF español de la península (${l.nif}): solo procede en Canarias, Ceuta o Melilla.`)}
+    if((gr==='NE'||l.codigo==='R.NC.EX'||l.codigo==='R.NAC.NS')&&pais!=='ES')add(i,'a','R10 NIF nacional',`${l.codigo} es nacional y el NIF es de ${pais}.`);
+   }else{
+    if(esUE&&(!UE.has(pais)||pais==='ES'))add(i,'a','R10 NIF UE',`${l.codigo} exige NIF-IVA de otro país UE con prefijo (trae «${l.nif}»).`);
+    if(/^S\.EX\./.test(l.codigo)){if(UE.has(pais))add(i,'a','R10 NIF importación',`Importación con NIF de país UE (${pais}): ¿debería ser S.UE?`);else if(pais==='ES'&&!/^N/.test(nif))add(i,'a','R10 NIF importación',`Importación con NIF español (${l.nif}).`)}
+    if((l.codigo==='S.NC.EX'||l.codigo==='S.NAC.NS'||/^S\.NC\.(NR|RD|SR)/.test(l.codigo)||/^IN\./.test(l.codigo))&&pais!=='ES')add(i,'a','R10 NIF nacional',`${l.codigo} es nacional y el NIF es de ${pais}.`);
+   }
   }
   // R11 fechas
+  if(l.ffv)add(i,'a','R11 Fechas','Sin fecha de factura (se usa la contable).');
   if(l.ff&&l.fecha&&l.ff>l.fecha)add(i,'a','R11 Fechas','Fecha de la factura posterior a la de contabilización.');
   if(l.fecha&&+l.fecha.slice(0,4)!==+ej)add(i,'a','R11 Fechas',`Fecha ${fmt(l.fecha)} fuera del ejercicio ${ej} (Ajustes).`);
+  if(sen==='R'&&l.ff&&!l.ffv&&+l.ff.slice(0,4)<+ej)add(i,'a','R11 Fechas',`Factura de ${l.ff.slice(0,4)} contabilizada en ${ej}.`);
   // R12 duplicadas
-  const k=[l.factura,l.codigo,base,cuota].join('|');if(dup.has(k))add(i,'a','R12 Duplicada',`Misma factura, código, base y cuota que la línea ${dup.get(k)+1}.`);else dup.set(k,i);
+  const k=[l.nif,l.factura,l.codigo,base,cuota].join('|');if(dup.has(k))add(i,'a','R12 Duplicada',`Misma factura, NIF, código, base y cuota que la línea ${dup.get(k)+1}.`);else dup.set(k,i);
  });
  return out;
 }
@@ -308,10 +332,15 @@ function resumenCodigos(lib,ids){
  return m;
 }
 let CTRL=false,ISS=new Map();
+function corregirSignos(){
+ const sg=x=>x<0?-1:1;let n=0;
+ for(const x of controlLibro(LIB,SEN))if(x.fix?.tw){const l=LIB[x.i],t=x.fix.tw;l.base=sg(t.base)*Math.abs(l.base);l.cuota=sg(t.cuota)*Math.abs(l.cuota);l.pct=sg(t.cuota)*Math.abs(l.pct);n++}
+ save();return n;
+}
 function pintaCtl(f){
  const el=document.getElementById('ctl');if(!el)return;
- if(SEN!=='E'){el.innerHTML='';ISS=new Map();return}
- const all=controlRepercutido(LIB);ISS=new Map();
+ const CAT=catDe(SEN),GRP=grpDe(SEN);
+ const all=controlLibro(LIB,SEN);ISS=new Map();
  for(const x of all){const p=ISS.get(x.i);if(!p||x.sev==='e')ISS.set(x.i,x.sev)}
  const ids=new Set(f.map(([,i])=>i)),iss=all.filter(x=>ids.has(x.i));
  const ne=iss.filter(x=>x.sev==='e').length,na=iss.length-ne;
@@ -319,15 +348,17 @@ function pintaCtl(f){
  if(!CTRL){el.innerHTML='';return}
  const porRegla=new Map();for(const x of iss)porRegla.set(x.r,(porRegla.get(x.r)||0)+1);
  const res=resumenCodigos(LIB,[...ids]);
- let filas='';const orden=Object.keys(GRP);
- for(const g of orden){const cs=[...res.keys()].filter(k=>(CAT[k]?.[1]??'??')===g).sort();if(!cs.length)continue;
+ let filas='';
+ for(const g of Object.keys(GRP)){const cs=[...res.keys()].filter(k=>(CAT[k]?.[1]??'??')===g).sort();if(!cs.length)continue;
   let tb=0,tc=0;filas+=`<tr class="gr"><td colspan="4">${GRP[g]}</td></tr>`;
   for(const k of cs){const o=res.get(k);tb+=o.b;tc+=o.c;filas+=`<tr><td>${k}</td><td class="n">${o.n}</td><td class="n">${fnum(o.b)}</td><td class="n">${fnum(o.c)}</td></tr>`}
   filas+=`<tr class="tt"><td>Total</td><td></td><td class="n">${fnum(tb)}</td><td class="n">${fnum(tc)}</td></tr>`}
  const des=[...res.keys()].filter(k=>!CAT[k]);
  if(des.length){filas+=`<tr class="gr"><td colspan="4">Códigos desconocidos</td></tr>`+des.map(k=>{const o=res.get(k);return`<tr><td>${esc(k)}</td><td class="n">${o.n}</td><td class="n">${fnum(o.b)}</td><td class="n">${fnum(o.c)}</td></tr>`}).join('')}
  const lis=iss.slice(0,200).map(x=>{const l=LIB[x.i];return`<tr class="${x.sev==='e'?'er':'av'}"><td>${x.sev==='e'?'Error':'Aviso'}</td><td>${x.r}</td><td>${esc(l.factura)}</td><td>${esc(l.nif)}</td><td>${esc(x.t)}</td></tr>`}).join('');
- el.innerHTML=`<div class="ctlbox"><div class="ctl2"><div><h4>Incidencias por regla</h4>${[...porRegla].sort().map(([r,n])=>`<span class="pill">${r}: ${n}</span>`).join(' ')||'<span class="msg">Sin incidencias</span>'}</div></div>
+ const nfix=iss.filter(x=>x.fix?.tw).length;
+ el.innerHTML=`<div class="ctlbox"><div><h4>Incidencias por regla</h4>${[...porRegla].sort().map(([r,n])=>`<span class="pill">${r}: ${n}</span>`).join(' ')||'<span class="msg">Sin incidencias</span>'}
+ ${nfix?` <button class="ghost" id="fixs">Corregir signos de ${nfix} autorrepercutidas como su homónimo</button>`:''}</div>
  <div class="ctlg"><div class="tw2"><table><thead><tr><th>Código</th><th class="n">Líneas</th><th class="n">Base</th><th class="n">Cuota</th></tr></thead><tbody>${filas}</tbody></table></div>
  <div class="tw2"><table><thead><tr><th></th><th>Regla</th><th>Factura</th><th>NIF</th><th>Detalle</th></tr></thead><tbody>${lis||'<tr><td colspan="5">Todo correcto</td></tr>'}${iss.length>200?`<tr><td colspan="5">… y ${iss.length-200} más</td></tr>`:''}</tbody></table></div></div></div>`;
 }
@@ -350,7 +381,7 @@ function pintaLib(){
  <div class="bar"><label style="flex-direction:row;align-items:center;gap:6px">Ver <select id="per">${per}</select></label>
   ${fi('factura','Nº factura')}${fi('nif','NIF')}${fi('nombre','Nombre')}${fi('fecha','Fecha')}${fi('codigo','Código')}${fi('base','Base')}${fi('cuota','Cuota')}
   <span class="msg" style="margin:0" id="cuenta"></span>
-  ${SEN==='E'?'<button class="ghost" id="ctrl">Control de reglas</button>':''}<button class="ghost" id="nvb">＋ Añadir factura</button><button class="ghost" id="cerrarlib">Cerrar</button></div>
+  <button class="ghost" id="ctrl">Control de reglas</button><button class="ghost" id="nvb">＋ Añadir factura</button><button class="ghost" id="cerrarlib">Cerrar</button></div>
  <div id="ctl"></div><div class="tw" id="tw"></div>`;
  pintaTabla();
 }
@@ -365,10 +396,14 @@ function cerrarLib(){document.getElementById('plib').classList.remove('show');do
 async function cargar(f){
  try{const filas=await filasExcel(f),L=leerLibro(filas);
   if(!L){MSG=['No reconozco el archivo: falta la cabecera «Factura/Documento» y «Código de impuestos».',1];return}
-  const k=l=>[l.factura,l.nif,l.ff,l.base,l.cuota,l.codigo,l.asiento].join('|'),ya=new Set(LIB.map(k));
-  const nuevas=L.filter(l=>l.sentido===SEN&&!ya.has(k(l))).map(({sentido,...r})=>r),desc=L.length-L.filter(l=>l.sentido===SEN).length;
-  LIB=LIBS[SEN]=LIB.concat(nuevas);save();
-  MSG=[`${nuevas.length} líneas ${SEN==='E'?'repercutidas':'soportadas'} cargadas de ${f.name}${desc?` (${desc} del ${SEN==='E'?'soportado':'repercutido'}, ignoradas)`:''}.`,0];
+  const k=l=>[l.factura,l.nif,l.ff,l.base,l.cuota,l.codigo,l.asiento].join('|'),otroS=SEN==='E'?'R':'E',nom={E:'repercutidas',R:'soportadas'};
+  const partes=[];
+  for(const dest of [SEN,otroS]){
+   const ya=new Set(LIBS[dest].map(k)),nuevas=L.filter(l=>l.sentido===dest&&!ya.has(k(l))).map(({sentido,...r})=>r);
+   LIBS[dest]=LIBS[dest].concat(nuevas);if(dest===SEN){LIB=LIBS[SEN];partes.push(`${nuevas.length} líneas ${nom[dest]} cargadas de ${f.name}`)}
+   else if(nuevas.length)partes.push(`${nuevas.length} ${nom[dest]} pasadas al libro ${dest==='E'?'cliente':'proveedor'}`);
+  }
+  save();MSG=[partes.join(' · ')+'.',0];
  }catch(e){MSG=['No se pudo leer el archivo: '+e.message,1]}
  pintaLib();
 }
@@ -377,6 +412,7 @@ pl.addEventListener('click',e=>{const t=e.target;
  if(t===pl||t.id==='cerrarlib')return cerrarLib();
  if(t.closest('#drop'))return document.getElementById('file').click();
  if(t.id==='ctrl'){CTRL=!CTRL;return pintaTabla()}
+ if(t.id==='fixs'){const n=corregirSignos();MSG=[`${n} líneas con los signos corregidos.`,0];return pintaLib()}
  if(t.id==='nvb'){NV={fecha:'',factura:'',nif:'',nombre:'',codigo:'',base:'',pct:'21',cuota:''};return pintaTabla()}
  if(t.dataset.nvx!==undefined){NV=null;return pintaTabla()}
  if(t.dataset.nvok!==undefined){const f=fIso(NV.fecha),b=parseES(NV.base),p=parseES(NV.pct);
