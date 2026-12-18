@@ -1293,8 +1293,8 @@ const INFDEF={
   cols:[['nif','NIF del perceptor',110],['nombre','Apellidos y nombre del perceptor o denominación de la entidad perceptora',260],['prov','Prov.',44],['clave','Clave',50],['sub','Subclave',64],['base','Percepción íntegra',120,'n'],['ret','Retenciones practicadas',120,'n'],['ejd','Ejercicio de devengo',70]],
   def:{prov:'18',clave:'G',sub:'01'},res:[['01','Número total de percepciones relacionadas','n'],['02','Importe total de las percepciones relacionadas','b'],['03','Importe total de las retenciones e ingresos a cuenta relacionados','r']]},
  '193':{tit:'Retenciones sobre rendimientos del capital mobiliario · Resumen anual',pref:/^I\.(INT|DV)/,rel:'Relación de perceptores',
-  cols:[['nif','NIF perceptor',110],['nombre','Apellidos y nombre, razón social o denominación',230],['prov','Prov.',44],['clave','Clave',50],['emisor','Código emisor',100],['cperc','Clave perc.',64],['nat','Naturaleza',70],['pago','Pago',50],['base','Base retenciones e ingresos a cuenta',120,'n'],['pct','% retención',70,'n'],['ret','Retenciones e ingresos a cuenta',120,'n'],['fdev','Fecha de devengo',90],['mkt','Clave de mercado',70]],
-  def:{prov:'18',clave:'1',cperc:'2',nat:'1',pago:'O',pct:19,mkt:'D'},res:[['01','N.º total de perceptores','n'],['02','Base retenciones e ingresos a cuenta','b'],['03','Retenciones e ingresos a cuenta','r'],['04','Retenciones e ingresos a cuenta ingresados','r4'],['05','Gastos art. 26.1.a) Ley del IRPF','m'],['06','Naturaleza del declarante','t']]},
+  cols:[['nif','NIF perceptor',110],['nombre','Apellidos y nombre, razón social o denominación',230],['prov','Prov.',44],['clave','Clave código',50],['emisor','Código emisor',100],['cperc','Clave perc.',64],['nat','Naturaleza',70],['pago','Pago',50],['tcod','Tipo código',60],['base','Base retenciones e ingresos a cuenta',120,'n'],['pct','% retención',70,'n'],['ret','Retenciones e ingresos a cuenta',120,'n'],['fdev','Fecha de devengo',90],['mkt','Clave de mercado',70]],
+  def:{prov:'18',clave:'1',cperc:'A',nat:'2',pago:'1',tcod:'O',pct:19,mkt:'D'},res:[['01','N.º total de perceptores','n'],['02','Base retenciones e ingresos a cuenta','b'],['03','Retenciones e ingresos a cuenta','r'],['04','Retenciones e ingresos a cuenta ingresados','r4'],['05','Gastos art. 26.1.a) Ley del IRPF','m'],['06','Naturaleza del declarante','t']]},
  '232':{tit:'Operaciones con personas o entidades vinculadas',pref:null,rel:'Información de operaciones con personas o entidades vinculadas (art. 13.4 RIS)',
   cols:[['nif','NIF',110],['fj','F/J/Otra',60],['nombre','Apellidos y nombre / Razón social',260],['vinc','Tipo vinculación',70],['prov','Código provincia/país',70],['top','Tipo de operación',70],['ip','Ingreso (I) / Pago (P)',70],['met','Método valoración (art. 18.4 LIS)',90],['imp','Importe operación',130,'n']],
   def:{fj:'J',vinc:'D',prov:'18',top:'01',ip:'I',met:'1A'},res:[]}};
@@ -1306,7 +1306,7 @@ function infAuto180(e,ej){const L=lineasAnio(LIBS.R,ej).filter(l=>/^I\.ALQ/.test
  for(const l of L){const im=inmDe(e,l),nif=nifL(l.nif)||'?',k=nif+'|'+(im?im.id:''),o=mp.get(k)||{nif:nif==='?'?'':nif,nombre:l.nombre||'',base:0,ret:0,im};o.base+=(+l.base||0);o.ret+=((+l.base||0)<0?-1:1)*Math.abs(+l.cuota||0);mp.set(k,o)}
  return [...mp.values()].map(o=>{const im=o.im,b=rr(o.base),r=rr(o.ret);return {...INFDEF['180'].def,nif:o.nif,nombre:(im&&im.nombre)||o.nombre,base:b,ret:r,pct:b?rr(r/b*100):0,ejd:String(ej),...(im?{sit:im.sit||'1',refc:im.refc||'',via:im.via||'',mun:im.mun||'',cmun:im.cmun||'',cprov:im.cprov||'',cp:im.cp||''}:{}),sinInm:!im}})}
 function infAuto(id,e,ej){const d=INFDEF[id];if(!d.pref)return[];if(id==='180')return infAuto180(e,ej);const L=lineasAnio(LIBS.R,ej).filter(l=>d.pref.test(String(l.codigo||'')));
- return agrupaNif(L).map(o=>({...d.def,...o,ejd:String(ej),...(id==='193'?{fdev:`31/12/${ej}`}:{})}))}
+ return agrupaNif(L).map(o=>({...d.def,...o,ejd:String(ej),...(id==='193'?{fdev:`31/12/${ej}`,emisor:nifL(e.nif)}:{})}))}
 let INMN={};
 const INM_CAMPOS=[['nif','NIF del arrendador',110],['nombre','Nombre o razón social del arrendador',210],['serie','Serie de facturación (prefijo del nº de factura)',150],['sit','Situación (1-4)',70],['refc','Referencia catastral',170],['via','Tipo y nombre de la vía',200],['mun','Municipio',130],['cmun','Cód. municipio',80],['prov','Provincia',90],['cprov','Cód. prov.',70],['cp','C.P.',70]];
 function inmSec(e,ej){const L=(e.inmuebles||[]),lin=lineasAnio(LIBS.R,ej).filter(l=>/^I\.ALQ/.test(String(l.codigo||''))),sin=lin.filter(l=>!inmDe(e,l)),cnt=x=>lin.filter(l=>inmDe(e,l)===x);
@@ -1334,7 +1334,7 @@ function pintaInf(){
  const cell=(r,i,c)=>{const [k,,w,t]=c,v=r[k]??'';return `<td class="in"><input data-ri="${i}§${k}" value="${esc(t==='n'?fnumM(v):v)}" style="width:100%;${t==='n'?'text-align:right':''}"></td>`};
  el.innerHTML=`<h2>${M[0]} · ${d.tit}</h2>
  <p class="msg">${MOD.id==='232'?'Las operaciones vinculadas se escriben a mano: no hay datos de operaciones entre empresas del grupo en los libros.':`Las filas se calculan con las líneas ${MOD.id==='190'?'I.PR.*':MOD.id==='180'?'I.ALQ':'I.INT e I.DV'} del Libro soportado del ejercicio ${ej}, agrupadas por NIF (${auto.length} perceptor${auto.length===1?'':'es'}). El domicilio y los datos del inmueble o del valor se escriben a mano. Cualquier celda se puede corregir y el cálculo no se pierde.`}</p>
- ${['232','180'].includes(MOD.id)?`<div class="bar"><button class="ghost" data-expi="1">⬇ Exportar fichero para la AEAT (${MOD.id}.txt)</button><span class="msg" style="margin:0">${esc(MOD.msgExp||'Diseño de registro oficial de la AEAT. Se importa en la sede electrónica.')}</span></div>`:''}
+ ${['232','180','190','193'].includes(MOD.id)?`<div class="bar"><button class="ghost" data-expi="1">⬇ Exportar fichero para la AEAT (${MOD.id}.txt)</button><span class="msg" style="margin:0">${esc(MOD.msgExp||'Diseño de registro oficial de la AEAT. Se importa en la sede electrónica.')}</span></div>`:''}
  <div class="f303 ancho"><section class="s3"><h3><span>Declarante</span><em>Ejercicio ${ej}</em></h3><div class="idf"><label>NIF<input value="${esc(e.nif||'')}" readonly></label><label class="w">Apellidos y nombre, razón social o denominación<input value="${esc(e.nombre)}" readonly></label><label>Ejercicio<input value="${ej}" readonly></label><label>${MOD.id==='232'?'Tipo ejercicio':'Modalidad'}<input data-vi="imod" value="${esc(V.imod||(MOD.id==='232'?'1':'Telemática'))}"></label></div>
   ${MOD.id==='232'?`<div class="idf"><label>CNAE (2009) actividad principal<input value="${esc(e.cnae09||'')}" readonly></label><label>Período desde<input value="01/01/${ej}" readonly></label><label>Hasta<input value="31/12/${ej}" readonly></label></div>`:`<div class="idf"><label class="w">Persona con quien relacionarse<input data-vi="ipers" value="${esc(V.ipers||'')}"></label><label>Teléfono<input data-vi="itel" value="${esc(V.itel||'')}"></label></div>`}
   <div class="opc">${chk('compl','Declaración complementaria'+(MOD.id==='232'?'':' por inclusión de datos'))}${chk('sust','Declaración sustitutiva')}</div><label class="idl">Nº identificativo de la declaración anterior<input data-vi="ianterior" value="${esc(V.ianterior||'')}"></label></section>
@@ -1462,6 +1462,30 @@ function drFichero180(e,ej,rows,O,V){const avisos=[],falta=[];if(!nifL(e.nif))fa
   if(!nifL(o.nif))falta.push(`NIF del perceptor ${i+1}`);if(!String(o.refc||'').trim())avisos.push(`El perceptor ${i+1} no tiene referencia catastral`);if(!String(o.cprov||'').trim())avisos.push(`El perceptor ${i+1} no tiene código de provincia del inmueble`);lines.push(r.s())});
  return {txt:lines.join('\r\n')+'\r\n',avisos,falta:[...new Set(falta)],registros:lines.length}}
 
+
+function zerosAt(r,rangos){for(const [a,b] of rangos)for(let i=a;i<=b;i++)r.a[i-1]='0'}
+const Z190=[[82,107],[109,147],[148,151],[152,152],[153,156],[157,157],[167,170],[171,222],[223,228],[229,240],[241,244],[245,250],[251,253],[254,254],[256,281],[283,321],[322,322],[323,387],[388,389],[390,394],[395,407]];
+function drFichero190(e,ej,rows,O,V){const avisos=['Este fichero solo lleva las percepciones de actividades profesionales (clave G) que salen del Libro soportado: faltan las nóminas (clave A) y el resto de percepciones. Compruébalo con tu 190 antes de presentarlo.'],falta=[];if(!nifL(e.nif))falta.push('NIF de la empresa');if(!e.nombre)falta.push('razón social');if(!telL(V.itel))falta.push('teléfono de la persona de contacto');if(!V.ipers)falta.push('persona de contacto');
+ const sumB=rr(rows.reduce((s,r)=>s+(+r.base||0),0)),sumR=rr(rows.reduce((s,r)=>s+(+r.ret||0),0));
+ const r1=lr(500);r1.put(1,1,'1');r1.put(2,3,'190');r1.n(5,4,ej);r1.put(9,9,nif9(e.nif));r1.put(18,40,e.nombre||'');r1.put(58,1,'T');r1.n(59,9,telL(V.itel));r1.put(68,40,V.ipers||'');r1.n(108,13,nIdent(V,'190'));r1.put(121,1,O.compl?'C':'');r1.put(122,1,O.sust?'S':'');r1.n(123,13,V.ianterior||0);
+ r1.n(136,9,rows.length);r1.put(145,1,sumB<0?'N':'');r1.m(146,15,sumB);r1.n(161,15,Math.round(sumR*100));r1.put(176,50,V.imail||'');
+ const lines=[r1.s()];
+ rows.forEach((o,i)=>{const r=lr(500),b=+o.base||0;zerosAt(r,Z190);r.put(1,1,'2');r.put(2,3,'190');r.n(5,4,ej);r.put(9,9,nif9(e.nif));r.put(18,9,nif9(o.nif));r.put(36,40,o.nombre||'');r.n(76,2,o.prov||0);r.put(78,1,o.clave||'G');r.n(79,2,o.sub||1);r.put(81,1,b<0?'N':'');r.m(82,13,b);r.m(95,13,o.ret);
+  if(!nifL(o.nif))falta.push(`NIF del perceptor ${i+1}`);lines.push(r.s())});
+ return {txt:lines.join('\r\n')+'\r\n',avisos,falta:[...new Set(falta)],registros:lines.length}}
+function drFichero193(e,ej,rows,O,V){const avisos=[],falta=[];if(!nifL(e.nif))falta.push('NIF de la empresa');if(!e.nombre)falta.push('razón social');if(!telL(V.itel))falta.push('teléfono de la persona de contacto');if(!V.ipers)falta.push('persona de contacto');
+ const sumB=rr(rows.reduce((s,r)=>s+(+r.base||0),0)),sumR=rr(rows.reduce((s,r)=>s+(+r.ret||0),0));
+ const r1=lr(500);r1.put(1,1,'1');r1.put(2,3,'193');r1.n(5,4,ej);r1.put(9,9,nif9(e.nif));r1.put(18,40,e.nombre||'');r1.put(58,1,'T');r1.n(59,9,telL(V.itel));r1.put(68,40,V.ipers||'');r1.n(108,13,nIdent(V,'193'));r1.put(121,1,O.compl?'C':'');r1.put(122,1,O.sust?'S':'');r1.n(123,13,V.ianterior||0);
+ r1.n(136,9,rows.length);r1.m(145,15,sumB);r1.m(160,15,sumR);r1.m(175,15,hay193(V,'i04')?parseES(V.i04)||0:sumR);r1.n(190,30,0);r1.m(220,15,parseES(V.i05)||0);r1.put(235,1,V.i06||'');
+ for(let i=190;i<=219;i++)r1.a[i-1]=' ';
+ const lines=[r1.s()],ff=f=>{const m=String(f||'').match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})/);return m?m[1].padStart(2,'0')+m[2].padStart(2,'0')+m[3]:''};
+ rows.forEach((o,i)=>{const r=lr(500);r.put(1,1,'2');r.put(2,3,'193');r.n(5,4,ej);r.put(9,9,nif9(e.nif));r.put(18,9,nif9(o.nif));r.put(36,40,o.nombre||'');r.n(77,2,o.prov||0);r.n(79,1,o.clave||1);r.put(80,12,o.emisor||nifL(e.nif));r.put(92,1,o.cperc||'A');r.n(93,2,o.nat||2);r.n(95,1,o.pago||1);r.put(96,1,o.tcod||'O');
+  r.n(118,4,ej);r.n(122,1,1);r.m(123,13,o.base);r.n(139,13,0);r.m(152,13,o.base);r.n(165,4,Math.round((+o.pct||0)*100));r.m(169,13,o.ret);r.n(182,11,0);r.n(209,8,0);r.n(217,8,0);r.n(225,12,0);r.n(237,12,0);r.m(249,13,o.ret);r.n(262,52,0);r.n(314,1,0);r.put(315,7,String(i+1));
+  const fd=ff(o.fdev);r.put(331,8,fd);r.put(339,1,o.mkt||'D');
+  if(!nifL(o.nif))falta.push(`NIF del perceptor ${i+1}`);lines.push(r.s())});
+ return {txt:lines.join('\r\n')+'\r\n',avisos,falta:[...new Set(falta)],registros:lines.length}}
+const hay193=(V,k)=>V[k]!==undefined&&V[k]!==''&&V[k]!==null;
+
 function drGuarda(txt,nombre,avisos,falta){if(falta.length&&!confirm('Falta: '+falta.join(', ')+'.\n¿Generar el fichero igualmente?'))return false;
  const bytes=new Uint8Array([...txt].map(ch=>ch.charCodeAt(0)&255)),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([bytes],{type:'text/plain'}));a.download=nombre;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
  MOD.msgExp=`Fichero ${nombre} generado (${txt.length} caracteres, codificación ANSI).`+(avisos.length?' Avisos: '+avisos.join('; '):'');return true}
@@ -1477,6 +1501,8 @@ function drFichero232(e,ej,rows,O,V){const S=DRSPEC['232'],avisos=[],falta=[],cn
  return {txt:aux+pag+`</T2320${ej}0A0000>`+'\r\n',avisos,falta,paginas:Math.max(1,Math.ceil(rows.length/5))}}
 function exportaInf(){const e=empActiva();if(!e)return;const reg=modReg(e),ej=+A.ejercicio,rows=(reg.rows&&reg.rows.length)?reg.rows:infAuto(MOD.id,e,ej);
  if(MOD.id==='180'){const r=drFichero180(e,ej,rows,reg.o,reg.v);if(drGuarda(r.txt,'180.txt',r.avisos,r.falta))pintaInf();return}
+ if(MOD.id==='190'){const r=drFichero190(e,ej,rows,reg.o,reg.v);if(drGuarda(r.txt,'190.txt',r.avisos,r.falta))pintaInf();return}
+ if(MOD.id==='193'){const r=drFichero193(e,ej,rows,reg.o,reg.v);if(drGuarda(r.txt,'193.txt',r.avisos,r.falta))pintaInf();return}
  if(MOD.id==='232'){const r=drFichero232(e,ej,rows,reg.o,reg.v);if(drGuarda(r.txt,'232.txt',r.avisos,r.falta))pintaInf()}}
 
 function abrirMod(id){if(id==='303')return abrir303();MOD={id,per:'',msg:''};if(id==='INT')INT={per:'',msg:['',0],lim:300};pintaMod();pmod.classList.add('show');document.getElementById('back').style.opacity=1}
