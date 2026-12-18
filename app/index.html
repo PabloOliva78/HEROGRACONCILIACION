@@ -240,7 +240,7 @@ function rango(ej,p){
  return{d:`${ej}-01-01`,h:`${ej}-12-31`};
 }
 const sinAc=s=>sinT(s).replace(/\s+/g,' ');
-let P='',F={factura:'',nif:'',nombre:'',fecha:'',codigo:'',base:'',cuota:''},LIM=300,NV=null,MSG=['',0];
+let P='',F={factura:'',nif:'',nombre:'',fecha:'',codigo:'',base:'',cuota:''},LIM=5000,NV=null,MSG=['',0];
 function buscaNum(v,q){q=String(q).trim();if(!/^[-+]?[\d.,\s€]+$/.test(q)||!/\d/.test(q))return false;const n=parseES(q);if(isNaN(n))return false;return/^[-+]/.test(q)?Math.abs(v-n)<.006:Math.abs(Math.abs(v)-Math.abs(n))<.006}
 function lineas(sinRegla){
  const r=rango(A.ejercicio,P);let f=LIB.map((l,i)=>[l,i]).filter(([l])=>l.fecha>=r.d&&l.fecha<=r.h);
@@ -252,7 +252,7 @@ function lineas(sinRegla){
  if(F.fecha.trim()){const q=F.fecha.trim();f=f.filter(([l])=>l.fecha.includes(q)||fmt(l.fecha).includes(q))}
  if(F.base.trim())f=f.filter(([l])=>buscaNum(l.base,F.base));
  if(F.cuota.trim())f=f.filter(([l])=>buscaNum(l.cuota,F.cuota));
- if(RSEL&&!sinRegla){const q=new Set(ALLISS.filter(x=>x.r===RSEL).map(x=>x.i));f=f.filter(([,k])=>q.has(k))}
+ if(RSEL&&CTRL&&!sinRegla){const q=new Set(ALLISS.filter(x=>x.r===RSEL).map(x=>x.i));f=f.filter(([,k])=>q.has(k))}
  return f;
 }
 const COLS=[['fecha','Fecha'],['asiento','Asiento'],['ff','Fecha factura'],['factura','Nº factura'],['nif','NIF'],['nombre','Nombre'],['codigo','Código'],['base','Base','n'],['pct','% IVA','n'],['cuota','Cuota','n']];
@@ -413,7 +413,7 @@ function pintaTabla(){ALLISS=controlLibro(LIB,SEN);pintaCtl(lineas(true));const 
 const TITULO={E:'Libro facturas cliente',R:'Libro facturas proveedor'};
 function abrirLib(nombre){document.getElementById('back').style.opacity=1;
  SEN=/proveedor|soportado/i.test(nombre||'')?'R':'E';LIB=LIBS[SEN];
- P='';F={factura:'',nif:'',nombre:'',fecha:'',codigo:'',base:'',cuota:''};LIM=300;NV=null;MSG=['',0];RSEL='';
+ P='';F={factura:'',nif:'',nombre:'',fecha:'',codigo:'',base:'',cuota:''};LIM=5000;NV=null;MSG=['',0];RSEL='';CTRL=false;
  document.getElementById('libt').textContent=/cliente|proveedor/i.test(nombre||'')?TITULO[SEN]:(SEN==='E'?'Libro repercutido':'Libro soportado');
  pintaLib();document.getElementById('plib').classList.add('show')}
 function cerrarLib(){document.getElementById('plib').classList.remove('show');document.getElementById('back').style.opacity=VISTA<0?.3:1}
@@ -435,8 +435,8 @@ const pl=document.getElementById('plib');
 pl.addEventListener('click',e=>{const t=e.target;
  if(t===pl||t.id==='cerrarlib')return cerrarLib();
  if(t.closest('#drop'))return document.getElementById('file').click();
- if(t.id==='ctrl'){CTRL=!CTRL;return pintaTabla()}
- if(t.dataset.rs!==undefined){RSEL=RSEL===t.dataset.rs?'':t.dataset.rs;LIM=300;return pintaTabla()}
+ if(t.id==='ctrl'){CTRL=!CTRL;if(!CTRL)RSEL='';return pintaTabla()}
+ if(t.dataset.rs!==undefined){RSEL=RSEL===t.dataset.rs?'':t.dataset.rs;LIM=5000;return pintaTabla()}
  if(t.id==='fixs'){const n=corregirSignos();MSG=[`${n} líneas con los signos corregidos.`,0];return pintaLib()}
  if(t.id==='nvb'){NV={fecha:'',factura:'',nif:'',nombre:'',codigo:'',base:'',pct:'21',cuota:''};return pintaTabla()}
  if(t.dataset.nvx!==undefined){NV=null;return pintaTabla()}
@@ -449,9 +449,9 @@ pl.addEventListener('click',e=>{const t=e.target;
  if(t.dataset.del!==undefined){if(confirm('¿Quitar esta línea?')){LIB.splice(+t.dataset.del,1);save();pintaTabla()}return}
  if(t.dataset.mas!==undefined){LIM=t.dataset.mas==='all'?1e9:LIM+500;pintaTabla()}
 });
-pl.addEventListener('input',e=>{const t=e.target;if(t.dataset.f){F[t.dataset.f]=t.value;LIM=300;pintaTabla()}if(t.dataset.nv)NV[t.dataset.nv]=t.value});
+pl.addEventListener('input',e=>{const t=e.target;if(t.dataset.f){F[t.dataset.f]=t.value;LIM=5000;pintaTabla()}if(t.dataset.nv)NV[t.dataset.nv]=t.value});
 pl.addEventListener('change',e=>{const t=e.target;
- if(t.id==='per'){P=t.value;LIM=300;pintaTabla()}
+ if(t.id==='per'){P=t.value;LIM=5000;pintaTabla()}
  if(t.id==='file'&&t.files[0])cargar(t.files[0]);
  if(t.dataset.e){const[i,k]=t.dataset.e.split('|'),l=LIB[+i];let v=t.value;
   if(k==='fecha'||k==='ff'){const x=fIso(v);if(!x){t.value=fmt(l[k]);return}l[k]=x}
