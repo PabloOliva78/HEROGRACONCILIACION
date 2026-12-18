@@ -238,11 +238,12 @@ let VISTA=-1;
 const empActiva=()=>EMP.find(e=>e.id===EMPA)||null;
 let SUBV='';
 function pintaMid(){const e=empActiva();document.getElementById('mid').innerHTML=(e?`${e.logo?`<img class="hlogo" src="${e.logo}" alt=""> `:''}<b>${esc(e.nombre)}</b>`:'')+(VISTA>=0?`${e?' · ':''}${BLOQUES[VISTA].n}${SUBV==='cuentas'?' · Cuentas contables':''}${SUBV==='auto'?' · Autoliquidaciones':''}${SUBN[SUBV]?' · '+SUBN[SUBV]:''}${SUBV==='info'?' · Informativas':''}`:'');}
+const ordenaCtas=e=>{if(e&&Array.isArray(e.cuentas))e.cuentas.sort((x,y)=>ordCta(x.c,y.c));return e};
 const ordCta=(a,b)=>{const n=t=>String(t||'').replace(/\D/g,'').padEnd(12,'0'),x=n(a),y=n(b);return x<y?-1:x>y?1:String(a).length-String(b).length||String(a).localeCompare(String(b))};
 const cardC=(c,j)=>`<div class="c on" data-cta="${j}"><h3>${esc(c.c||'—')}</h3><div class="f"><i>${esc(String(c.c||'').slice(0,2))}</i><span><b>${esc(c.t||'')}</b></span></div></div>`;
 function pintaMuro(){
  const e=empActiva();
- const items=VISTA<0?BLOQUES.map(cardB):SUBS[SUBV]?SUBS[SUBV].map(card):SUBV==='auto'?AUTOS.map(cardM):SUBV==='info'?INFOS.map(cardM):SUBV==='cuentas'?(e?[...(e.cuentas||[]).map((c,j)=>[c,j]).sort(([x],[y])=>ordCta(x.c,y.c)).map(([c,j])=>cardC(c,j)),`<div class="c on" data-cta-edit="1"><h3>Editar cuentas</h3><div class="f"><i>＋</i><span><b>Añadir, quitar o cambiar</b></span></div></div>`]:[`<div class="c off"><h3>Sin empresa activa</h3><div class="f"><i>!</i><span><b>Crea una en Configuración</b></span></div></div>`]):BLOQUES[VISTA].h.map(card);
+ const items=VISTA<0?BLOQUES.map(cardB):SUBS[SUBV]?SUBS[SUBV].map(card):SUBV==='auto'?AUTOS.map(cardM):SUBV==='info'?INFOS.map(cardM):SUBV==='cuentas'?(e?[...(ordenaCtas(e).cuentas||[]).map((c,j)=>cardC(c,j)),`<div class="c on" data-cta-edit="1"><h3>Editar cuentas</h3><div class="f"><i>＋</i><span><b>Añadir, quitar o cambiar</b></span></div></div>`]:[`<div class="c off"><h3>Sin empresa activa</h3><div class="f"><i>!</i><span><b>Crea una en Configuración</b></span></div></div>`]):BLOQUES[VISTA].h.map(card);
  wall.classList.add('few');wall.classList.toggle('compact',items.length>6);
  // varias filas centradas, de hasta 6 tarjetas, repartidas por igual
  const nf=Math.ceil(items.length/6),per=Math.ceil(items.length/nf);
@@ -632,7 +633,7 @@ const ERPS=['Dynamics 365 Finance','Business Central','SAP','Sage','A3','Otro'];
 const cuentasStd=()=>PLANTILLA_CUENTAS.map(([c,t,u])=>({c,t,u}));
 // empresas guardadas con el formato anterior (objeto cuenta→código) pasan a lista
 for(const x of EMP)if(!Array.isArray(x.cuentas))x.cuentas=PLANTILLA_CUENTAS.map(([c,t,u])=>({c:(x.cuentas&&x.cuentas[c])||c,t,u}));
-const ficha0=()=>({liq:{},cuentas:cuentasStd(),impuestos:IMPUESTOS.map(([k])=>k),centros:[],iva:'T',sii:'N',tipo:''});
+const ficha0=()=>({liq:{},cuentas:cuentasStd().sort((x,y)=>ordCta(x.c,y.c)),impuestos:IMPUESTOS.map(([k])=>k),centros:[],iva:'T',sii:'N',tipo:''});
 const pemp=document.getElementById('pemp');
 // cada empresa tiene sus propios libros: al cambiar de empresa se cambia de libros
 function cambiarEmpresa(id){LIBALL[claveEmp()]=LIBS;EMPA=id;LIBS=LIBALL[claveEmp()]||(LIBALL[claveEmp()]={E:[],R:[]});LIBS.E??=[];LIBS.R??=[];LIB=LIBS[SEN];save()}
@@ -1757,7 +1758,7 @@ function detCta(e,x){
   ${rel.length?`<ul>${rel.map(y=>`<li><b>${esc(y.c)}</b> · ${esc(y.t)} <span class="msg">${esc(y.u)}</span></li>`).join('')}</ul>`:'<div class="msg">Ninguna más en este grupo.</div>'}</div></td></tr>`;
 }
 function abrirCta(){CTQ='';CTS=-1;pintaCta();pcta.classList.add('show');document.getElementById('back').style.opacity=1}
-function cerrarCta(){pcta.classList.remove('show');document.getElementById('back').style.opacity=VISTA<0?.3:1}
+function cerrarCta(){ordenaCtas(empActiva());save();pcta.classList.remove('show');document.getElementById('back').style.opacity=VISTA<0?.3:1}
 pcta.addEventListener('click',e=>{const t=e.target,em=empActiva();if(t===pcta)return cerrarCta();if(!em)return;
  if(t.id==='ctnew'){em.cuentas.push({c:'',t:'',u:''});save();CTQ='';return pintaCta()}
  if(t.id==='ctrest'){if(!confirm('¿Volver a las cuentas de Herogra Gestión? Se pierden los cambios.'))return;em.cuentas=cuentasStd();save();return pintaCta()}
