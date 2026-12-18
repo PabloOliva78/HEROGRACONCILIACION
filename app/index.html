@@ -142,7 +142,7 @@ table.sii{width:max-content;min-width:100%;font-size:12px}table.sii td,table.sii
 .aut{font-style:normal;font-size:11px;color:var(--mu);margin-left:4px}
 .cdet td{background:#eef4ff;padding:8px 14px !important}.cdb ul{margin:4px 0 0 18px;padding:0}.cdb li{margin:2px 0}
 .wall.few .row{flex-wrap:nowrap}
-.ext2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:18px;align-items:start}.exl,.exr{min-width:0}
+.ext2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start}.exl,.exr{border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:#fff}.exl>h3.mit,.exr>h3.mit{margin:0 0 8px;font:400 22px 'Pathway',sans-serif;color:var(--ac);letter-spacing:.02em}.ext2 .xkg{grid-template-columns:repeat(auto-fit,minmax(112px,1fr))}.ext2 .xban{margin-bottom:10px}.exl,.exr{min-width:0}
 .rt{margin:0 0 6px;font:400 17px 'Pathway',sans-serif;color:var(--ac);letter-spacing:.02em}.exr .rt{margin-top:14px}.exr .rt:first-child,.exl .rt:first-child{margin-top:0}
 .exw{max-height:62vh}.rw{max-height:34vh;overflow:auto;margin-bottom:6px}.rw table{width:max-content;min-width:100%;font-size:12px}.rw th{white-space:normal;min-width:92px;vertical-align:bottom}.rw td{white-space:nowrap}
 .cod{display:inline-block;background:#eaf2ff;border:1px solid var(--line);border-radius:5px;padding:0 6px;font-size:11px;color:var(--ac)}.dif{color:#c0392b;font-weight:700}.rx{width:90px;text-align:right;background:#fff;border:1px solid var(--line);border-radius:5px;padding:2px 4px;font:inherit;font-size:12px}
@@ -155,6 +155,8 @@ table.mov td.c3{text-align:center;white-space:nowrap}table.mov tr.cf-ok td{backg
 .rw td.pp,.rw tr.ttot td.pp{font-weight:700;white-space:nowrap}.rw tr.ttot td{background:#eaf2ff;font-weight:700}.col-dif{background:#fff7e0 !important}.col-sal{background:#e9f7ee !important}th.col-dif,th.col-sal{color:var(--tx)}
 @media(max-width:1100px){.xkg{grid-template-columns:repeat(2,1fr)}}
 table.mov td:first-child input{min-width:92px}table.mov td:nth-child(2) input{min-width:70px}table.mov{width:max-content;min-width:100%}table.mov td,table.mov th{white-space:nowrap}
+.xcols{border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:10px 0;background:#fffaf2}.xcols .rt{margin:0}table.ect td.ec0{white-space:nowrap;width:150px}table.ect td.ec input,table.ect td.ec select{width:100%;min-width:90px;background:#fff;border:1px solid var(--line);border-radius:6px;padding:5px 7px;color:var(--tx);font:inherit}table.ect th{background:#fff1d9;color:#9a6a1a}table.ect td{background:#fff7e8}
+.leyenda{display:flex;gap:16px;font-size:11px;color:var(--mu);margin:6px 0}.leyenda i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:middle}
 </style>
 </head>
 <body>
@@ -1271,7 +1273,7 @@ function calcResumen(e,k,C,mov,ovR){ovR=ovR||{};
 
 // ================= Extracto contable de cada cuenta (fecha, asiento, concepto, debe, haber y saldo) =================
 const pext=document.getElementById('pext');
-let EXT={j:-1,desde:'',hasta:'',q:'',msg:['',0],lim:600,comp:'',vis:[],nv:null};
+let EXT={j:-1,desde:'',hasta:'',q:'',msg:['',0],lim:600,comp:'',vis:[],nv:null,edCols:false};
 // lectura del mayor (Excel o CSV del ERP): fecha, cuenta, asiento, descripción, debe, haber
 function leerMayorXls(filas){
  const nm=s=>sinT(s).replace(/[º°]/g,'').replace(/[^a-z0-9% ]+/g,' ').replace(/\s+/g,' ').trim();
@@ -1313,6 +1315,84 @@ function movsCuenta(e,x){
 }
 const aArr=l=>[l.fecha,l.cuenta,l.asiento,l.desc,l.debe,l.haber];
 const colCls=([t,c,lab])=>/^Diferencia \(/.test(lab)?' col-dif':t==='a'&&/^(Total )?Saldo (cuenta|acumulado)$/i.test(lab)?' col-sal':'';
+// ---- Columnas del resumen configurables por cuenta (como en Herogra Gestión) ----
+const OPS_COL=[['debe','Debe'],['haber','Haber'],['formula','Fórmula del mes'],['saldo','Saldo cuenta'],['nomina','Importe de nómina'],['acum','Acumulado']];
+const MES_COL=[[0,'el mismo mes'],[1,'el mes siguiente'],[-1,'el mes anterior']];
+const NOM_CAMPOS=['Líquido','Salarios','Retenciones','SS empresa','SS trabajador','SS empresa + trabajador'];
+const PER_RES=[['empresa','Según la empresa (meses)'],['mes','Meses'],['tri','Trimestres'],['ano','Años']];
+// columnas por defecto: las del resumen de Herogra Gestión convertidas al editor
+function colsDefecto(e,x){
+ const k=resDeCuenta(x.c)[0],C=k&&CT.CTAS_BASE[k],sg=(e.siglas||'').toUpperCase();
+ if(!C)return [{n:'DEBE',s:'',op:'debe',mes:0,f:''},{n:'HABER',s:'',op:'haber',mes:0,f:''},{n:'SALDO MES',s:'',op:'formula',mes:0,f:'C1-C2'},{n:'SALDO CUENTA',s:'',op:'saldo',mes:0,f:''}];
+ const idx={};C.cols.forEach((c,i)=>{idx[c[1]]=i});
+ const signos={};const pf=C.cols.find(c=>c[0]==='f'&&/\([^)]*[+−][^)]*\)/.test(c[2]));
+ if(pf){const t=pf[2].match(/\(([^)]*)\)/)[1].replace(/\{S\}/g,'S');let sg1=1;for(const tk of t.split(/\s*([+−])\s*/)){if(tk==='+')sg1=1;else if(tk==='−')sg1=-1;else if(tk.trim())signos[tk.trim()]=sg1}}
+ const lim=l=>l.replace(/\{S\}/g,sg||'SIGLA').replace(/^[A-Z0-9]{1,4}\s-\s/,'').replace(/\s*\(.*\)\s*$/,'').toUpperCase();
+ return C.cols.map(([t,c,lab,x4],i)=>{
+  if(t==='c'){const s=(c==='S'?(sg||'SIGLA'):c)+'-',pos=signos[c]!==undefined?signos[c]>0:/^(P|OD|F$|DUA)/.test(c);
+   return {n:lim(lab),s,op:pos?'debe':'haber',mes:x4===1?1:0,f:''}}
+  if(t==='s')return {n:lim(lab),s:'',op:'saldo',mes:0,f:''};
+  if(t==='x')return {n:lim(lab),s:'',op:'nomina',mes:0,f:String(x4).startsWith('nom:')?'Líquido':''};
+  if(t==='a')return {n:lim(lab),s:'',op:'acum',mes:0,f:'',ref:idx[x4]};
+  // fórmula: se lee del propio cálculo de Herogra Gestión (v.PN − v.G → C1−C7) y, si no, de la etiqueta «Diferencia (PN − N)»
+  let f='';
+  try{let src=String(x4).replace(/\s/g,'');const mm=src.match(/\?null:(.*)\)?$/);if(mm)src=mm[1];src=src.replace(/^\(v\)=>/,'').replace(/^\(/,'').replace(/\)$/,'');
+   if(/^[v.A-Za-z0-9+\-]+$/.test(src)){let ok=true;const fx=src.replace(/v\.([A-Za-z0-9]+)/g,(_,id)=>{if(idx[id]===undefined){ok=false;return ''}return 'C'+(idx[id]+1)});if(ok&&/C\d/.test(fx))f=fx}}catch(_){}
+  const m=f?null:lab.match(/\(([^)]*)\)/);
+  if(m){const tks=m[1].replace(/\{S\}/g,'S').split(/\s*([+−])\s*/);let ok=true,fx='',sgn='+';for(const tk of tks){if(tk==='+'||tk==='−'){sgn=tk==='+'?'+':'-';continue}const j=idx[tk.trim()];if(j===undefined){ok=false;break}fx+=(fx?sgn:(sgn==='-'?'-':''))+'C'+(j+1)}if(ok)f=fx}
+  return {n:lim(lab),s:'',op:'formula',mes:0,f};
+ });
+}
+const colsEfectivas=(e,x,CF)=>CF.cols||colsDefecto(e,x);
+function evalFormula(f,vals){
+ if(!f)return null;let ok=true;
+ const ex=f.replace(/C(\d+)/gi,(_,n)=>{const v=vals[+n-1];if(v===null||v===undefined){ok=false;return '0'}return '('+v+')'}).replace(/,/g,'.');
+ if(!ok||!/^[0-9+\-*/(). ]+$/.test(ex))return null;
+ try{const r=Function('"use strict";return ('+ex+')')();return Number.isFinite(r)?rr(r):null}catch{return null}
+}
+// resumen con las columnas del editor
+function calcCustom(e,x,cols,perSel,movObjs,ovr){
+ const sigla=(e.siglas||'').toUpperCase();ovr=ovr||{};
+ const T=perSel==='empresa'||!perSel?(e.tipo==='PYME'?'tri':'mes'):perSel;
+ const todos=movObjs.map(m=>{const dig=String(m.cuenta).split('-')[0].replace(/\D/g,'');const l={...m,digitos:dig};l.asiento=prefAsiento(l,sigla);return {...l,ms:Date.parse(l.fecha),ast:String(l.asiento||'').trim().toUpperCase()}}).filter(l=>!isNaN(l.ms)).sort((a,b)=>a.ms-b.ms);
+ const siglas=cols.map(c=>String(c.s||'').trim().toUpperCase());
+ const suma=(i,t0,t1,campo)=>rr(todos.filter(l=>l.ms>=t0&&l.ms<t1&&(!siglas[i]||l.ast.startsWith(siglas[i]))).reduce((s,l)=>s+l[campo],0));
+ const shift=(T,key,n)=>{let kk=key;const f=n>0?(k)=>{const [a,b]=rangoDe(T,k);return perDe(T,new Date(b))}:(k)=>perAnterior(T,k);for(let z=0;z<Math.abs(n);z++)kk=f(kk);return kk};
+ const keys=new Set();todos.forEach(l=>{const p=perDe(T,new Date(l.ms));keys.add(p);for(const c of cols){if(c.mes===1)keys.add(perAnterior(T,p));if(c.mes===-1)keys.add(shift(T,p,1))}});
+ const acum={},filas=[];
+ [...keys].sort().forEach(key=>{const [t0,t1]=rangoDe(T,key),v=[],ov={};
+  cols.forEach((c,i)=>{
+   if(c.op==='debe'||c.op==='haber'){let a=t0,b=t1;if(c.mes===1){const nk=shift(T,key,1);[a,b]=rangoDe(T,nk)}else if(c.mes===-1){const pk=perAnterior(T,key);[a,b]=rangoDe(T,pk)}v[i]=suma(i,a,b,c.op)}
+   else if(c.op==='saldo')v[i]=rr(todos.filter(l=>l.ms<t1).reduce((s,l)=>s+l.debe-l.haber,0));
+   else v[i]=null;
+   const o=ovr[key]?.[i];if(o!==undefined&&o!==null&&o!==''&&c.op!=='formula'&&c.op!=='acum'){v[i]=+o;ov[i]=1}});
+  cols.forEach((c,i)=>{if(c.op==='formula'){v[i]=evalFormula(c.f,v);const o=ovr[key]?.[i];if(o!==undefined&&o!==null&&o!==''){v[i]=+o;ov[i]=1}}});
+  cols.forEach((c,i)=>{if(c.op==='acum'){const r=c.ref!==undefined?c.ref:i-1,b=v[r];if(b!==null&&b!==undefined)acum[i]=rr((acum[i]||0)+b);v[i]=b===null||b===undefined?null:acum[i]||0;const o=ovr[key]?.[i];if(o!==undefined&&o!==null&&o!==''){v[i]=+o;acum[i]=v[i];ov[i]=1}}});
+  filas.push({key,lbl:etiqPer(T,key),v,ov})});
+ return {filas,T};
+}
+function resumenCustomHTML(e,x,movObjs,CF){
+ const cols=colsEfectivas(e,x,CF),R=calcCustom(e,x,cols,CF.perRes,movObjs,CF.res.cust||{}),z=v=>v===null||v===undefined||Math.abs(v)<.005?'':fnum(v);
+ const clsCol=(c,i)=>c.op==='formula'&&/dif/i.test(c.n)?' col-dif':c.op==='saldo'||(c.op==='acum'&&/saldo/i.test(c.n))?' col-sal':'';
+ const head=cols.map((c,i)=>`<th class="${clsCol(c,i)}">${esc(c.n||'C'+(i+1))}</th>`).join('');
+ const anos=[...new Set(R.filas.map(f=>f.key.slice(0,4)))];
+ const cuerpo=anos.map(y=>{const rs=R.filas.filter(f=>f.key.slice(0,4)===y);
+  const tr=rs.map(f=>`<tr><td class="pp">${esc(f.lbl)}</td>${cols.map((c,i)=>`<td class="in${clsCol(c,i)}"><input class="rx${f.ov[i]?' ed':''}${c.op==='formula'&&/dif/i.test(c.n)&&f.v[i]&&Math.abs(f.v[i])>.01?' dif':''}" data-rs="cust§${f.key}§${i}" value="${esc(z(f.v[i]))}" placeholder="-"></td>`).join('')}</tr>`).join('');
+  if(R.T==='ano')return tr;
+  return `${tr}<tr class="ttot"><td class="pp">TOTAL ${y}</td>${cols.map((c,i)=>`<td class="n${clsCol(c,i)}">${c.op==='debe'||c.op==='haber'||c.op==='nomina'?z(rr(rs.reduce((s,f)=>s+(f.v[i]||0),0))):''}</td>`).join('')}</tr>`}).join('');
+ return `<h3 class="rt">RESUMEN POR PERIODO ${esc(x.t).toUpperCase()}</h3>${R.filas.length?`<div class="tw rw"><table class="dl"><thead><tr><th>${R.T==='ano'?'Ejercicio':'Periodo'}</th>${head}</tr></thead><tbody>${cuerpo}</tbody></table></div>`:'<p class="msg">Sin movimientos.</p>'}<p class="msg">Resumen con las columnas configuradas arriba. Cualquier importe se puede teclear (queda en azul); vacío = vuelve al calculado.</p>`;
+}
+function editorColsHTML(e,x,CF){
+ const cols=colsEfectivas(e,x,CF),sel=(op,val,at)=>`<select ${at}>${op.map(([v,t])=>`<option value="${v}"${String(v)===String(val)?' selected':''}>${t}</option>`).join('')}</select>`;
+ const filas=cols.map((c,i)=>`<tr><td class="ec0"><b>C${i+1}</b> <button class="pill" data-ec="up|${i}" title="Insertar una columna encima">+↑</button> <button class="pill" data-ec="down|${i}" title="Insertar una columna debajo">+↓</button> <button class="pill" data-ec="del|${i}" title="Quitar la columna">×</button></td>
+  <td class="ec"><input data-ecf="${i}|n" value="${esc(c.n)}"></td><td class="ec"><input data-ecf="${i}|s" value="${esc(c.s||'')}" placeholder="Todas"></td>
+  <td class="ec">${sel(OPS_COL,c.op,`data-ecf="${i}|op"`)}</td><td class="ec">${sel(MES_COL,c.mes||0,`data-ecf="${i}|mes"`)}</td>
+  <td class="ec">${c.op==='formula'?`<input data-ecf="${i}|f" value="${esc(c.f||'')}" placeholder="C1+C2-C3">`:c.op==='nomina'?sel(NOM_CAMPOS.map(v=>[v,v]),c.f||'Líquido',`data-ecf="${i}|f"`):'<span class="msg">—</span>'}</td></tr>`).join('');
+ return `<div class="leyenda"><span><i style="background:#fff;border:1px solid var(--line)"></i> Datos</span><span><i style="background:#fff2d8"></i> Se puede teclear</span><span><i style="background:#e6eaf2"></i> Calculado por la app</span></div>
+ <div class="tw"><table class="dl ect"><thead><tr><th>Col</th><th>Nombre</th><th>Siglas de los asientos</th><th>Operación</th><th>Mes de los movimientos</th><th>Nómina / fórmula</th></tr></thead><tbody>${filas}</tbody></table></div>
+ <div class="bar" style="margin-top:8px"><label style="flex-direction:row;align-items:center;gap:6px"><b>Periodo del resumen</b>${sel(PER_RES,CF.perRes||'empresa','data-ecp="1"')}</label><button class="ghost" data-ec="add|0">+ columna</button><button class="ghost" data-ec="rem|0">− columna</button>${CF.cols?'<button class="ghost" data-ec="reset|0">Volver a las columnas de Herogra Gestión</button>':''}</div>`;
+}
+
 // resumen de un tipo, con los importes escritos a mano (CF.res) y filas por año con su total
 function resumenTabla(e,x,k,todosArr,CF){
  const C=CT.CTAS_BASE[k],sigla=(e.siglas||'').toUpperCase(),sg=sigla||'SIGLA',R=calcResumen(e,k,C,todosArr,CF.res[k]||{});
@@ -1328,7 +1408,8 @@ function resumenTabla(e,x,k,todosArr,CF){
  const tit=R.T==='tri'?C.tit.replace('MENSUAL','TRIMESTRAL'):C.tit;
  return `<h3 class="rt">${esc(tit.replace(/\{S\}/g,sg))}</h3>${R.filas.length?`<div class="tw rw"><table class="dl"><thead><tr><th>${C.per==='ano'?'Ejercicio':'Periodo'}</th>${head}</tr></thead><tbody>${cuerpo}</tbody></table></div>`:'<p class="msg">Sin movimientos.</p>'}`;
 }
-function resumenHTML(e,x,todosArr,CF){
+function resumenHTML(e,x,todosArr,CF,movObjs){
+ if(CF.cols)return resumenCustomHTML(e,x,movObjs,CF);
  const keys=resDeCuenta(x.c),sigla=(e.siglas||'').toUpperCase();
  if(!keys.length){
   const mp=new Map();for(const m of todosArr){const k=m[0].slice(0,7),o=mp.get(k)??mp.set(k,{d:0,h:0}).get(k);o.d+=m[4];o.h+=m[5]}
@@ -1362,22 +1443,31 @@ function pintaExt(){
  const kp=(tit,val,col,extra='')=>`<div class="xk" style="border-top-color:${col}"><div class="xkt">${tit}</div><div class="xkv">${val}</div>${extra}</div>`;
  const sub=[...new Set(todosL.map(l=>l.cuenta))].sort().join(', ')||'sin movimientos';
  const desde=movs.length?fmt(movs[0].l.fecha):'-',hasta=movs.length?fmt(movs[movs.length-1].l.fecha):'-';
- el.innerHTML=`<h2>Extracto de cuenta contable</h2>
- <p class="msg ${EXT.msg[1]?'err':''}">${esc(EXT.msg[0])||'Papel de trabajo: movimientos, saldo acumulado y controles de revisión'}</p>
- <div class="xban"><div class="xsel"><b class="xcta">${esc(x.c)}</b> <span class="msg" style="margin:0">${esc(x.t)} · ${esc(e.nombre)}</span>
-   <span class="xp">Ejercicio <b>${ej}</b></span><span class="xp">Periodo <select id="examb"><option value="todo"${CF.ambito!=='ej'?' selected':''}>Todo el extracto</option><option value="ej"${CF.ambito==='ej'?' selected':''}>Año completo ${ej}</option></select></span>
+ const resH=resumenHTML(e,x,todosArr,CF,todosL),nCols=colsEfectivas(e,x,CF).length,
+  nPer=(resH.match(/<td class="pp">(?!TOTAL)/g)||[]).length,nDif=(resH.match(/class="rx[^"]*\bdif\b/g)||[]).length,nMan=(resH.match(/class="rx[^"]*\bed\b/g)||[]).length,
+  perTxt={empresa:(e.tipo==='PYME'?'Trimestral':'Mensual'),mes:'Mensual',trim:'Trimestral',ano:'Anual'}[CF.perRes||'empresa']||'Mensual';
+ el.innerHTML=`<h2>${esc(x.c)} · ${esc(x.t)}</h2>
+ <p class="msg ${EXT.msg[1]?'err':''}">${esc(EXT.msg[0])||esc(e.nombre)+' · Ejercicio '+ej+' · extracto a la izquierda, resumen a la derecha'}</p>
+ <div class="ext2"><section class="exl"><h3 class="mit">Extracto de cuenta contable</h3>
+  <div class="xban"><div class="xsel">
+   <span class="xp">Periodo <select id="examb"><option value="todo"${CF.ambito!=='ej'?' selected':''}>Todo el extracto</option><option value="ej"${CF.ambito==='ej'?' selected':''}>Año completo ${ej}</option></select></span>
    <span class="xp">Saldo según balance <input id="exbal" class="rx" style="width:110px" value="${bal===null?'':esc(fnum(bal))}" placeholder="-"></span></div>
-  <div class="msg" style="margin:2px 0 8px">Periodo del extracto: <b>${desde}</b> → <b>${hasta}</b> · ${esc(sub)} · Revisión: ${nSi} de ${movs.length} comprobadas, ${nPen} pendientes, ${nNo} con excepción (${Math.round(cobertura*1000)/10} % del importe)</div>
-  <div class="xkg">${kp('Saldo inicial',z(saldoIni),'#98a2b3')}${kp('Total debe',`<span style="color:#1d4ed8">${z(tD)}</span>`,'#2f6df0')}${kp('Total haber',`<span style="color:#5b3fd0">${z(tH)}</span>`,'#7a5af8')}${kp('Saldo final calculado',`<span style="color:#17703a">${z(saldoFin)}</span>`,'#19b36b')}${kp('Frente al balance',`<span style="color:${cuadra?'#17703a':'#a32b2b'}">${fnum(dif)}</span>`,cuadra?'#19b36b':'#e0334c',`<span class="xest ${cuadra?'ok':'ko'}">${cuadra?'Cuadra':'Revisar diferencia'}</span>`)}</div></div>
- <div class="drop" id="extdrop">Suelta aquí el extracto contable (mayor) del ERP, en Excel o CSV, o haz clic para elegirlo<input type="file" id="extfile" accept=".xlsx,.xls,.csv,.txt" hidden></div>
- <div class="ext2"><section class="exl"><div class="bar"><label style="flex-direction:row;align-items:center;gap:6px">Comprobado <select id="excomp"><option value="">Todas</option><option value="pend"${EXT.comp==='pend'?' selected':''}>Pendientes</option><option${EXT.comp==='Sí'?' selected':''}>Sí</option><option${EXT.comp==='No'?' selected':''}>No</option></select></label>
+  <div class="msg" style="margin:2px 0 8px">Del <b>${desde}</b> al <b>${hasta}</b> · ${esc(sub)} · Revisión: ${nSi} de ${movs.length} comprobadas, ${nPen} pendientes, ${nNo} con excepción (${Math.round(cobertura*1000)/10} % del importe)</div>
+  <div class="xkg">${kp('Saldo inicial',z(saldoIni),'#98a2b3')}${kp('Total debe',`<span style="color:#1d4ed8">${z(tD)}</span>`,'#2f6df0')}${kp('Total haber',`<span style="color:#5b3fd0">${z(tH)}</span>`,'#7a5af8')}${kp('Saldo final',`<span style="color:#17703a">${z(saldoFin)}</span>`,'#19b36b')}${kp('Frente al balance',`<span style="color:${cuadra?'#17703a':'#a32b2b'}">${fnum(dif)}</span>`,cuadra?'#19b36b':'#e0334c',`<span class="xest ${cuadra?'ok':'ko'}">${cuadra?'Cuadra':'Revisar diferencia'}</span>`)}</div></div>
+  <div class="drop" id="extdrop">Suelta aquí el extracto contable (mayor) del ERP, en Excel o CSV, o haz clic para elegirlo<input type="file" id="extfile" accept=".xlsx,.xls,.csv,.txt" hidden></div>
+  <div class="bar"><label style="flex-direction:row;align-items:center;gap:6px">Comprobado <select id="excomp"><option value="">Todas</option><option value="pend"${EXT.comp==='pend'?' selected':''}>Pendientes</option><option${EXT.comp==='Sí'?' selected':''}>Sí</option><option${EXT.comp==='No'?' selected':''}>No</option></select></label>
   <input type="search" id="exq" placeholder="Buscar concepto, asiento, fecha, importe…" value="${esc(EXT.q)}" style="width:210px"></div>
   <div class="bar"><button class="ghost" id="exvis">Marcar visibles como comprobadas</button><button class="ghost" id="exnv">＋ Añadir línea</button>${sacable?`<button class="ghost" id="exlib">Sacar de los libros de IVA</button>`:''}${todosL.length?`<button class="ghost" id="exdel">Borrar movimientos</button>`:''}</div>
   ${todosL.length||EXT.nv?`<div class="tw exw"><table class="dl mov"><thead><tr><th>Fecha</th><th>Asiento</th><th>Concepto</th><th class="n">Debe</th><th class="n">Haber</th><th class="n">Saldo acumulado</th><th title="Comprobada (casilla verde) o excepción (casilla roja)">C</th><th title="Eliminar apunte">E</th></tr></thead><tbody>${filas}${NV}
   ${vis.length>EXT.lim?`<tr><td colspan="8" style="text-align:center;padding:8px">Se muestran ${EXT.lim} de ${vis.length}. <button class="pill" data-exmas="1">Ver más</button></td></tr>`:''}</tbody></table></div>`:'<p class="msg">Esta cuenta aún no tiene movimientos. Carga el extracto contable de la empresa'+(sacable?' o sácalo de los libros de IVA':'')+'.</p>'}</section>
- <section class="exr">${resumenHTML(e,x,todosArr,CF)}</section></div>`;
+ <section class="exr"><h3 class="mit">Resumen contable</h3>
+  <div class="xban"><div class="xsel"><span class="xp">Periodicidad <b>${perTxt}</b></span><span class="xp">Ejercicio <b>${ej}</b></span></div>
+  <div class="msg" style="margin:2px 0 8px">Resumen por periodo según la codificación de los asientos del extracto${CF.cols?' · columnas personalizadas':' · columnas de Herogra Gestión'}</div>
+  <div class="xkg">${kp('Columnas',nCols,'#98a2b3')}${kp('Periodos',nPer,'#2f6df0')}${kp('Diferencias a revisar',`<span style="color:${nDif?'#a32b2b':'#17703a'}">${nDif}</span>`,nDif?'#e0334c':'#19b36b',`<span class="xest ${nDif?'ko':'ok'}">${nDif?'Revisar':'Sin diferencias'}</span>`)}${kp('Importes a mano',nMan,'#7a5af8')}</div></div>
+  <section class="xcols"><h3 class="rt" id="excolt" style="cursor:pointer">${EXT.edCols?'▾':'▸'} Columnas del resumen <span class="msg" style="font:14px 'Pathway'">· ${nCols} columnas${CF.cols?' · personalizadas':''}</span></h3>${EXT.edCols?editorColsHTML(e,x,CF):''}</section>
+  ${resH}</section></div>`;
 }
-function abrirExt(j){EXT={j,desde:'',hasta:'',q:'',msg:['',0],lim:600,comp:'',vis:[],nv:null};pintaExt();pext.classList.add('show');document.getElementById('back').style.opacity=1}
+function abrirExt(j){EXT={j,desde:'',hasta:'',q:'',msg:['',0],lim:600,comp:'',vis:[],nv:null,edCols:false};pintaExt();pext.classList.add('show');document.getElementById('back').style.opacity=1}
 function cerrarExt(){pext.classList.remove('show');document.getElementById('back').style.opacity=VISTA<0?.3:1}
 async function cargaMayor(f){
  try{const L=leerMayorXls(await filasExcel(f));if(!L){EXT.msg=['No reconozco el fichero: faltan las columnas fecha, cuenta y debe/haber.',1];return pintaExt()}
@@ -1398,10 +1488,21 @@ pext.addEventListener('click',ev=>{const t=ev.target,e=empActiva();if(t===pext)r
  if(t.dataset.nvok){const N=EXT.nv||{},f=fIso(N.fecha||'');if(!f){EXT.msg=['Escribe una fecha válida (dd/mm/aaaa).',1];return pintaExt()}
   const dd=parseES(N.debe)||0,hh=parseES(N.haber)||0;if(!dd&&!hh){EXT.msg=['Falta el importe (debe o haber).',1];return pintaExt()}
   CF.manual.push({f:'m:'+Date.now()+Math.random().toString(36).slice(2,5),cuenta:x.c,fecha:f,asiento:(N.asiento||'').trim(),desc:(N.desc||'').trim(),debe:rr(dd),haber:rr(hh)});EXT.nv=null;EXT.msg=['',0];save();return pintaExt()}
+ if(t.id==='excolt'||t.closest('#excolt')){EXT.edCols=!EXT.edCols;return pintaExt()}
+ const ec=t.closest('[data-ec]');if(ec){const [acc,i0]=ec.dataset.ec.split('|'),i=+i0;let cs=CF.cols?JSON.parse(JSON.stringify(CF.cols)):JSON.parse(JSON.stringify(colsDefecto(e,x)));
+  const nueva=()=>({n:'NUEVA COLUMNA',s:'',op:'debe',mes:0,f:''});
+  // las referencias de las fórmulas (C1…) se desplazan al insertar o quitar columnas
+  const mueve=(desde,d)=>{cs.forEach(c=>{if(c.f&&c.op==='formula')c.f=c.f.replace(/C(\d+)/gi,(_,n)=>+n-1>=desde?'C'+(+n+d):'C'+n);if(c.ref!==undefined&&c.ref>=desde)c.ref+=d})};
+  if(acc==='reset'){delete CF.cols;delete CF.res.cust;save();return pintaExt()}
+  if(acc==='up'){mueve(i,1);cs.splice(i,0,nueva())}else if(acc==='down'){mueve(i+1,1);cs.splice(i+1,0,nueva())}else if(acc==='add'){cs.push(nueva())}
+  else if(acc==='rem'||acc==='del'){const q=acc==='rem'?cs.length-1:i;if(cs.length>1){cs.splice(q,1);mueve(q,-1)}}
+  CF.cols=cs;delete CF.res.cust;save();return pintaExt()}
  const qu=t.closest('[data-quit]');if(qu){const f=decodeURIComponent(qu.dataset.quit);if(f.startsWith('m:'))CF.manual=CF.manual.filter(m=>m.f!==f);else CF.quit[f]=1;delete CF.comp[f];save();return pintaExt()}});
 pext.addEventListener('change',ev=>{const t=ev.target,e=empActiva();
  if(t.id==='extfile'&&t.files[0])return cargaMayor(t.files[0]);if(!e)return;const x=e.cuentas[EXT.j];if(!x)return;const CF=ctaCfg(e,x),ej=+A.ejercicio;
  if(t.id==='examb'){CF.ambito=t.value;save();return pintaExt()}
+ if(t.dataset.ecp){if(!CF.cols)CF.cols=JSON.parse(JSON.stringify(colsDefecto(e,x)));CF.perRes=t.value;save();return pintaExt()}
+ if(t.dataset.ecf){const [i,campo]=t.dataset.ecf.split('|');if(!CF.cols)CF.cols=JSON.parse(JSON.stringify(colsDefecto(e,x)));const c=CF.cols[+i];if(!c)return;let v=t.value;if(campo==='mes')v=+v;if(campo==='op'&&v!=='formula'&&v!=='nomina')c.f='';if(campo==='s'||campo==='n')v=v.trim();c[campo]=v;if(campo==='op'&&v==='nomina'&&!c.f)c.f='Líquido';save();return pintaExt()}
  if(t.id==='excomp'){EXT.comp=t.value;return pintaExt()}
  if(t.id==='exbal'){const v=t.value.trim();CF.balance[ej]=v===''?'':parseES(v);save();return pintaExt()}
  if(t.dataset.comp){const [f,v]=t.dataset.comp.split('§'),fr=decodeURIComponent(f);if(t.checked)CF.comp[fr]=v;else if(CF.comp[fr]===v)delete CF.comp[fr];save();return pintaExt()}
