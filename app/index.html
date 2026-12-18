@@ -2111,6 +2111,11 @@ function pintaExt(){
  const resH=resumenHTML(e,x,todosArr,CF,todosL),nCols=colsEfectivas(e,x,CF).length,
   nPer=(resH.match(/<td class="pp">(?!TOTAL)/g)||[]).length,nDif=(resH.match(/class="rx[^"]*\bdif\b/g)||[]).length,nMan=(resH.match(/class="rx[^"]*\bed\b/g)||[]).length,
   perTxt={empresa:(e.tipo==='PYME'?'Trimestral':'Mensual'),mes:'Mensual',trim:'Trimestral',ano:'Anual'}[CF.perRes||'empresa']||'Mensual';
+ // carga del extracto como desplegable: cerrado si la cuenta ya tiene movimientos, abierto si está vacía (hasta que el usuario lo cambie)
+ const ldAb=EXT.ld===undefined?!todosL.length:EXT.ld;EXT._ldAb=ldAb;
+ const ldHTML=`<div class="drop" id="extdrop">Suelta aquí el extracto contable (mayor) del ERP, en Excel o CSV, o haz clic para elegirlo<input type="file" id="extfile" accept=".xlsx,.xls,.csv,.txt" hidden></div>
+  <div class="bar"><input type="search" id="exq" placeholder="Buscar concepto, asiento, fecha, importe…" value="${esc(EXT.q)}" style="width:210px"></div>
+  <div class="bar"><button class="ghost" id="exnv">＋ Añadir línea</button>${sacable?`<button class="ghost" id="exlib">Sacar de los libros de IVA</button>`:''}${todosL.length?`<button class="ghost" id="exdel">Borrar movimientos</button>`:''}</div>`;
  el.innerHTML=`<h2>${esc(x.c)} · ${esc(x.t)}</h2>
  <p class="msg ${EXT.msg[1]?'err':''}">${esc(EXT.msg[0])||esc(e.nombre)+' · Ejercicio '+ej+' · extracto a la izquierda, resumen a la derecha'}</p>
  <div class="ext2"><section class="exl"><h3 class="mit">Extracto de cuenta contable</h3>
@@ -2119,9 +2124,7 @@ function pintaExt(){
    <span class="xp">Saldo según balance <input id="exbal" class="rx" style="width:110px" value="${bal===null?'':esc(fnum(bal))}" placeholder="-"></span></div>
   <div class="msg" style="margin:2px 0 8px">Del <b>${desde}</b> al <b>${hasta}</b> · ${esc(sub)} · Saldo inicial <b>${z(saldoIni)}</b></div></div>
   <div class="xkg">${kp('Total debe',`<span style="color:#1d4ed8">${z(tD)}</span>`,'#2f6df0')}${kp('Total haber',`<span style="color:#5b3fd0">${z(tH)}</span>`,'#7a5af8')}${kp('Saldo final',`<span style="color:#17703a">${z(saldoFin)}</span>`,'#19b36b')}${kp('Frente al balance',`<span style="color:${cuadra?'#17703a':'#a32b2b'}">${fnum(dif)}</span>`,cuadra?'#19b36b':'#e0334c',`<span class="xest ${cuadra?'ok':'ko'}">${cuadra?'Cuadra':'Revisar diferencia'}</span>`)}</div>
-  <div class="hrr"><div class="drop" id="extdrop">Suelta aquí el extracto contable (mayor) del ERP, en Excel o CSV, o haz clic para elegirlo<input type="file" id="extfile" accept=".xlsx,.xls,.csv,.txt" hidden></div>
-  <div class="bar"><input type="search" id="exq" placeholder="Buscar concepto, asiento, fecha, importe…" value="${esc(EXT.q)}" style="width:210px"></div>
-  <div class="bar"><button class="ghost" id="exnv">＋ Añadir línea</button>${sacable?`<button class="ghost" id="exlib">Sacar de los libros de IVA</button>`:''}${todosL.length?`<button class="ghost" id="exdel">Borrar movimientos</button>`:''}</div></div>
+  <div class="hrr"><section class="xcols"><h3 class="rt" id="exldt" style="cursor:pointer">${ldAb?'▾':'▸'} Cargar extracto <span class="msg" style="font:14px 'Pathway'">· ${todosL.length} movimientos cargados</span></h3>${ldAb?ldHTML:''}</section></div>
   <div class="hrr"><h3 class="rt">MOVIMIENTOS DE LA CUENTA</h3>${todosL.length||EXT.nv?`<div class="tw exw"><table class="dl mov"><thead><tr><th>Fecha</th><th>Asiento</th><th>Concepto</th><th class="n">Debe</th><th class="n">Haber</th><th class="n">Saldo acumulado</th><th title="Eliminar apunte">E</th></tr></thead><tbody>${filas}${NV}
   ${vis.length>EXT.lim?`<tr><td colspan="7" style="text-align:center;padding:8px">Se muestran ${EXT.lim} de ${vis.length}. <button class="pill" data-exmas="1">Ver más</button></td></tr>`:''}</tbody></table></div>`:'<p class="msg">Esta cuenta aún no tiene movimientos. Carga el extracto contable de la empresa'+(sacable?' o sácalo de los libros de IVA':'')+'.</p>'}</div></section>
  <section class="exr"><h3 class="mit">Resumen contable</h3>
@@ -2156,6 +2159,7 @@ pext.addEventListener('click',ev=>{const t=ev.target,e=empActiva();if(t===pext)r
   const dd=parseES(N.debe)||0,hh=parseES(N.haber)||0;if(!dd&&!hh){EXT.msg=['Falta el importe (debe o haber).',1];return pintaExt()}
   CF.manual.push({f:'m:'+Date.now()+Math.random().toString(36).slice(2,5),cuenta:x.c,fecha:f,asiento:(N.asiento||'').trim(),desc:(N.desc||'').trim(),debe:rr(dd),haber:rr(hh)});EXT.nv=null;EXT.msg=['',0];save();return pintaExt()}
  if(t.id==='excolt'||t.closest('#excolt')){EXT.edCols=!EXT.edCols;return pintaExt()}
+ if(t.id==='exldt'||t.closest('#exldt')){EXT.ld=!EXT._ldAb;return pintaExt()}
  const ec=t.closest('[data-ec]');if(ec){const [acc,i0]=ec.dataset.ec.split('|'),i=+i0;let cs=CF.cols?JSON.parse(JSON.stringify(CF.cols)):JSON.parse(JSON.stringify(colsDefecto(e,x)));
   const nueva=()=>({n:'NUEVA COLUMNA',s:'',op:'debe',mes:0,f:''});
   // las referencias de las fórmulas (C1…) se desplazan al insertar o quitar columnas
