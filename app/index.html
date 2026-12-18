@@ -1586,10 +1586,10 @@ const CTAS_NOM_DEF={sueldos:['640000001','Sueldos y salarios'],km:['640000002','
 const ctaNom=(e,k)=>((e.ctasNom||{})[k])||CTAS_NOM_DEF[k][0];
 // asiento propuesto de la nómina de un mes: gastos por centro de coste y deudas en total
 function nomAsiento(e,k){const x=(e.nom||{})[k];if(!x||!x.filas)return null;
- const cc=x.centros||[],F=Object.fromEntries(x.filas.map(f=>[f.k,f])),g=(c,i)=>F[c]?(i<0?F[c].t:F[c].v[i]||0):0,nombreCC=c=>{const m=(e.centros||[]).find(y=>codCC(y.c)===codCC(c.c));return (m&&m.n)||c.n||''},L=[],con='Nómina '+MESES_ES[+k.slice(5)-1]+' '+k.slice(0,4);
+ const cc=x.centros||[],F=Object.fromEntries(x.filas.map(f=>[f.k,f])),g=(c,i)=>F[c]?(i<0?F[c].t:F[c].v[i]||0):0,nombreCC=c=>{const m=(e.centros||[]).find(y=>codCC(y.c)===codCC(c.c));return (m&&m.n)||c.n||''},L=[],con=('NOMINAS '+MESES_ES[+k.slice(5)-1]+' '+k.slice(0,4)).toUpperCase();
  const debe=(cta,nom,cen,v)=>{v=rr(v);if(Math.abs(v)>=.005)L.push({cta,nom,cc:cen,debe:v,haber:0})},haber=(cta,nom,v)=>{v=rr(v);if(Math.abs(v)>=.005)L.push({cta,nom,cc:'',debe:0,haber:v})};
  const idx=cc.length?cc.map((_,i)=>i):[-1];
- for(const i of idx){const cen=i<0?'':`${cc[i].c} ${nombreCC(cc[i])}`.trim(),ex=g('km',i)+g('dietas',i)+g('indem',i);
+ for(const i of idx){const cen=i<0?'':String(cc[i].c).trim(),ex=g('km',i)+g('dietas',i)+g('indem',i);
   debe(ctaNom(e,'sueldos'),CTAS_NOM_DEF.sueldos[1],cen,g('dev',i)-ex);debe(ctaNom(e,'km'),CTAS_NOM_DEF.km[1],cen,g('km',i));debe(ctaNom(e,'indem'),CTAS_NOM_DEF.indem[1],cen,g('indem',i)+g('dietas',i));debe(ctaNom(e,'ssemp'),CTAS_NOM_DEF.ssemp[1],cen,g('ss',i))}
  haber(ctaNom(e,'ss476'),CTAS_NOM_DEF.ss476[1],g('ss',-1)+g('dtoss',-1));haber(ctaNom(e,'irpf'),CTAS_NOM_DEF.irpf[1],g('irpf',-1));haber(ctaNom(e,'antic'),CTAS_NOM_DEF.antic[1],g('anticipos',-1));haber(ctaNom(e,'embargo'),CTAS_NOM_DEF.embargo[1],g('embargo',-1));haber(ctaNom(e,'liq'),CTAS_NOM_DEF.liq[1],g('liq',-1));
  const D=rr(L.reduce((s,l)=>s+l.debe,0)),H=rr(L.reduce((s,l)=>s+l.haber,0)),fin=new Date(+k.slice(0,4),+k.slice(5),0),fecha=`${String(fin.getDate()).padStart(2,'0')}/${k.slice(5)}/${k.slice(0,4)}`;
@@ -1597,8 +1597,8 @@ function nomAsiento(e,k){const x=(e.nom||{})[k];if(!x||!x.filas)return null;
 function nomAsientoHTML(e,k){const a=nomAsiento(e,k);if(!a)return '<p class="msg">Carga el Excel de nóminas para ver el asiento.</p>';
  const orden=['sueldos','km','indem','ssemp','ss476','irpf','antic','embargo','liq'];
  return `<div class="msg" style="margin:0 0 6px">Fecha <b>${a.fecha}</b> · Concepto <b>${esc(a.concepto)}</b></div>
- <div class="tw"><table class="dl fx"><colgroup><col style="width:92px"><col><col style="width:30%"><col style="width:96px"><col style="width:96px"></colgroup><thead><tr><th>Cuenta</th><th>Nombre</th><th>Centro de coste</th><th class="n">Debe</th><th class="n">Haber</th></tr></thead><tbody>
- ${a.L.map(l=>`<tr><td>${esc(l.cta)}</td><td>${esc(l.nom)}</td><td>${esc(l.cc)}</td><td class="n">${l.debe?fnum(l.debe):''}</td><td class="n">${l.haber?fnum(l.haber):''}</td></tr>`).join('')}
+ <div class="tw"><table class="dl fx"><colgroup><col style="width:92px"><col><col style="width:96px"><col style="width:96px"><col style="width:96px"></colgroup><thead><tr><th>Cuenta</th><th>Concepto</th><th>Centro de coste</th><th class="n">Debe</th><th class="n">Haber</th></tr></thead><tbody>
+ ${a.L.map(l=>`<tr><td>${esc(l.cta)}</td><td>${esc(a.concepto)}</td><td>${esc(l.cc)}</td><td class="n">${l.debe?fnum(l.debe):''}</td><td class="n">${l.haber?fnum(l.haber):''}</td></tr>`).join('')}
  <tr class="ttot"><td colspan="3"><b>TOTAL</b></td><td class="n"><b>${fnum(a.D)}</b></td><td class="n"><b>${fnum(a.H)}</b></td></tr></tbody></table></div>
  ${Math.abs(a.dif)<.02?`<div class="sii-ok"><b>El asiento cuadra</b>${a.dif?` (diferencia de ${fnum(a.dif)} por redondeo)`:''}.</div>`:`<div class="sii-ko"><b>El asiento no cuadra: diferencia de ${fnum(a.dif)}.</b>${a.segmed?` El Excel trae seguro médico por ${fnum(a.segmed)}, que no tiene cuenta asignada.`:''}</div>`}
  <details style="margin-top:8px"><summary>Cuentas del asiento (se pueden cambiar)</summary><div class="idf" style="grid-template-columns:1fr 1fr 1fr;margin-top:6px">${orden.map(c=>`<label>${esc(CTAS_NOM_DEF[c][1])}<input data-cn="${c}" value="${esc(ctaNom(e,c))}"></label>`).join('')}</div></details>`}
