@@ -39,7 +39,7 @@ Origen: documento `CODIGOS_DYNAMICS_CLAUDE.xlsx` y muestra `Líneas de informes 
 
 ## Resultado cruzando la muestra del repercutido con la del soportado
 - 8 líneas autorrepercutidas del repercutido (5 `S.NC.ISP.A`, 2 `R.UE.RD`, 1 `R.UE.NR.SR`) vienen con % y cuota **negativos**, mientras que su gemela del soportado (`S.NC.ISP`, `S.UE.RD`, `S.UE.NR.SR`) va en positivo. Incumplen R6 (error). El botón **Corregir signos** del control las iguala a su homónimo.
-- 3 líneas de retención (`I.ALQ` ×1, `I.INT` ×2) vienen en el fichero del soportado con tipo de libro «repercutidos»: son retenciones sufridas y pasan al libro cliente como `R.I.ALQ` / `R.I.INT`. Al cargar un fichero, cada línea va al libro que le corresponde.
+- 3 líneas de retención (`I.ALQ` ×1, `I.INT` ×2) vienen en el fichero del soportado con tipo de libro «repercutidos»: se quedan en el soportado (ver reglas de retenciones).
 
 # Libro soportado (facturas de proveedor)
 
@@ -61,7 +61,7 @@ Origen: documento `CODIGOS_DYNAMICS_CLAUDE.xlsx` y muestra `Líneas de informes 
 
 ## Reglas
 Son las mismas R1 a R12 del repercutido, con estas diferencias:
-- **R7 Retenciones (error):** cuota = base × % con signo cambiado (abonos: base negativa y cuota positiva).
+- **R7 Retenciones (error):** la cuota va con el signo cambiado: cuota = −(base × %) (con % −19: base positiva → cuota positiva; abono → negativa).
 - **R6 Homónimo (aviso):** `S.NC.ISP`, `S.ISP.NR/RD` y `S.UE.*` deben tener su gemela en el libro cliente (`S.NC.ISP.A`, `R.ISP.*`, `R.UE.*`). Solo se comprueba cuando ya hay autorrepercutidos en el libro cliente.
 - **R10 NIF:** `S.UE.*` exige NIF-IVA de otro país UE con prefijo; `S.EX.*` (importación) avisa si el NIF es de un país UE o español; nacionales con NIF extranjero. Las líneas DUA no se comprueban (llevan el NIF propio).
 - **R11:** también avisa de factura sin fecha, y de facturas de un ejercicio anterior contabilizadas en el actual.
@@ -71,3 +71,8 @@ Son las mismas R1 a R12 del repercutido, con estas diferencias:
 - 5 errores R1: código `S.UE.EX` (no está en el documento de códigos).
 - Avisos: 23 de fechas (4 sin fecha de factura, 2 con factura posterior a la contable, el resto facturas de 2025), 4 NIF de importación, 2 NIF UE sin prefijo, 1 base cero, 1 NIF con puntos (`CHE116.289.746`).
 - Cuotas y % correctos en todas las líneas.
+
+## Retenciones: a qué libro van y cambio de signo
+- Los códigos `I.*` (`I.ALQ`, `I.INT`, `I.PR.GN`, `I.PR.PRA`, `I.PR.SR`, `I.NM`, `I.DV`, `I.DV.E`) son **siempre libro soportado**: si vienen en el fichero del repercutido, pasan al soportado.
+- `R.I.ALQ` y `R.I.INT` son **siempre repercutido**.
+- A **todas** las líneas de retención (`I.*` y `R.I.*`) se les **cambia el signo de la cuota** al cargarlas (− pasa a +, + pasa a −). El % queda como en el catálogo (−19, −15…). Se hace una sola vez; al recargar el mismo fichero no se duplican.

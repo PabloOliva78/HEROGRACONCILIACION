@@ -97,8 +97,11 @@ tr.tt td{font-weight:700;color:var(--ac);padding:4px 6px}
 <script>
 const KEY='conta-v1';
 let LIB=[],LIBS={E:[],R:[]},SEN='E';
+const esRetC=c=>/^(R\.)?I\./.test(c);
 let A={empresa:'',nif:'',ejercicio:new Date().getFullYear(),moneda:'EUR'};
 try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&d.ajustes)A=Object.assign(A,d.ajustes);if(d&&Array.isArray(d.lib))LIBS.E=d.lib;if(d&&Array.isArray(d.libR))LIBS.R=d.libR}catch(e){}
+// datos guardados antes: las retenciones se pasan una sola vez al signo cambiado (marca sc)
+for(const L of [LIBS.E,LIBS.R])for(const l of L)if(esRetC(l.codigo)&&!l.sc){l.cuota=l.cuota?-l.cuota:0;l.sc=1}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({ajustes:A,lib:LIBS.E,libR:LIBS.R}))}catch(e){}};
 // Módulos: los que tengan on:true son funcionales. Añadir aquí cada módulo nuevo.
 // Bloques principales; al abrir uno salen sus módulos. [nombre, descripción, siglas, activo]
@@ -194,7 +197,8 @@ function leerLibro(filas){
 function reglas(out){
  const sg=x=>x<0?-1:1,igual=(p,q)=>Math.abs(Math.abs(p)-Math.abs(q))<.015,gem=new Map();
  for(const l of out){
-  if(/^(I\.ALQ|I\.INT)$/.test(l.codigo)){if(/repercut/i.test(l._tl)){l.codigo='R.'+l.codigo;l.sentido='E'}else if(/soportad/i.test(l._tl))l.sentido='R'}
+  if(/^I\./.test(l.codigo))l.sentido='R';          // retenciones I.*: siempre libro soportado, vengan en el fichero que vengan
+  else if(/^R\.I\./.test(l.codigo))l.sentido='E'; // R.I.ALQ y R.I.INT: siempre repercutido
   if(AUTOREP.has(l.codigo))l.sentido='E';
   else if(/^S\./.test(l.codigo)){const k=l.asiento+'|'+l.factura;(gem.get(k)??gem.set(k,[]).get(k)).push(l)}
  }
@@ -285,7 +289,7 @@ function controlLibro(lib,sen){
   const okPct=esAU?Math.abs(Math.abs(pct)-pctEsp)<.001:Math.abs(pct-pctEsp)<.001;
   if(!okPct)add(i,'e','R2 Porcentaje',`${l.codigo} debe llevar ${pctEsp}% y trae ${pct}%.`);
   // R3 cuota = base × %  (en retenciones, con el signo cambiado)
-  if(esRT){if(Math.abs(cuota-base*pct/100)>.011)add(i,'e','R7 Retención',`${l.codigo}: la cuota debe ser base × ${pct}% con signo cambiado = ${fnum(base*pct/100)} y trae ${fnum(cuota)}.`)}
+  if(esRT){if(Math.abs(cuota+base*pct/100)>.011)add(i,'e','R7 Retención',`${l.codigo}: la cuota debe ir con el signo cambiado: base × ${-pct}% = ${fnum(-base*pct/100)} y trae ${fnum(cuota)}.`)}
   else if(Math.abs(Math.abs(cuota)-Math.abs(base*pct/100))>.011)add(i,'e','R3 Cuota',`Cuota ${fnum(cuota)} ≠ base ${fnum(base)} × ${pct}% = ${fnum(base*pct/100)}.`);
   // R4 exentas / no sujetas / ISP sin cuota
   if((gr==='EX'||gr==='NS')&&pctEsp===0&&(Math.abs(cuota)>.005||Math.abs(pct)>.001))add(i,'e','R4 Sin IVA',`${l.codigo} no lleva IVA y trae % ${pct} / cuota ${fnum(cuota)}.`);
@@ -396,10 +400,10 @@ function cerrarLib(){document.getElementById('plib').classList.remove('show');do
 async function cargar(f){
  try{const filas=await filasExcel(f),L=leerLibro(filas);
   if(!L){MSG=['No reconozco el archivo: falta la cabecera «Factura/Documento» y «Código de impuestos».',1];return}
-  const k=l=>[l.factura,l.nif,l.ff,l.base,l.cuota,l.codigo,l.asiento].join('|'),otroS=SEN==='E'?'R':'E',nom={E:'repercutidas',R:'soportadas'};
+  const esRet=c=>/^(R\.)?I\./.test(c),k=l=>[l.factura,l.nif,l.ff,l.base,Math.abs(l.cuota),l.codigo,l.asiento].join('|'),otroS=SEN==='E'?'R':'E',nom={E:'repercutidas',R:'soportadas'};
   const partes=[];
   for(const dest of [SEN,otroS]){
-   const ya=new Set(LIBS[dest].map(k)),nuevas=L.filter(l=>l.sentido===dest&&!ya.has(k(l))).map(({sentido,...r})=>r);
+   const ya=new Set(LIBS[dest].map(k)),nuevas=L.filter(l=>l.sentido===dest&&!ya.has(k(l))).map(({sentido,...r})=>esRet(r.codigo)?{...r,cuota:r.cuota?-r.cuota:0,sc:1}:r); // retenciones: se cambia el signo de la cuota
    LIBS[dest]=LIBS[dest].concat(nuevas);if(dest===SEN){LIB=LIBS[SEN];partes.push(`${nuevas.length} líneas ${nom[dest]} cargadas de ${f.name}`)}
    else if(nuevas.length)partes.push(`${nuevas.length} ${nom[dest]} pasadas al libro ${dest==='E'?'cliente':'proveedor'}`);
   }
@@ -418,7 +422,7 @@ pl.addEventListener('click',e=>{const t=e.target;
  if(t.dataset.nvok!==undefined){const f=fIso(NV.fecha),b=parseES(NV.base),p=parseES(NV.pct);
   if(!f)return alert('Escribe una fecha válida (dd/mm/aaaa).');if(!NV.factura.trim())return alert('Falta el nº de factura.');
   if(!NV.codigo.trim())return alert('Falta el código de impuesto.');if(!b)return alert('Falta la base.');
-  const cu=NV.cuota.trim()===''?rr(b*p/100):parseES(NV.cuota);
+  const ret=/^(R\.)?I\./.test(NV.codigo.trim().toUpperCase()),cu=NV.cuota.trim()===''?rr(ret?-b*p/100:b*p/100):parseES(NV.cuota);
   LIB.push({asiento:'',factura:NV.factura.trim(),fecha:f,ff:f,nif:NV.nif.trim().toUpperCase(),nombre:NV.nombre.trim(),base:b,pct:p||0,cuota:cu,codigo:NV.codigo.trim(),manual:true});
   NV=null;save();return pintaTabla()}
  if(t.dataset.del!==undefined){if(confirm('¿Quitar esta línea?')){LIB.splice(+t.dataset.del,1);save();pintaTabla()}return}
