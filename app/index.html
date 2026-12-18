@@ -325,6 +325,12 @@ async function filasExcel(f){
  if(/\.(csv|txt)$/i.test(f.name)){const b=new Uint8Array(buf);let t=new TextDecoder('utf-8').decode(b);if(t.includes('\uFFFD'))t=new TextDecoder('windows-1252').decode(b);return parseCsv(t.replace(/^\uFEFF/,''))}
  const wb=XLSX.read(buf);return XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:null,raw:true});
 }
+// todas las hojas de un libro Excel (un CSV es una sola hoja); lo usa la carga del extracto, que puede traer varias cuentas en hojas distintas y una hoja «Índice»
+async function hojasExcel(f){
+ if(/\.(csv|txt)$/i.test(f.name))return [await filasExcel(f)];
+ const wb=XLSX.read(await f.arrayBuffer());
+ return wb.SheetNames.map(n=>XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,defval:null,raw:true}));
+}
 const MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 function rango(ej,p){
  if(/^\d\d$/.test(p)){const m=+p,u=new Date(ej,m,0).getDate();return{d:`${ej}-${p}-01`,h:`${ej}-${p}-${String(u).padStart(2,'0')}`}}
@@ -2121,9 +2127,12 @@ function pintaExt(){
 function abrirExt(j){EXT={j,desde:'',hasta:'',q:'',msg:['',0],lim:600,comp:'',vis:[],nv:null,edCols:false};pintaExt();pext.classList.add('show');document.getElementById('back').style.opacity=1}
 function cerrarExt(){pext.classList.remove('show');document.getElementById('back').style.opacity=VISTA<0?.3:1}
 async function cargaMayor(f){
- try{const L=leerMayorXls(await filasExcel(f));if(!L){EXT.msg=['No reconozco el fichero: faltan las columnas fecha, cuenta y debe/haber.',1];return pintaExt()}
+ try{const hojas=(await hojasExcel(f)).map(leerMayorXls).filter(Boolean),todas=[].concat(...hojas);if(!todas.length){EXT.msg=['No reconozco el fichero: faltan las columnas fecha, cuenta y debe/haber.',1];return pintaExt()}
+  // de un mayor con varias cuentas solo se guardan las de la cuenta abierta (y sus subcuentas), igual que las muestra movCuenta
+  const e0=empActiva(),x0=e0&&e0.cuentas[EXT.j],d0=x0?String(x0.c||'').replace(/\D/g,''):'',L=d0?todas.filter(m=>String(m[1]).split('-')[0].replace(/\D/g,'').startsWith(d0)):todas;
+  if(!L.length){const ctas=[...new Set(todas.map(m=>String(m[1]).replace(/\D/g,'').slice(0,4)))].slice(0,8).join(', ');EXT.msg=[`El fichero se lee bien (${todas.length} movimientos) pero ninguno es de la cuenta ${x0.c}. Trae las cuentas: ${ctas}.`,1];return pintaExt()}
   const k=m=>m.slice(0,7).join('|'),ya=new Set((LIBS.MAY||[]).map(k)),nuevas=L.filter(m=>!ya.has(k(m)));
-  LIBS.MAY=(LIBS.MAY||[]).concat(nuevas);save();EXT.msg=[`${nuevas.length} movimientos cargados de ${f.name} (${L.length-nuevas.length} ya estaban).`,0];
+  LIBS.MAY=(LIBS.MAY||[]).concat(nuevas);save();EXT.msg=[`${nuevas.length} movimientos cargados de ${f.name} (${L.length-nuevas.length} ya estaban${todas.length>L.length?`; ${todas.length-L.length} de otras cuentas no se cargan`:''}).`,0];
  }catch(x){EXT.msg=['No se pudo leer el fichero: '+x.message,1]}
  pintaExt();
 }
