@@ -161,6 +161,7 @@ table.mov td.c3{text-align:center;white-space:nowrap}table.mov tr.cf-ok td{backg
 table.mov td:first-child input{min-width:92px}table.mov td:nth-child(2) input{min-width:70px}table.mov{width:max-content;min-width:100%}table.mov td,table.mov th{white-space:nowrap}
 .xcols{border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:10px 0;background:#fffaf2}.xcols .rt{margin:0}table.ect td.ec0{white-space:nowrap;width:150px}table.ect td.ec input,table.ect td.ec select{width:100%;min-width:90px;background:#fff;border:1px solid var(--line);border-radius:6px;padding:5px 7px;color:var(--tx);font:inherit}table.ect th{background:#fff1d9;color:#9a6a1a}table.ect td{background:#fff7e8}
 .leyenda{display:flex;gap:16px;font-size:11px;color:var(--mu);margin:6px 0}.leyenda i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:middle}
+.entorno{margin-top:14px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#f2f7ff;font-size:14px;line-height:1.35}.entorno b{font-weight:400;font-size:17px;color:var(--ac)}.entorno span{color:var(--mu);font-size:12px;display:block;margin-top:2px}
 </style>
 </head>
 <body>
@@ -175,7 +176,7 @@ table.mov td:first-child input{min-width:92px}table.mov td:nth-child(2) input{mi
 <label>Ejercicio<input type="number" name="ejercicio"></label>
 <label>Moneda<select name="moneda"><option>EUR</option><option>USD</option><option>GBP</option></select></label>
 <div class="acts"><button class="btn">Guardar</button><button type="button" class="ghost" id="cerrar">Cerrar</button><span class="ok" id="ok"></span></div>
-</form></div></div>
+</form><div class="entorno" id="entorno"></div></div></div>
 <div class="panel" id="pobl"><div class="box big"><div id="oblc"></div></div></div>
 <div class="panel" id="pext"><div class="box big"><div id="extc"></div></div></div>
 <div class="panel" id="pcta"><div class="box big"><div id="ctac"></div></div></div>
@@ -260,7 +261,7 @@ pintaMuro();
 // Ajustes
 const panel=document.getElementById('panel'),form=document.getElementById('aj');
 function pintaCab(){}
-function abrir(){document.getElementById('back').style.opacity=1;for(const k in A)if(form.elements[k])form.elements[k].value=A[k];document.getElementById('ok').textContent='';panel.classList.add('show')}
+function abrir(){pintaEntorno();document.getElementById('back').style.opacity=1;for(const k in A)if(form.elements[k])form.elements[k].value=A[k];document.getElementById('ok').textContent='';panel.classList.add('show')}
 function cerrar(){panel.classList.remove('show');document.getElementById('back').style.opacity=VISTA<0?.3:1}
 wall.addEventListener('click',e=>{if(moved>=6)return;
  const b=e.target.closest('[data-b]');if(b){VISTA=+b.dataset.b;SUBV='';return pintaMuro()}
@@ -1568,6 +1569,17 @@ function pintaNom(){const e=empActiva(),el=document.getElementById('pmodc'),ej=+
  el.innerHTML=`<h2>Nómina mes · Resumen contable de nómina</h2><p class="msg ${NOM.msg[1]?'err':''}">${esc(NOM.msg[0])||'Carga el Excel de la gestoría (una hoja por empresa). Cada hoja se asigna a la empresa dada de alta con el mismo nombre. Con él se rellenan el 111 (casillas 02 y 03) y el 190.'}</p>
  <div class="f303 ancho"><section class="s3"><h3><span>Excel de la gestoría</span><em>${esc(e.nombre)}</em></h3><div class="drop" id="nomdrop">Suelta aquí el Excel de costes salariales (resumen contable de nómina), o haz clic para elegirlo<input type="file" id="nomfile" accept=".xlsx,.xls" hidden></div></section>
  <section class="s3"><h3><span>Meses cargados</span><em>${ms.length}</em></h3>${ms.length?`<div class="tw"><table class="dl"><thead><tr><th>Mes</th><th class="n">Total devengado</th><th class="n">Base IRPF (percepciones)</th><th class="n">IRPF (retenciones)</th><th class="n">Dto. Seguridad Social</th><th class="n">Total Seguridad Social</th><th class="n">Líquido</th><th>Hoja</th><th></th></tr></thead><tbody>${ms.map(k=>{const x=e.nom[k];return `<tr><td>${MESES_ES[+k.slice(5)-1]} ${k.slice(0,4)}</td><td class="n">${f(x.dev)}</td><td class="n">${f(x.base)}</td><td class="n">${f(x.irpf)}</td><td class="n">${f(x.dtoss)}</td><td class="n">${f(x.ss)}</td><td class="n">${f(x.liq)}</td><td>${esc(x.hoja||'')}</td><td><button class="pill" data-nomdel="${k}">✕</button></td></tr>`}).join('')}</tbody></table></div>`:'<p class="msg">Esta empresa aún no tiene nóminas cargadas.</p>'}</section></div>`}
+
+
+// ¿Dónde se está ejecutando la app? Web, local (archivo) o programa de Windows
+function entornoApp(){const pr=location.protocol,h=location.hostname,ua=navigator.userAgent||'';
+ if(/Electron/i.test(ua))return{t:'Local · programa de Windows (.exe)',d:'Los datos se guardan en tu equipo, dentro del programa.',web:false};
+ if(pr==='file:')return{t:'Local · archivo abierto desde tu equipo',d:'Funciona sin conexión. Los datos se guardan en este navegador y en esta ubicación del archivo.',web:false};
+ if(typeof claude!=='undefined'&&claude&&claude.use)return{t:'Web · visor de claude.ai',d:'Es la versión publicada como artifact. Los datos se guardan en este navegador.',web:true};
+ if(/github\.io$/i.test(h))return{t:'Web · GitHub Pages',d:`Dirección: ${location.origin}${location.pathname}. Los datos se guardan en este navegador.`,web:true};
+ return{t:'Web · '+h,d:'Los datos se guardan en este navegador.',web:true}}
+function pintaEntorno(){const n=document.getElementById('entorno');if(!n)return;const e=entornoApp();n.innerHTML=`<b>${esc(e.t)}</b><span>${esc(e.d)}</span><span>Conexión: ${navigator.onLine?'con internet':'sin internet'}</span>`}
+addEventListener('online',pintaEntorno);addEventListener('offline',pintaEntorno);
 
 function abrirMod(id){if(id==='303')return abrir303();MOD={id,per:'',msg:''};if(id==='INT')INT={per:'',msg:['',0],lim:300};pintaMod();pmod.classList.add('show');document.getElementById('back').style.opacity=1}
 function cerrarMod(){pmod.classList.remove('show');document.getElementById('back').style.opacity=VISTA<0?.3:1}
