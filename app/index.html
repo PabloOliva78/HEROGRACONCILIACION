@@ -85,6 +85,14 @@ table.ajus tr:not(.nv) td input{position:absolute;left:0;top:0;width:100%;height
 table.ajus tr.nv td input{min-width:96px}
 table.ajus th{padding:8px 14px}
 table.ajus td:last-child{padding:0 8px}
+.dg{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-bottom:10px}
+.dg label{display:flex;flex-direction:column;font-size:12px;color:var(--mu);gap:3px}
+table.dl{width:100%;border-collapse:collapse}table.dl td,table.dl th{padding:4px 6px}
+table.dl input{width:100%;background:#f6f9ff;border:1px solid var(--line);border-radius:6px;padding:6px;color:var(--tx)}
+table.dl td.n input,table.dl th.n{text-align:right}
+#pdet{z-index:12}
+#pdet h4{margin:14px 0 6px;font:400 18px 'Pathway',sans-serif}
+table.ajus tbody tr[data-r]{cursor:pointer}table.ajus tbody tr[data-r]:hover td{background:#e6efff}
 </style>
 </head>
 <body>
@@ -101,6 +109,7 @@ table.ajus td:last-child{padding:0 8px}
 <label>Moneda<select name="moneda"><option>EUR</option><option>USD</option><option>GBP</option></select></label>
 <div class="acts"><button class="btn">Guardar</button><button type="button" class="ghost" id="cerrar">Cerrar</button><span class="ok" id="ok"></span></div>
 </form></div></div>
+<div class="panel" id="pdet"><div class="box big"><div id="detc"></div></div></div>
 <div class="panel" id="plib"><div class="box big"><h2 id="libt">Libro repercutido</h2><div id="libc"></div></div></div>
 <script>
 const KEY='conta-v1';
@@ -154,8 +163,8 @@ function pintaMuro(){
  document.getElementById('mid').innerHTML=VISTA<0?'':`<b>${BLOQUES[VISTA].n}</b>`;
  apply();
 }
-const hayPanel=()=>document.getElementById('panel').classList.contains('show')||document.getElementById('plib').classList.contains('show');
-function volver(){if(hayPanel()){cerrar();cerrarLib()}else if(VISTA>=0){VISTA=-1}pintaMuro();document.getElementById('back').style.opacity=VISTA<0?.3:1}
+const hayPanel=()=>['panel','plib','pdet'].some(id=>document.getElementById(id).classList.contains('show'));
+function volver(){if(document.getElementById('pdet').classList.contains('show'))cerrarDet();else if(hayPanel()){cerrar();cerrarLib()}else if(VISTA>=0){VISTA=-1}pintaMuro();document.getElementById('back').style.opacity=VISTA<0?.3:1}
 document.getElementById('back').onclick=volver;
 addEventListener('keydown',e=>{if(e.key==='Escape')volver();});
 pintaMuro();
@@ -377,7 +386,7 @@ function pintaCtl(f){
 function tabla(){
  const f=lineas(),ej=A.ejercicio;
  const sr=f.filter(([l])=>!/^(R\.)?I\./.test(l.codigo)),sum=k=>rr(sr.reduce((a,[l])=>a+l[k],0));
- const filas=f.slice(0,LIM).map(([l,i])=>`<tr class="${ISS.get(i)==='e'?'er':ISS.get(i)==='a'?'av':''}">${COLS.map(([k,,c])=>`<td class="${c||''}"><span class="sz">${esc(val(l,k))}</span><input data-e="${i}|${k}" value="${esc(val(l,k))}"></td>`).join('')}<td><button class="pill" data-del="${i}">✕ línea</button></td></tr>`).join('');
+ const filas=f.slice(0,LIM).map(([l,i])=>`<tr data-r="${i}" class="${ISS.get(i)==='e'?'er':ISS.get(i)==='a'?'av':''}">${COLS.map(([k,,c])=>`<td class="${c||''}"><span class="sz">${esc(val(l,k))}</span><input data-e="${i}|${k}" value="${esc(val(l,k))}" readonly tabindex="-1"></td>`).join('')}<td><button class="pill" data-del="${i}">✕ línea</button></td></tr>`).join('');
  const nv=NV?`<tr class="nv">${[['fecha','dd/mm/aaaa'],['','' ],['','' ],['factura','nº factura'],['nif','NIF'],['nombre','nombre'],['codigo','código'],['base','base','n'],['pct','% IVA','n'],['cuota','cuota (auto)','n']].map(([k,p,c])=>k?`<td class="${c||''}"><input data-nv="${k}" placeholder="${p}" value="${esc(NV[k]??'')}"></td>`:'<td></td>').join('')}<td><button class="pill" data-nvok>✔ Añadir</button> <button class="pill" data-nvx>✕</button></td></tr>`:'';
  const tot=f.length?`<tr class="tot"><td colspan="7">Total (sin retenciones)</td><td class="n">${fnum(sum('base'))}</td><td></td><td class="n">${fnum(sum('cuota'))}</td><td></td></tr>`:'';
  const mas=f.length>LIM?`<tr><td colspan="11" style="text-align:center;padding:10px">Se muestran ${LIM} de ${f.length}. <button class="pill" data-mas>Mostrar 500 más</button> <button class="pill" data-mas="all">Todas</button></td></tr>`:'';
@@ -449,6 +458,55 @@ pl.addEventListener('change',e=>{const t=e.target;
 pl.addEventListener('dragover',e=>{e.preventDefault();document.getElementById('drop')?.classList.add('over')});
 pl.addEventListener('dragleave',()=>document.getElementById('drop')?.classList.remove('over'));
 pl.addEventListener('drop',e=>{e.preventDefault();const f=e.dataTransfer.files[0];if(f)cargar(f)});
+
+// ================= Ficha de factura: todos los datos de la factura para arreglarlos =================
+let DET=null;
+const pdet=document.getElementById('pdet');
+const num=v=>String(v??'').replace('.',',');
+function abrirDet(i){const l=LIB[i];if(!l)return;DET={lines:LIB.filter(x=>x.factura===l.factura&&x.nif===l.nif),msg:''};pintaDet();pdet.classList.add('show');document.getElementById('back').style.opacity=1}
+function cerrarDet(){pdet.classList.remove('show');DET=null;pintaTabla();document.getElementById('back').style.opacity=1}
+function pintaInc(){
+ const L=DET.lines,iss=controlLibro(LIB,SEN).filter(x=>L.includes(LIB[x.i]));
+ document.getElementById('detinc').innerHTML=iss.length?`<table class="dl"><tbody>${iss.map(x=>`<tr class="${x.sev==='e'?'er':'av'}"><td>${x.sev==='e'?'Error':'Aviso'}</td><td>${x.r}</td><td>${esc(x.t)}</td></tr>`).join('')}</tbody></table>`:'<p class="msg">Sin incidencias en esta factura.</p>';
+ document.getElementById('dettot').textContent=`Base ${fnum(rr(L.reduce((a,l)=>a+l.base,0)))} · Cuota ${fnum(rr(L.reduce((a,l)=>a+l.cuota,0)))}`;
+}
+function pintaDet(){
+ const L=DET.lines;if(!L.length)return cerrarDet();
+ const h=L[0],cods=Object.keys(catDe(SEN)),otro=SEN==='E'?'proveedor':'cliente';
+ document.getElementById('detc').innerHTML=`<h2>Factura ${esc(h.factura)}</h2><p class="msg ${DET.err?'err':''}" id="detmsg">${esc(DET.msg)}</p>
+ <div class="dg">${[['factura','Nº factura',h.factura],['nif','NIF',h.nif],['nombre','Nombre',h.nombre],['fecha','Fecha contable',fmt(h.fecha)],['ff','Fecha factura',fmt(h.ff)],['asiento','Asiento',h.asiento]].map(([k,t,v])=>`<label>${t}<input data-h="${k}" value="${esc(v)}"></label>`).join('')}</div>
+ <h4>Líneas de la factura</h4>
+ <table class="dl"><thead><tr><th>Código</th><th class="n">Base</th><th class="n">% IVA</th><th class="n">Cuota</th><th></th></tr></thead><tbody>
+ ${L.map((l,j)=>`<tr>${[['codigo',l.codigo,''],['base',num(l.base),'n'],['pct',num(l.pct),'n'],['cuota',num(l.cuota),'n']].map(([k,v,c])=>`<td class="${c}"><input ${k==='codigo'?'list="dcod" ':''}data-l="${j}|${k}" value="${esc(v)}"></td>`).join('')}
+ <td><button class="pill" data-auto="${j}" title="Calcula la cuota con la base y el %">cuota = base × %</button> <button class="pill" data-dl="${j}">✕ línea</button></td></tr>`).join('')}</tbody></table>
+ <datalist id="dcod">${cods.map(c=>`<option value="${c}">`).join('')}</datalist>
+ <div class="bar" style="margin-top:8px"><button class="ghost" id="dadd">＋ Añadir línea</button><span class="msg" id="dettot" style="margin:0"></span></div>
+ <h4>Incidencias</h4><div id="detinc"></div>
+ <div class="bar" style="margin-top:12px"><button class="ghost" id="dmove">Pasar al libro ${otro}</button><button class="ghost" id="ddel">Quitar la factura</button><button class="btn" id="dcerrar">Cerrar</button></div>`;
+ pintaInc();
+}
+const detMsg=(t,err)=>{DET.msg=t;DET.err=!!err;const m=document.getElementById('detmsg');if(m){m.textContent=t;m.className='msg'+(err?' err':'')}};
+pdet.addEventListener('change',e=>{const t=e.target;if(!DET)return;
+ if(t.dataset.h){const k=t.dataset.h;let v=t.value.trim();
+  if(k==='fecha'||k==='ff'){const x=fIso(v);if(!x){t.value=fmt(DET.lines[0][k]);return detMsg('Fecha no válida (dd/mm/aaaa).',1)}v=x}
+  else if(k==='nif'||k==='factura'){if(k==='nif')v=v.toUpperCase();if(!v){t.value=DET.lines[0][k];return detMsg('No puede quedar vacío.',1)}}
+  for(const l of DET.lines){l[k]=v;if(k==='fecha'&&l.ffv)delete l.ffv;if(k==='ff')delete l.ffv}
+  detMsg('Guardado.');save();pintaInc();return}
+ if(t.dataset.l){const[j,k]=t.dataset.l.split('|'),l=DET.lines[+j];
+  if(k==='codigo'){l.codigo=t.value.trim().toUpperCase()}
+  else{const n=parseES(t.value);if(isNaN(n)){t.value=num(l[k]);return detMsg('Número no válido.',1)}l[k]=n}
+  detMsg('Guardado.');save();pintaInc()}
+});
+pdet.addEventListener('click',e=>{const t=e.target;if(!DET)return;
+ if(t===pdet||t.id==='dcerrar')return cerrarDet();
+ if(t.dataset.auto!==undefined){const l=DET.lines[+t.dataset.auto],ret=/^(R\.)?I\./.test(l.codigo);l.cuota=rr(ret?-l.base*l.pct/100:l.base*l.pct/100);save();detMsg('Cuota recalculada.');return pintaDet()}
+ if(t.dataset.dl!==undefined){const j=+t.dataset.dl,l=DET.lines[j];if(!confirm('¿Quitar esta línea?'))return;LIB.splice(LIB.indexOf(l),1);DET.lines.splice(j,1);save();return pintaDet()}
+ if(t.id==='dadd'){const h=DET.lines[0],n={asiento:h.asiento,factura:h.factura,fecha:h.fecha,ff:h.ff,nif:h.nif,nombre:h.nombre,base:0,pct:0,cuota:0,codigo:'',manual:true};LIB.push(n);DET.lines.push(n);save();detMsg('Línea añadida: pon código y base.');return pintaDet()}
+ if(t.id==='ddel'){if(!confirm('¿Quitar la factura entera ('+DET.lines.length+' líneas)?'))return;for(const l of DET.lines)LIB.splice(LIB.indexOf(l),1);save();return cerrarDet()}
+ if(t.id==='dmove'){const o=SEN==='E'?'R':'E';if(!confirm('¿Pasar la factura al libro '+(o==='E'?'cliente':'proveedor')+'?'))return;for(const l of DET.lines){LIB.splice(LIB.indexOf(l),1);LIBS[o].push(l)}save();return cerrarDet()}
+});
+// clic en una fila del libro → ficha de la factura
+document.getElementById('plib').addEventListener('click',e=>{const t=e.target;if(t.closest('button')||t.closest('a'))return;const tr=t.closest('tr[data-r]');if(tr)abrirDet(+tr.dataset.r)});
 document.fonts.load("12.5px Pathway").then(()=>{if(document.getElementById('plib').classList.contains('show'))pintaTabla()});
 pintaCab();
 </script>
