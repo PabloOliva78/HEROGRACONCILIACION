@@ -1430,10 +1430,8 @@ function drFichero(model,e,ej,per,cas,O,V,res){const S=DRSPEC[model],avisos=[],i
  const txt=aux+pag+`</T${model}0${ej}${per}0000>`;
  const falta=[];if(!nifL(e.nif))falta.push('NIF de la empresa (Empresa → NIF)');if(!e.nombre)falta.push('razón social');if(model==='202'&&!/\d{4}/.test(String(e.cnae09||'')))falta.push('CNAE de la actividad principal (Empresa → CNAE 2009)');if(res>0&&(V.forma||(iban&&model!=='202'?'U':'I'))==='U'&&!iban)falta.push('IBAN (la forma de pago es domiciliación)');
  return {txt,avisos,falta}}
-function drDescarga(){const e=empActiva();if(!e||!MOD.cas)return;if(MOD.id==='349'){const reg=modReg(e),ej=+A.ejercicio,ops=(reg.ops&&reg.ops.length)?reg.ops:op349Auto(e,ej,MOD.per),r=drFichero349(e,ej,MOD.per,ops,reg.rec||[],reg.o,reg.v);if(drGuarda(r.txt,'349.txt',r.avisos,r.falta))pintaMod();return}const reg=modReg(e),ej=+A.ejercicio,r=drFichero(MOD.id,e,ej,MOD.per,MOD.cas,reg.o,reg.v,MOD.res||0);
- if(r.falta.length&&!confirm('Falta: '+r.falta.join(', ')+'.\n¿Generar el fichero igualmente?'))return;
- const bytes=new Uint8Array([...r.txt].map(ch=>ch.charCodeAt(0)&255)),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([bytes],{type:'text/plain'}));a.download=`${MOD.id}.txt`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
- MOD.msgExp=`Fichero ${MOD.id}.txt generado (${r.txt.length} caracteres, codificación ANSI).`+(r.avisos.length?' Avisos: '+r.avisos.join('; '):'');pintaMod()}
+function drDescarga(){const e=empActiva();if(!e||!MOD.cas)return;if(MOD.id==='349'){const reg=modReg(e),ej=+A.ejercicio,ops=(reg.ops&&reg.ops.length)?reg.ops:op349Auto(e,ej,MOD.per),r=drFichero349(e,ej,MOD.per,ops,reg.rec||[],reg.o,reg.v);if(drGuarda(r.txt,'349.txt',r.avisos,r.falta))pintaMod();return}
+ const reg=modReg(e),ej=+A.ejercicio,r=drFichero(MOD.id,e,ej,MOD.per,MOD.cas,reg.o,reg.v,MOD.res||0);if(drGuarda(r.txt,`${MOD.id}.txt`,r.avisos,r.falta))pintaMod()}
 
 
 
@@ -1513,9 +1511,11 @@ function exportaInt(dir){const e=empActiva();if(!e)return;const per=INT.per;if(!
  const L=(LIBS.INT||[]).filter(l=>l.dir===dir&&l.fecha.slice(0,7)===per),op=e.intr||{},r=drIntrastat(e,dir,per,L,op),nombre=`INTRASTAT_${dir==='D'?'EXPEDICIONES':'INTRODUCCIONES'}_${per.slice(2,4)}${per.slice(5,7)}.txt`;
  if(drGuarda(r.txt,nombre,r.avisos,r.falta)){INT.msg=[MOD.msgExp,0];pintaInt()}}
 
+function refrescaExp(){if(MOD.id==='INT')pintaInt();else if(INFOS.some(m=>m[2]===MOD.id))pintaInf();else pintaMod()}
 function drGuarda(txt,nombre,avisos,falta){if(falta.length&&!confirm('Falta: '+falta.join(', ')+'.\n¿Generar el fichero igualmente?'))return false;
- const bytes=new Uint8Array([...txt].map(ch=>ch.charCodeAt(0)&255)),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([bytes],{type:'text/plain'}));a.download=nombre;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
- MOD.msgExp=`Fichero ${nombre} generado (${txt.length} caracteres, codificación ANSI).`+(avisos.length?' Avisos: '+avisos.join('; '):'');return true}
+ const bytes=new Uint8Array([...txt].map(ch=>ch.charCodeAt(0)&255)),ok=()=>{MOD.msgExp=`Fichero ${nombre} generado (${txt.length} caracteres, codificación ANSI).`+(avisos.length?' Avisos: '+avisos.join('; '):'')},anchor=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([bytes],{type:'text/plain'}));a.download=nombre;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);ok();refrescaExp()};
+ if(typeof claude!=='undefined'&&claude&&claude.use){claude.use('downloads').then(dl=>{if(!dl)return anchor();return dl.save({filename:nombre,data:bytes}).then(()=>{ok();refrescaExp()}).catch(er=>{MOD.msgExp=er&&er.code==='declined'?'Descarga cancelada.':'No se pudo guardar el fichero ('+((er&&er.code)||'error')+').';refrescaExp()})}).catch(()=>anchor());return true}
+ anchor();return true}
 function drFichero232(e,ej,rows,O,V){const S=DRSPEC['232'],avisos=[],falta=[],cnae=String(e.cnae09||'').replace(/\D/g,'').slice(0,4);
  if(!nifL(e.nif))falta.push('NIF de la empresa');if(!e.nombre)falta.push('razón social');if(cnae.length<4)falta.push('CNAE de la actividad principal (Empresa → CNAE 2009)');if(!rows.length)falta.push('al menos una operación vinculada');
  const aux=S.aux.map((f,i)=>f[2]>0?drField(f,f[0]===4?ej:'',avisos):'').join('');let pag='';
