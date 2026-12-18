@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Conta — armazón</title>
+<meta name="claude:search" content="Armazón de un programa de contabilidad en español. Pared de tarjetas verde oscuro en perspectiva 3D con títulos serif que se desplaza al arrastrar o hacer scroll. Solo la tarjeta Ajustes funciona (datos de empresa, ejercicio, moneda); el resto son módulos por venir.">
+
+<script src="lib/xlsx.full.min.js"></script>
+<style>
+@font-face{font-family:'DM Sans';font-weight:400;font-display:swap;src:url(fuentes/dm-sans-latin-400-normal.woff2) format('woff2')}@font-face{font-family:'DM Sans';font-weight:500;font-display:swap;src:url(fuentes/dm-sans-latin-500-normal.woff2) format('woff2')}@font-face{font-family:'DM Sans';font-weight:700;font-display:swap;src:url(fuentes/dm-sans-latin-700-normal.woff2) format('woff2')}@font-face{font-family:'Instrument Serif';font-weight:400;font-display:swap;src:url(fuentes/instrument-serif-latin-400-normal.woff2) format('woff2')}
+:root{--bg:#ffffff;--card:#ffffff;--card2:#eaf2ff;--line:#c9dbf7;--ac:#1f5fe0;--tx:#0b2350;--mu:#5f7aa8}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;overflow:hidden}
+body{font:14px/1.4 'DM Sans',sans-serif;color:var(--tx);background:linear-gradient(180deg,#ffffff 0,#f1f6ff 45%,#cfe0ff 130%);user-select:none}
+.glow{position:fixed;inset:auto 0 -20% 0;height:70%;background:radial-gradient(60% 70% at 50% 100%,#6fa3ff 0,transparent 70%);opacity:.45;pointer-events:none}
+header{position:fixed;top:0;left:0;right:0;z-index:5;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:18px 28px}
+.logo{font:700 22px 'DM Sans';color:var(--tx)}.logo b{color:var(--ac)}
+.mid{font-size:12px}.mid b{color:var(--ac);font-weight:500}
+.lang{justify-self:end;font-size:12px;color:var(--tx)}
+.back{position:fixed;top:62px;left:24px;z-index:6;background:none;border:1px solid var(--line);color:var(--ac);border-radius:99px;padding:6px 14px;cursor:pointer;font:inherit;font-size:12px}
+.wall.few{width:100vw}.wall.few .row,.wall.few .row:nth-child(2){margin-left:0;justify-content:center;width:100%}
+.stage{position:fixed;inset:0;display:flex;align-items:center;}
+.stage.drag{cursor:grabbing}
+.wall{position:relative;left:0;top:0}
+.row{display:flex;gap:16px;margin:18px 0;width:max-content}
+.row:nth-child(2){margin-left:40px}
+.c{width:150px;height:205px;border-radius:12px;padding:16px 14px;display:flex;flex-direction:column;justify-content:space-between;background:linear-gradient(165deg,var(--card),var(--card2));border:1px solid var(--line);box-shadow:0 18px 36px rgba(31,95,224,.18);transition:box-shadow .25s,border-color .25s;will-change:transform}
+.c h3{font:400 18px/1.1 'Instrument Serif',serif;margin:0}
+.c .f{display:flex;align-items:center;gap:8px;font-size:10px;color:var(--mu)}
+.c .f i{width:26px;height:26px;border-radius:50%;background:#dce9ff;display:grid;place-items:center;font:normal 11px 'DM Sans';color:var(--tx)}
+.c .f span{display:block;line-height:1.2}.c .f span b{display:block;color:var(--tx);font-weight:500;font-size:10px}
+.c.off{opacity:.8}
+.c.on{border-color:var(--ac);cursor:pointer}
+.c.on:hover{box-shadow:0 22px 44px rgba(31,95,224,.35)}
+.hint{position:fixed;left:28px;bottom:26px;z-index:5;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--tx)}
+.panel{position:fixed;inset:0;z-index:10;background:rgba(220,232,252,.75);backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;padding:20px}
+.panel.show{display:flex}
+.box{width:min(560px,100%);background:linear-gradient(165deg,var(--card),var(--card2));border:1px solid var(--line);border-radius:16px;padding:28px;user-select:text}
+.box h2{font:400 40px/1 'Instrument Serif',serif;margin:0 0 20px}
+form{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+label{display:flex;flex-direction:column;font-size:12px;color:var(--mu);gap:4px}
+.full{grid-column:1/-1}
+input,select{background:#f6f9ff;border:1px solid var(--line);color:var(--tx);border-radius:8px;padding:10px;font:inherit}
+.acts{display:flex;gap:10px;align-items:center;grid-column:1/-1}
+.btn{background:var(--ac);color:#fff;border:0;border-radius:8px;padding:11px 18px;font:700 14px 'DM Sans';cursor:pointer}
+.ghost{background:none;border:1px solid var(--line);color:var(--mu);border-radius:8px;padding:10px 16px;cursor:pointer;font:inherit}
+.ok{color:var(--ac);font-size:13px}
+
+.big{width:min(1280px,100%);max-height:92vh;overflow:auto}
+.big h2{margin-bottom:14px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.bar input,.bar select{padding:7px 9px;font-size:13px}
+.bar input[type=search]{width:120px}
+.drop{border:1.5px dashed var(--line);border-radius:12px;padding:16px;text-align:center;color:var(--mu);cursor:pointer;margin-bottom:12px;transition:.2s}
+.drop.over,.drop:hover{border-color:var(--ac);color:var(--ac)}
+.msg{font-size:13px;color:var(--ac);margin:0 0 10px;min-height:1em}
+.msg.err{color:#d63b3b}
+.tw{overflow:auto;max-height:52vh;border:1px solid var(--line);border-radius:10px}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th{position:sticky;top:0;background:#eaf2ff;color:var(--mu);font-weight:500;font-size:11px;text-transform:uppercase;letter-spacing:.05em;text-align:left;padding:8px 6px;white-space:nowrap}
+td{padding:3px 4px;border-top:1px solid var(--line)}
+td input{width:100%;background:transparent;border:1px solid transparent;border-radius:5px;color:var(--tx);padding:4px;font:inherit;min-width:60px}
+td input:focus{border-color:var(--ac);background:#fff}
+td.n input,th.n,td.n{text-align:right}
+tr.tot td{font-weight:700;color:var(--ac);padding:9px 6px;position:sticky;bottom:0;background:#eaf2ff}
+tr.nv td{background:#eef4ff}
+.pill{background:none;border:1px solid var(--line);color:var(--mu);border-radius:99px;padding:2px 9px;font-size:11px;cursor:pointer}
+.pill:hover{color:var(--ac);border-color:var(--ac)}
+</style>
+</head>
+<body>
+<div class="glow"></div>
+<header><div class="logo"><b>/</b>conta</div><div class="mid" id="mid"></div><button class="back" id="back" style="display:none">← Inicio</button><div class="lang">ESP ⌄</div></header>
+<div class="stage" id="stage"><div class="wall" id="wall"></div></div>
+
+<div class="panel" id="panel"><div class="box"><h2>Ajustes</h2>
+<form id="aj">
+<label class="full">Empresa<input name="empresa"></label>
+<label>NIF / CIF<input name="nif"></label>
+<label>Ejercicio<input type="number" name="ejercicio"></label>
+<label>Moneda<select name="moneda"><option>EUR</option><option>USD</option><option>GBP</option></select></label>
+<div class="acts"><button class="btn">Guardar</button><button type="button" class="ghost" id="cerrar">Cerrar</button><span class="ok" id="ok"></span></div>
+</form></div></div>
+<div class="panel" id="plib"><div class="box big"><h2 id="libt">Libro repercutido</h2><div id="libc"></div></div></div>
+<script>
+const KEY='conta-v1';
+let LIB=[],LIBS={E:[],R:[]},SEN='E';
+let A={empresa:'',nif:'',ejercicio:new Date().getFullYear(),moneda:'EUR'};
+try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&d.ajustes)A=Object.assign(A,d.ajustes);if(d&&Array.isArray(d.lib))LIBS.E=d.lib;if(d&&Array.isArray(d.libR))LIBS.R=d.libR}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({ajustes:A,lib:LIBS.E,libR:LIBS.R}))}catch(e){}};
+// Módulos: los que tengan on:true son funcionales. Añadir aquí cada módulo nuevo.
+// Bloques principales; al abrir uno salen sus módulos. [nombre, descripción, siglas, activo]
+const BLOQUES=[
+ {n:'Contabilidad',d:'Libros y cuentas',ic:'CO',h:[['Libro facturas cliente','Facturas emitidas','FC',1],['Libro facturas proveedor','Facturas recibidas','FP',1]]},
+ {n:'Fiscal',d:'IVA y modelos',ic:'FI',h:[['Libro repercutido','Facturas emitidas','LR',1]]},
+ {n:'Laboral',d:'Nóminas y personal',ic:'LA',h:[]},
+ {n:'Conciliación',d:'Cruces y control',ic:'CN',h:[]},
+ {n:'Configuración',d:'Empresa y accesos',ic:'CF',h:[['Ajustes','Datos de la empresa','AJ',1]]}
+];
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const card=m=>`<div class="c ${m[3]?'on':'off'}" ${m[3]?`data-open="${m[0]}"`:'title="Próximamente"'}><h3>${m[0]}</h3><div class="f"><i>${m[2]}</i><span><b>${m[1]}</b></span></div></div>`;
+const cardB=(b,k)=>`<div class="c on" data-b="${k}"><h3>${b.n}</h3><div class="f"><i>${b.ic}</i><span><b>${b.d}</b>${b.h.length?b.h.length+(b.h.length>1?' módulos':' módulo'):''}</span></div></div>`;
+// Desplazamiento horizontal: arrastre y rueda
+const wall=document.getElementById('wall'),stage=document.getElementById('stage');
+let x=60,T=60,Y=0,TY=0,drag=false,lx=0,moved=0;
+const max=()=>Math.min(0,innerWidth-wall.scrollWidth-60);
+const clamp=v=>Math.max(max(),Math.min(60,v));
+let cards=[];
+// Cilindro: las tarjetas del centro miran de frente y las de los lados se giran hacia dentro, se alejan y se desenfocan
+function apply(){
+ wall.style.left=x+'px';const W=innerWidth;
+ for(const c of cards){
+  const u=(x+c.offsetLeft+c.offsetWidth/2-W/2)/(W/2),a=Math.max(-1.3,Math.min(1.3,u)),m=Math.abs(a);
+  const edge=Math.max(0,m-.75)/.55;
+  c.style.transform=`perspective(1400px) rotateY(${(-a*30).toFixed(2)}deg) translateZ(${(-m*m*140).toFixed(1)}px)`;
+  c.style.opacity=(1-.75*Math.min(1,edge)).toFixed(2);
+  c.style.filter=edge>0?`blur(${(edge*2.5).toFixed(1)}px)`:'none';
+ }
+}
+addEventListener('resize',apply);
+// Navegación: inicio (5 bloques) → módulos del bloque
+let VISTA=-1;
+function pintaMuro(){
+ const items=VISTA<0?BLOQUES.map(cardB):BLOQUES[VISTA].h.map(card);
+ const pocas=items.length<=6;
+ wall.classList.toggle('few',pocas);
+ wall.innerHTML=pocas?`<div class="row">${items.join('')}</div>`:`<div class="row">${items.filter((_,i)=>i%2===0).join('')}</div><div class="row">${items.filter((_,i)=>i%2).join('')}</div>`;
+ cards=[...wall.querySelectorAll('.c')];
+ T=x=pocas?0:60;TY=Y=0;
+ document.getElementById('back').style.display=VISTA<0?'none':'block';
+ document.getElementById('mid').innerHTML=VISTA<0?'':`<b>${BLOQUES[VISTA].n}</b>`;
+ apply();
+}
+document.getElementById('back').onclick=()=>{VISTA=-1;pintaMuro()};
+addEventListener('keydown',e=>{if(e.key==='Escape'){if(panel.classList.contains('show')||document.getElementById('plib').classList.contains('show')){cerrar();cerrarLib()}else if(VISTA>=0){VISTA=-1;pintaMuro()}}});
+pintaMuro();
+(function loop(){x+=(T-x)*.03;Y+=(TY-Y)*.03;wall.style.top=Y.toFixed(1)+'px';apply();requestAnimationFrame(loop)})();
+// Ajustes
+const panel=document.getElementById('panel'),form=document.getElementById('aj');
+function pintaCab(){}
+function abrir(){for(const k in A)if(form.elements[k])form.elements[k].value=A[k];document.getElementById('ok').textContent='';panel.classList.add('show')}
+function cerrar(){panel.classList.remove('show')}
+wall.addEventListener('click',e=>{if(moved>=6)return;
+ const b=e.target.closest('[data-b]');if(b){VISTA=+b.dataset.b;return pintaMuro()}
+ const c=e.target.closest('[data-open]');if(c)c.dataset.open==='Ajustes'?abrir():abrirLib(c.dataset.open)});
+document.getElementById('cerrar').onclick=cerrar;
+panel.addEventListener('click',e=>{if(e.target===panel)cerrar()});
+form.addEventListener('submit',e=>{e.preventDefault();const d=Object.fromEntries(new FormData(form));A=Object.assign(A,d,{ejercicio:+d.ejercicio});save();pintaCab();document.getElementById('ok').textContent='Guardado'});
+
+// ================= Libro repercutido (copiado de ContaGestión) =================
+const sinT=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
+const fechaIso=v=>{if(typeof v==='number'&&v>20000&&v<80000)return new Date(Math.round((v-25569)*86400)*1000).toISOString().slice(0,10);
+ const s=String(v??'');const m=/^(\d{2})[/-](\d{2})[/-](\d{4})/.exec(s);return m?`${m[3]}-${m[2]}-${m[1]}`:/^\d{4}-\d{2}-\d{2}/.test(s)?s.slice(0,10):''};
+const parseES=q=>{const t=String(q??'').replace(/[€\s]/g,'');if(!/\d/.test(t))return NaN;return t.includes(',')?parseFloat(t.replace(/\./g,'').replace(',','.')):parseFloat(t)};
+const numero=v=>typeof v==='number'?v:(parseES(v)||0);
+const rr=x=>Math.round(x*100)/100+0;
+const fnum=x=>(Number(x)||0).toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2});
+const fmt=f=>f?f.split('-').reverse().join('/'):'';
+const fIso=t=>{const m=/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/.exec(String(t).trim());return m?`${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`:''};
+const AUTOREP=new Set(['S.NC.ISP.A','R.ISP.NR','R.ISP.RD','R.UE.NR','R.UE.NR.SR','R.UE.RD','R.UE.RD.SR','R.UE.SR']);
+const ALIAS={'I.DVE':'I.DV.E','S.N.ISCP':'S.NC.ISP','R.I.IALQ':'R.I.ALQ'};
+function leerLibro(filas){
+ const h=filas.findIndex(f=>f&&Array.from(f,sinT).some(c=>/^(factura|documento)$/.test(c))&&Array.from(f,sinT).some(c=>/^codigo (de )?impuestos?$/.test(c)));
+ if(h<0)return null;
+ const cab=Array.from(filas[h],sinT),ix=re=>cab.findIndex(c=>re.test(c));
+ const c={as:ix(/^asiento/),fa:ix(/^(factura|documento)$/),fe:ix(/^fecha$/),ff:ix(/^fecha (de la )?factura/),nif:ix(/^nif/),nom:ix(/^nombre/),ba:ix(/^(base|origen)/),pc:ix(/^(%|valor)$/),cu:ix(/^(cuota|importe de impuestos)/),co:ix(/^codigo (de )?impuestos?$/),tl:ix(/^tipo (de )?libro/)};
+ const out=[],tipos=[];
+ for(const f of filas.slice(h+1)){
+  const factura=String(f?.[c.fa]??'').trim();if(!factura)continue;
+  const cod0=String(f[c.co]??'').trim(),codigo=ALIAS[cod0]??cod0;tipos.push(String(f[c.tl]??''));
+  const fecha=fechaIso(f[c.fe]);
+  out.push({asiento:String(f[c.as]??''),factura,fecha,ff:fechaIso(f[c.ff])||fecha,nif:String(f[c.nif]??'').trim().toUpperCase(),nombre:String(f[c.nom]??'').trim(),
+   base:numero(f[c.ba]),pct:numero(f[c.pc]),cuota:numero(f[c.cu]),codigo,_tl:String(f[c.tl]??''),
+   sentido:/^S\.UE\./.test(codigo)?'R':/repercut/i.test(String(f[c.tl]??''))||/^R\./.test(codigo)||/^S\.NC\.ISP\.A/.test(codigo)?'E':'R'});
+ }
+ const nRep=tipos.filter(t=>/repercut/i.test(t)).length,nSop=tipos.filter(t=>/soportad/i.test(t)).length;
+ if(nRep+nSop>0&&nRep/(nRep+nSop)>=.9)out.forEach(l=>{if(!/^S\.UE\./.test(l.codigo))l.sentido='E'});
+ reglas(out);return out.length?out:null;
+}
+function reglas(out){
+ const sg=x=>x<0?-1:1,igual=(p,q)=>Math.abs(Math.abs(p)-Math.abs(q))<.015,gem=new Map();
+ for(const l of out){
+  if(/^(I\.ALQ|I\.INT)$/.test(l.codigo)){if(/repercut/i.test(l._tl)){l.codigo='R.'+l.codigo;l.sentido='E'}else if(/soportad/i.test(l._tl))l.sentido='R'}
+  if(AUTOREP.has(l.codigo))l.sentido='E';
+  else if(/^S\./.test(l.codigo)){const k=l.asiento+'|'+l.factura;(gem.get(k)??gem.set(k,[]).get(k)).push(l)}
+ }
+ for(const l of out){
+  if(AUTOREP.has(l.codigo)){const g=(gem.get(l.asiento+'|'+l.factura)??[]).find(x=>igual(x.base,l.base));
+   if(g){const sc=g.cuota!==0?sg(g.cuota):sg(l.cuota);l.base=sg(g.base)*Math.abs(l.base);l.cuota=sc*Math.abs(l.cuota);l.pct=sc*Math.abs(l.pct)}}
+  delete l._tl;
+ }
+}
+function parseCsv(t){const d=(t.split('\n')[0].match(/;/g)||[]).length?';':',';return t.split(/\r?\n/).filter(Boolean).map(l=>{const o=[];let c='',q=false;for(const ch of l){if(ch==='"')q=!q;else if(ch===d&&!q){o.push(c);c=''}else c+=ch}o.push(c);return o})}
+async function filasExcel(f){
+ const buf=await f.arrayBuffer();
+ if(/\.(csv|txt)$/i.test(f.name)){const b=new Uint8Array(buf);let t=new TextDecoder('utf-8').decode(b);if(t.includes('\uFFFD'))t=new TextDecoder('windows-1252').decode(b);return parseCsv(t.replace(/^\uFEFF/,''))}
+ const wb=XLSX.read(buf);return XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:null,raw:true});
+}
+const MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+function rango(ej,p){
+ if(/^\d\d$/.test(p)){const m=+p,u=new Date(ej,m,0).getDate();return{d:`${ej}-${p}-01`,h:`${ej}-${p}-${String(u).padStart(2,'0')}`}}
+ if(/^[1-4]T$/.test(p)){const q=+p[0],m1=(q-1)*3+1,m2=q*3,u=new Date(ej,m2,0).getDate();return{d:`${ej}-${String(m1).padStart(2,'0')}-01`,h:`${ej}-${String(m2).padStart(2,'0')}-${u}`}}
+ return{d:`${ej}-01-01`,h:`${ej}-12-31`};
+}
+const sinAc=s=>sinT(s).replace(/\s+/g,' ');
+let P='',F={factura:'',nif:'',nombre:'',fecha:'',codigo:'',base:'',cuota:''},LIM=300,NV=null,MSG=['',0];
+function buscaNum(v,q){q=String(q).trim();if(!/^[-+]?[\d.,\s€]+$/.test(q)||!/\d/.test(q))return false;const n=parseES(q);if(isNaN(n))return false;return/^[-+]/.test(q)?Math.abs(v-n)<.006:Math.abs(Math.abs(v)-Math.abs(n))<.006}
+function lineas(){
+ const r=rango(A.ejercicio,P);let f=LIB.map((l,i)=>[l,i]).filter(([l])=>l.fecha>=r.d&&l.fecha<=r.h);
+ const U=s=>String(s??'').toUpperCase().replace(/\s/g,'');
+ if(F.factura.trim()){const q=sinAc(F.factura).replace(/\s/g,'');f=f.filter(([l])=>sinAc(l.factura).replace(/\s/g,'').includes(q))}
+ if(F.nif.trim()){const q=U(F.nif);f=f.filter(([l])=>U(l.nif).includes(q))}
+ if(F.nombre.trim()){const q=sinAc(F.nombre);f=f.filter(([l])=>sinAc(l.nombre).includes(q))}
+ if(F.codigo.trim()){const q=U(F.codigo);f=f.filter(([l])=>U(l.codigo).includes(q))}
+ if(F.fecha.trim()){const q=F.fecha.trim();f=f.filter(([l])=>l.fecha.includes(q)||fmt(l.fecha).includes(q))}
+ if(F.base.trim())f=f.filter(([l])=>buscaNum(l.base,F.base));
+ if(F.cuota.trim())f=f.filter(([l])=>buscaNum(l.cuota,F.cuota));
+ return f;
+}
+const COLS=[['fecha','Fecha'],['asiento','Asiento'],['ff','Fecha factura'],['factura','Nº factura'],['nif','NIF'],['nombre','Nombre'],['codigo','Código'],['base','Base','n'],['pct','% IVA','n'],['cuota','Cuota','n']];
+const val=(l,k)=>k==='fecha'||k==='ff'?fmt(l[k]):k==='base'||k==='cuota'?fnum(l[k]):k==='pct'?Number(l.pct).toFixed(2).replace('.',','):l[k]??'';
+function tabla(){
+ const f=lineas(),ej=A.ejercicio;
+ const sr=f.filter(([l])=>!/^(R\.)?I\./.test(l.codigo)),sum=k=>rr(sr.reduce((a,[l])=>a+l[k],0));
+ const filas=f.slice(0,LIM).map(([l,i])=>`<tr>${COLS.map(([k,,c])=>`<td class="${c||''}"><input data-e="${i}|${k}" value="${esc(val(l,k))}"></td>`).join('')}<td><button class="pill" data-del="${i}">✕ línea</button></td></tr>`).join('');
+ const nv=NV?`<tr class="nv">${[['fecha','dd/mm/aaaa'],['','' ],['','' ],['factura','nº factura'],['nif','NIF'],['nombre','nombre'],['codigo','código'],['base','base','n'],['pct','% IVA','n'],['cuota','cuota (auto)','n']].map(([k,p,c])=>k?`<td class="${c||''}"><input data-nv="${k}" placeholder="${p}" value="${esc(NV[k]??'')}"></td>`:'<td></td>').join('')}<td><button class="pill" data-nvok>✔ Añadir</button> <button class="pill" data-nvx>✕</button></td></tr>`:'';
+ const tot=f.length?`<tr class="tot"><td colspan="7">Total (sin retenciones)</td><td class="n">${fnum(sum('base'))}</td><td></td><td class="n">${fnum(sum('cuota'))}</td><td></td></tr>`:'';
+ const mas=f.length>LIM?`<tr><td colspan="11" style="text-align:center;padding:10px">Se muestran ${LIM} de ${f.length}. <button class="pill" data-mas>Mostrar 500 más</button> <button class="pill" data-mas="all">Todas</button></td></tr>`:'';
+ return{n:new Set(f.map(([l])=>l.factura)).size,html:`<table><thead><tr>${COLS.map(([,t,c])=>`<th class="${c||''}">${t}</th>`).join('')}<th></th></tr></thead><tbody>${nv}${filas}${mas}${tot}</tbody></table>`};
+}
+function pintaLib(){
+ const ej=A.ejercicio;
+ const per=`<option value="">Todo el ejercicio ${ej}</option>`+MESES.map((m,i)=>{const v=String(i+1).padStart(2,'0');return`<option value="${v}"${P===v?' selected':''}>Periodo ${v} (${m}) ${ej}</option>`}).join('')+['1T','2T','3T','4T'].map(q=>`<option value="${q}"${P===q?' selected':''}>Trimestre ${q} ${ej}</option>`).join('');
+ const fi=(k,p)=>`<input type="search" data-f="${k}" placeholder="${p}" value="${esc(F[k])}">`;
+ document.getElementById('libc').innerHTML=`
+ <div class="drop" id="drop">Suelta aquí el libro de IVA ${SEN==='E'?'repercutido':'soportado'} <small>(Excel del ERP o CSV) o haz clic para elegirlo</small><input type="file" id="file" accept=".xlsx,.xls,.csv,.txt" hidden></div>
+ <p class="msg ${MSG[1]?'err':''}" id="msg">${esc(MSG[0])}</p>
+ <div class="bar"><label style="flex-direction:row;align-items:center;gap:6px">Ver <select id="per">${per}</select></label>
+  ${fi('factura','Nº factura')}${fi('nif','NIF')}${fi('nombre','Nombre')}${fi('fecha','Fecha')}${fi('codigo','Código')}${fi('base','Base')}${fi('cuota','Cuota')}
+  <span class="msg" style="margin:0" id="cuenta"></span>
+  <button class="ghost" id="nvb">＋ Añadir factura</button><button class="ghost" id="cerrarlib">Cerrar</button></div>
+ <div class="tw" id="tw"></div>`;
+ pintaTabla();
+}
+function pintaTabla(){const t=tabla();document.getElementById('tw').innerHTML=LIB.length||NV?t.html:`<p style="padding:18px;color:var(--mu)">Sin datos: carga el libro de IVA ${SEN==='E'?'repercutido':'soportado'}.</p>`;document.getElementById('cuenta').textContent=t.n+' facturas'}
+const TITULO={E:'Libro facturas cliente',R:'Libro facturas proveedor'};
+function abrirLib(nombre){
+ SEN=/proveedor|soportado/i.test(nombre||'')?'R':'E';LIB=LIBS[SEN];
+ P='';F={factura:'',nif:'',nombre:'',fecha:'',codigo:'',base:'',cuota:''};LIM=300;NV=null;MSG=['',0];
+ document.getElementById('libt').textContent=/cliente|proveedor/i.test(nombre||'')?TITULO[SEN]:(SEN==='E'?'Libro repercutido':'Libro soportado');
+ pintaLib();document.getElementById('plib').classList.add('show')}
+function cerrarLib(){document.getElementById('plib').classList.remove('show')}
+async function cargar(f){
+ try{const filas=await filasExcel(f),L=leerLibro(filas);
+  if(!L){MSG=['No reconozco el archivo: falta la cabecera «Factura/Documento» y «Código de impuestos».',1];return}
+  const k=l=>[l.factura,l.nif,l.ff,l.base,l.cuota,l.codigo,l.asiento].join('|'),ya=new Set(LIB.map(k));
+  const nuevas=L.filter(l=>l.sentido===SEN&&!ya.has(k(l))).map(({sentido,...r})=>r),desc=L.length-L.filter(l=>l.sentido===SEN).length;
+  LIB=LIBS[SEN]=LIB.concat(nuevas);save();
+  MSG=[`${nuevas.length} líneas ${SEN==='E'?'repercutidas':'soportadas'} cargadas de ${f.name}${desc?` (${desc} del ${SEN==='E'?'soportado':'repercutido'}, ignoradas)`:''}.`,0];
+ }catch(e){MSG=['No se pudo leer el archivo: '+e.message,1]}
+ pintaLib();
+}
+const pl=document.getElementById('plib');
+pl.addEventListener('click',e=>{const t=e.target;
+ if(t===pl||t.id==='cerrarlib')return cerrarLib();
+ if(t.closest('#drop'))return document.getElementById('file').click();
+ if(t.id==='nvb'){NV={fecha:'',factura:'',nif:'',nombre:'',codigo:'',base:'',pct:'21',cuota:''};return pintaTabla()}
+ if(t.dataset.nvx!==undefined){NV=null;return pintaTabla()}
+ if(t.dataset.nvok!==undefined){const f=fIso(NV.fecha),b=parseES(NV.base),p=parseES(NV.pct);
+  if(!f)return alert('Escribe una fecha válida (dd/mm/aaaa).');if(!NV.factura.trim())return alert('Falta el nº de factura.');
+  if(!NV.codigo.trim())return alert('Falta el código de impuesto.');if(!b)return alert('Falta la base.');
+  const cu=NV.cuota.trim()===''?rr(b*p/100):parseES(NV.cuota);
+  LIB.push({asiento:'',factura:NV.factura.trim(),fecha:f,ff:f,nif:NV.nif.trim().toUpperCase(),nombre:NV.nombre.trim(),base:b,pct:p||0,cuota:cu,codigo:NV.codigo.trim(),manual:true});
+  NV=null;save();return pintaTabla()}
+ if(t.dataset.del!==undefined){if(confirm('¿Quitar esta línea?')){LIB.splice(+t.dataset.del,1);save();pintaTabla()}return}
+ if(t.dataset.mas!==undefined){LIM=t.dataset.mas==='all'?1e9:LIM+500;pintaTabla()}
+});
+pl.addEventListener('input',e=>{const t=e.target;if(t.dataset.f){F[t.dataset.f]=t.value;LIM=300;pintaTabla()}if(t.dataset.nv)NV[t.dataset.nv]=t.value});
+pl.addEventListener('change',e=>{const t=e.target;
+ if(t.id==='per'){P=t.value;LIM=300;pintaTabla()}
+ if(t.id==='file'&&t.files[0])cargar(t.files[0]);
+ if(t.dataset.e){const[i,k]=t.dataset.e.split('|'),l=LIB[+i];let v=t.value;
+  if(k==='fecha'||k==='ff'){const x=fIso(v);if(!x){t.value=fmt(l[k]);return}l[k]=x}
+  else if(k==='base'||k==='cuota'||k==='pct'){const n=parseES(v);if(isNaN(n)){t.value=val(l,k);return}l[k]=n}
+  else l[k]=k==='nif'||k==='codigo'?v.trim().toUpperCase():v;
+  save();t.value=val(l,k);pintaTabla()}
+});
+pl.addEventListener('dragover',e=>{e.preventDefault();document.getElementById('drop')?.classList.add('over')});
+pl.addEventListener('dragleave',()=>document.getElementById('drop')?.classList.remove('over'));
+pl.addEventListener('drop',e=>{e.preventDefault();const f=e.dataTransfer.files[0];if(f)cargar(f)});
+pintaCab();
+</script>
+</body>
+</html>

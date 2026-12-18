@@ -1,0 +1,15 @@
+{
+  "name": "conta",
+  "productName": "Conta",
+  "version": "1.0.0",
+  "description": "Conta - contabilidad local",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build:win": "electron-packager . Conta --platform=win32 --arch=x64 --out=dist --overwrite --prune=true"
+  },
+  "devDependencies": {
+    "@electron/packager": "^20.3.1",
+    "electron": "^45.8.2"
+  }
+}
