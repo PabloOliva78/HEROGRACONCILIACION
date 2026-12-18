@@ -14,5 +14,5 @@ Genera `dist/Conta-win32-x64/Conta.exe`. Para actualizar, sustituye esa carpeta 
 
 ## Módulos
 - Contabilidad: Libro facturas cliente, Libro facturas proveedor
-- Fiscal: Libro repercutido
+- Fiscal: Libro repercutido, Libro soportado
 - Configuración: Ajustes
