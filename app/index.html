@@ -207,7 +207,7 @@ const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({ajustes:A,libs:(LIB
 const BLOQUES=[
  {n:'Contabilidad',d:'Libros y cuentas',ic:'CO',h:[['Cuentas contables','Cuentas de la empresa','CC',1],['Libros IVA','Facturas de clientes y proveedores','LI',1]]},
  {n:'Fiscal',d:'IVA y modelos',ic:'FI',h:[['Libros SII','Emitidas y recibidas','LS',1],['Autoliquidaciones','303, 111, 115, 123, 202, 349','AU',1],['Informativas','180, 190, 193, 232, Intrastat','IN',1],['Calendario fiscal','Plazos y estado','CF',1]]},
- {n:'Laboral',d:'Nóminas y personal',ic:'LA',h:[]},
+ {n:'Laboral',d:'Nóminas y personal',ic:'LA',h:[['Nómina mes','Resumen contable de nómina','NM',1],['Nómina anual','Cuadrante por mes y concepto','NA',1]]},
  {n:'Conciliación',d:'Cruces y control',ic:'CN',h:[['Fiscales','Conciliación de impuestos','CF',1],['Laborales','Conciliación de nóminas y seguros sociales','CL',1],['Contables','Conciliación de cuentas','CC',1]]},
  {n:'Configuración',d:'Empresa y accesos',ic:'CF',h:[['Empresa','Empresas dadas de alta','EM',1],['Crear empresa','Alta de empresa','CE',1],['Ajustes','Ejercicio y moneda','AJ',1]]}
 ];
@@ -267,7 +267,7 @@ wall.addEventListener('click',e=>{if(moved>=6)return;
  const mo=e.target.closest('[data-mod]');if(mo)return abrirMod(mo.dataset.mod);
  const ca=e.target.closest('[data-cta]');if(ca)return abrirExt(+ca.dataset.cta);
  if(e.target.closest('[data-cta-edit]'))return abrirCta();
- const c=e.target.closest('[data-open]');if(c)c.dataset.open==='Ajustes'?abrir():c.dataset.open==='Crear empresa'?abrirEmp():c.dataset.open==='Empresa'?abrirVer():c.dataset.open==='Calendario fiscal'?abrirObl():c.dataset.open==='Cuentas contables'?(SUBV='cuentas',pintaMuro()):c.dataset.open==='Libros SII'?(SUBV='sii',pintaMuro()):c.dataset.open==='Libros IVA'?(SUBV='iva',pintaMuro()):c.dataset.open==='Autoliquidaciones'?(SUBV='auto',pintaMuro()):c.dataset.open==='Informativas'?(SUBV='info',pintaMuro()):CONCS.some(m=>m[0]===c.dataset.open)?abrirMod(CONCS.find(m=>m[0]===c.dataset.open)[2]):/^Libro SII/.test(c.dataset.open)?abrirSii(c.dataset.open):c.dataset.open==='Modelo 303'?abrir303():abrirLib(c.dataset.open)});
+ const c=e.target.closest('[data-open]');if(c)c.dataset.open==='Ajustes'?abrir():c.dataset.open==='Crear empresa'?abrirEmp():c.dataset.open==='Empresa'?abrirVer():c.dataset.open==='Calendario fiscal'?abrirObl():c.dataset.open==='Cuentas contables'?(SUBV='cuentas',pintaMuro()):c.dataset.open==='Libros SII'?(SUBV='sii',pintaMuro()):c.dataset.open==='Libros IVA'?(SUBV='iva',pintaMuro()):c.dataset.open==='Autoliquidaciones'?(SUBV='auto',pintaMuro()):c.dataset.open==='Informativas'?(SUBV='info',pintaMuro()):NOMS.some(m=>m[0]===c.dataset.open)?abrirMod(NOMS.find(m=>m[0]===c.dataset.open)[2]):CONCS.some(m=>m[0]===c.dataset.open)?abrirMod(CONCS.find(m=>m[0]===c.dataset.open)[2]):/^Libro SII/.test(c.dataset.open)?abrirSii(c.dataset.open):c.dataset.open==='Modelo 303'?abrir303():abrirLib(c.dataset.open)});
 document.getElementById('cerrar').onclick=cerrar;
 panel.addEventListener('click',e=>{if(e.target===panel)cerrar()});
 form.addEventListener('submit',e=>{e.preventDefault();const d=Object.fromEntries(new FormData(form));A=Object.assign(A,d,{ejercicio:+d.ejercicio});save();pintaCab();document.getElementById('ok').textContent='Guardado'});
@@ -1153,7 +1153,9 @@ function op349Auto(e,ej,per){const mp=new Map();
  return [...mp.values()].filter(o=>o.base>0).map(o=>({...o,base:rr(o.base)}))}
 const fnumM=v=>v===0||v===null||v===undefined||v===''||isNaN(v)?'':fnum(v);
 function pintaMod(){
- const e=empActiva(),el=document.getElementById('pmodc'),ej=+A.ejercicio,M=AUTOS.concat(INFOS,CONCS).find(m=>m[2]===MOD.id);
+ const e=empActiva(),el=document.getElementById('pmodc'),ej=+A.ejercicio,M=AUTOS.concat(INFOS,CONCS,NOMS).find(m=>m[2]===MOD.id);
+ if(MOD.id==='NOM')return pintaNom();
+ if(MOD.id==='NAN')return pintaNomAnual();
  if(!e){el.innerHTML=`<h2>${M[0]}</h2><p class="msg">Crea y activa una empresa en Configuración → Crear empresa.</p>`;return}
  if(CONCS.some(m=>m[2]===MOD.id)){el.innerHTML=`<h2>Conciliación · ${M[0]}</h2><div class="f303 ancho"><section class="s3"><h3><span>Identificación</span><em>Ejercicio ${ej}</em></h3><div class="idf"><label>NIF<input value="${esc(e.nif||'')}" readonly></label><label class="w">Apellidos y nombre o razón social<input value="${esc(e.nombre)}" readonly></label><label>Ejercicio<input value="${ej}" readonly></label></div></section></div>`;return}
  if(INFOS.some(m=>m[2]===MOD.id))return pintaInf();
@@ -1175,13 +1177,13 @@ function pintaMod(){
  let body='',nota='';
  if(MOD.id==='111'){
   const act=retenDe(e,ej,MOD.per,/^I\.PR\./);
-  const c1=val('c01'),c2=val('c02'),c3=val('c03'),c7=val('c07',act.n),c8=val('c08',act.base),c9=val('c09',act.ret);
+  const nom=nomPeriodo(e,ej,MOD.per),c1=val('c01'),c2=val('c02',nom.n?nom.base:0),c3=val('c03',nom.n?nom.irpf:0),c7=val('c07',act.n),c8=val('c08',act.base),c9=val('c09',act.ret);
   const sumRet=rr(c3+val('c06')+c9+val('c12')+val('c15')+val('c18')+val('c21')+val('c24')+val('c27')),c29=val('c29'),c30=rr(sumRet-c29);
   const fila=(l,a,b,c,ex,au)=>`<div class="r3m"><span class="lb">${l}</span>${box(a,ex?.n,{ed:1,ent:1,auto:au?.n})}${box(b,ex?.b,{ed:1,auto:au?.b})}${box(c,ex?.r,{ed:1,auto:au?.r})}</div>`;
   const filaE=(l,a,b,c)=>`<div class="r3m"><span class="lb">${l}</span>${box(a,val('c'+a),{ed:1,ent:1})}${box(b,val('c'+b),{ed:1})}${box(c,val('c'+c),{ed:1})}</div>`;
   body=`<section class="s3"><h3><span>Liquidación (3)</span></h3>
    <h4 class="sb">I. Rendimientos del trabajo</h4><div class="cab3"><span></span><em>N.º de perceptores</em><em>Importe de las percepciones</em><em>Importe de las retenciones</em></div>
-   ${filaE('Rendimientos dinerarios','01','02','03')}<div class="cab3"><span></span><em>N.º de perceptores</em><em>Valor percepciones en especie</em><em>Importe de los ingresos a cuenta</em></div>${filaE('Rendimientos en especie','04','05','06')}
+   <div class="r3m"><span class="lb">Rendimientos dinerarios</span>${box('01',c1,{ed:1,ent:1})}${box('02',c2,{ed:1,auto:nom.n?nom.base:undefined})}${box('03',c3,{ed:1,auto:nom.n?nom.irpf:undefined})}</div><div class="cab3"><span></span><em>N.º de perceptores</em><em>Valor percepciones en especie</em><em>Importe de los ingresos a cuenta</em></div>${filaE('Rendimientos en especie','04','05','06')}
    <h4 class="sb">II. Rendimientos de actividades económicas</h4><div class="cab3"><span></span><em>N.º de perceptores</em><em>Importe de las percepciones</em><em>Importe de las retenciones</em></div>
    <div class="r3m"><span class="lb">Rendimientos dinerarios</span>${box('07',c7,{ed:1,ent:1,auto:act.n})}${box('08',c8,{ed:1,auto:act.base})}${box('09',c9,{ed:1,auto:act.ret})}</div>
    ${filaE('Rendimientos en especie','10','11','12')}
@@ -1191,7 +1193,7 @@ function pintaMod(){
    ${tot('Suma de retenciones e ingresos a cuenta (03 + 06 + 09 + 12 + 15 + 18 + 21 + 24 + 27)',box('28',sumRet,{cero:1,mo:1}))}
    ${r1('A deducir (exclusivamente en caso de autoliquidación complementaria): resultados a ingresar de anteriores autoliquidaciones',box('29',c29,{ed:1}))}
    ${tot('Resultado a ingresar (28 − 29)',box('30',c30,{cero:1,bg:1}))}</section>${compl(6)}${ingreso(4,c30,1)}`;
-  nota=`Las casillas 07, 08 y 09 se calculan con las líneas de retención profesional (I.PR.*) del Libro soportado (${act.lineas} línea${act.lineas===1?'':'s'}). Los rendimientos del trabajo (01 a 03) se escriben a mano: no hay nóminas cargadas.`;
+  nota=`Las casillas 07, 08 y 09 se calculan con las líneas de retención profesional (I.PR.*) del Libro soportado (${act.lineas} línea${act.lineas===1?'':'s'}). `+(nom.n?`Las casillas 02 y 03 salen del Excel de nóminas de la gestoría (${nom.n} de ${nom.de} mes${nom.de===1?'':'es'} cargado${nom.n===1?'':'s'}); el número de perceptores (01) se escribe a mano.`:'Los rendimientos del trabajo (01 a 03) se escriben a mano: carga antes el Excel de nóminas en Laboral → Nómina mes.');
   MOD.res=c30;
  }
  if(MOD.id==='115'){
@@ -1317,6 +1319,7 @@ function inmSec(e,ej){const L=(e.inmuebles||[]),lin=lineasAnio(LIBS.R,ej).filter
   ${L.length?`<div class="tw"><table class="dl fx">${colg([...INM_CAMPOS.map(c=>c[2]),50,80],28,34)}<thead><tr><th>N.º</th>${INM_CAMPOS.map(c=>`<th>${esc(c[1])}</th>`).join('')}<th class="n">Líneas</th><th class="n">Base</th><th></th></tr></thead><tbody>${L.map((x,i)=>{const c=cnt(x);return `<tr><td>${i+1}</td>${INM_CAMPOS.map(k=>`<td class="in"><input data-im="${i}§${k[0]}" value="${esc(x[k[0]]||'')}" style="width:100%"></td>`).join('')}<td class="n">${c.length}</td><td class="n">${fnum(rr(c.reduce((s,l)=>s+Math.abs(+l.base||0),0)))}</td><td><button class="pill" data-imd="${i}">✕</button></td></tr>`}).join('')}</tbody></table></div>`:'<p class="msg">Aún no hay inmuebles dados de alta.</p>'}
   ${sin.length?`<p class="msg err">${sin.length} línea${sin.length===1?'':'s'} I.ALQ del ejercicio no coincide${sin.length===1?'':'n'} con ningún inmueble (NIF y serie). Salen en una fila aparte por NIF: ${esc([...new Set(sin.map(l=>l.factura))].slice(0,8).join(', '))}${new Set(sin.map(l=>l.factura)).size>8?'…':''}</p>`:''}</section>`}
 const colg=(ws,l=28,r=34)=>{const t=ws.reduce((a,b)=>a+b,0)||1;return `<colgroup><col style="width:${l}px">${ws.map(w=>`<col style="width:calc((100% - ${l+r}px)*${(w/t).toFixed(4)})">`).join('')}<col style="width:${r}px"></colgroup>`};
+function nomInfo190(e,ej){const L=Object.entries(e.nom||{}).filter(([k])=>k.startsWith(ej+'-')).map(([,x])=>x);if(!L.length)return ' Carga el Excel de nóminas en Laboral → Nómina mes para ver aquí las nóminas del ejercicio.';const b=rr(L.reduce((s,x)=>s+x.base,0)),r=rr(L.reduce((s,x)=>s+x.irpf,0));return ` Nóminas del Excel de la gestoría: ${L.length} mes${L.length===1?'':'es'} cargado${L.length===1?'':'s'}, percepciones ${fnum(b)} y retenciones ${fnum(r)}. Son totales: el 190 necesita una fila por trabajador (NIF y nombre), que este Excel no trae.`}
 function pintaInf(){
  if(MOD.id==='INT')return pintaInt();
  const e=empActiva(),el=document.getElementById('pmodc'),ej=+A.ejercicio,M=INFOS.find(m=>m[2]===MOD.id),d=INFDEF[MOD.id];
@@ -1333,7 +1336,7 @@ function pintaInf(){
   return r1(l,box(n,v,{ent:t==='n',ed:t==='r4',bg:0}))}).join('');
  const cell=(r,i,c)=>{const [k,,w,t]=c,v=r[k]??'';return `<td class="in"><input data-ri="${i}§${k}" value="${esc(t==='n'?fnumM(v):v)}" style="width:100%;${t==='n'?'text-align:right':''}"></td>`};
  el.innerHTML=`<h2>${M[0]} · ${d.tit}</h2>
- <p class="msg">${MOD.id==='232'?'Las operaciones vinculadas se escriben a mano: no hay datos de operaciones entre empresas del grupo en los libros.':`Las filas se calculan con las líneas ${MOD.id==='190'?'I.PR.*':MOD.id==='180'?'I.ALQ':'I.INT e I.DV'} del Libro soportado del ejercicio ${ej}, agrupadas por NIF (${auto.length} perceptor${auto.length===1?'':'es'}). El domicilio y los datos del inmueble o del valor se escriben a mano. Cualquier celda se puede corregir y el cálculo no se pierde.`}</p>
+ <p class="msg">${MOD.id==='232'?'Las operaciones vinculadas se escriben a mano: no hay datos de operaciones entre empresas del grupo en los libros.':`Las filas se calculan con las líneas ${MOD.id==='190'?'I.PR.*':MOD.id==='180'?'I.ALQ':'I.INT e I.DV'} del Libro soportado del ejercicio ${ej}, agrupadas por NIF (${auto.length} perceptor${auto.length===1?'':'es'}). El domicilio y los datos del inmueble o del valor se escriben a mano.${MOD.id==='190'?nomInfo190(e,ej):''} Cualquier celda se puede corregir y el cálculo no se pierde.`}</p>
  ${['232','180','190','193'].includes(MOD.id)?`<div class="bar"><button class="ghost" data-expi="1">⬇ Exportar fichero para la AEAT (${MOD.id}.txt)</button><span class="msg" style="margin:0">${esc(MOD.msgExp||'Diseño de registro oficial de la AEAT. Se importa en la sede electrónica.')}</span></div>`:''}
  <div class="f303 ancho"><section class="s3"><h3><span>Declarante</span><em>Ejercicio ${ej}</em></h3><div class="idf"><label>NIF<input value="${esc(e.nif||'')}" readonly></label><label class="w">Apellidos y nombre, razón social o denominación<input value="${esc(e.nombre)}" readonly></label><label>Ejercicio<input value="${ej}" readonly></label><label>${MOD.id==='232'?'Tipo ejercicio':'Modalidad'}<input data-vi="imod" value="${esc(V.imod||(MOD.id==='232'?'1':'Telemática'))}"></label></div>
   ${MOD.id==='232'?`<div class="idf"><label>CNAE (2009) actividad principal<input value="${esc(e.cnae09||'')}" readonly></label><label>Período desde<input value="01/01/${ej}" readonly></label><label>Hasta<input value="31/12/${ej}" readonly></label></div>`:`<div class="idf"><label class="w">Persona con quien relacionarse<input data-vi="ipers" value="${esc(V.ipers||'')}"></label><label>Teléfono<input data-vi="itel" value="${esc(V.itel||'')}"></label></div>`}
@@ -1532,11 +1535,46 @@ function exportaInf(){const e=empActiva();if(!e)return;const reg=modReg(e),ej=+A
  if(MOD.id==='193'){const r=drFichero193(e,ej,rows,reg.o,reg.v);if(drGuarda(r.txt,'193.txt',r.avisos,r.falta))pintaInf();return}
  if(MOD.id==='232'){const r=drFichero232(e,ej,rows,reg.o,reg.v);if(drGuarda(r.txt,'232.txt',r.avisos,r.falta))pintaInf()}}
 
+
+// ================= Nóminas: resumen contable de nómina de la gestoría (un Excel con una hoja por empresa) =================
+const NOMS=[['Nómina mes','Resumen contable de nómina','NOM'],['Nómina anual','Cuadrante por mes y concepto','NAN']];
+const MESES_ES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+const normEmp=t=>String(t||'').toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\b(S\.?\s?A\.?|S\.?\s?L\.?\s?U?\.?|SOCIEDAD|LIMITADA|ANONIMA)\b/g,' ').replace(/[^A-Z0-9 ]/g,' ').replace(/\b(DE|DEL|LA|LOS|LAS|Y)\b/g,' ').replace(/\s+/g,' ').trim();
+function leeHojaNomina(rows){const t=(rows[0]||[]).concat(rows[1]||[]).filter(c=>typeof c==='string'&&c.trim()&&!/RESUMEN/i.test(c));const titulo=(t[0]||'').trim();
+ let mes=0,anio=0;for(const r of rows.slice(0,6))for(const c of r){if(typeof c==='string'){const m=MESES_ES.indexOf(c.replace(/\s+/g,'').toLowerCase());if(m>=0&&!mes)mes=m+1}else if(typeof c==='number'&&c>=2000&&c<=2100&&!anio)anio=c}
+ let ct=-1;for(const r of rows){const i=r.findIndex(c=>typeof c==='string'&&c.trim().toUpperCase()==='TOTALES');if(i>=0){ct=i;break}}
+ const K={'T.DEVENGADO':'dev','I.R.P.F.':'irpf','BASE IRPF':'base','DTO. S.S.':'dtoss','TOTAL S.S.':'ss','LIQUIDO':'liq'},out={};
+ for(const r of rows){const lab=r.find(c=>typeof c==='string'&&c.trim());if(!lab)continue;const k=K[lab.trim().toUpperCase().replace(/\.$/,'')]||K[lab.trim().toUpperCase()];if(!k||out[k]!==undefined)continue;
+  const nums=r.map((c,i)=>[c,i]).filter(([c,i])=>typeof c==='number');out[k]=rr(ct>=0?(typeof r[ct]==='number'?r[ct]:0):nums.reduce((a,[c])=>a+c,0))}
+ return titulo&&mes&&anio&&out.base!==undefined?{titulo,mes,anio,...out}:null}
+async function cargaNomina(f){const buf=await f.arrayBuffer(),wb=XLSX.read(buf),res=[];let ok=0;
+ for(const n of wb.SheetNames){const h=leeHojaNomina(XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,defval:null,raw:true}));if(!h){res.push(`${n.trim()}: no reconocida`);continue}
+  const em=EMP.find(x=>{const a=normEmp(x.nombre),b=normEmp(h.titulo);return a&&b&&(a===b||a.includes(b)||b.includes(a))});
+  if(!em){res.push(`${n.trim()} (${h.titulo}): no hay empresa dada de alta con ese nombre`);continue}
+  (em.nom??={})[`${h.anio}-${String(h.mes).padStart(2,'0')}`]={dev:h.dev,base:h.base,irpf:h.irpf,dtoss:h.dtoss,ss:h.ss,liq:h.liq,hoja:n.trim()};ok++;res.push(`${n.trim()} → ${em.nombre}: ${MESES_ES[h.mes-1]} ${h.anio}`)}
+ save();NOM.msg=[`${ok} hoja${ok===1?'':'s'} cargada${ok===1?'':'s'} de ${f.name}. `+res.join(' · '),ok?0:1];pintaNom()}
+let NOM={msg:['',0]};
+function nomPeriodo(e,ej,per){const ms=(()=>{if(/^\d\d$/.test(per))return[+per];if(/^[1-4]T$/.test(per))return[1,2,3].map(i=>(+per[0]-1)*3+i);return[]})(),L=ms.map(m=>(e.nom||{})[`${ej}-${String(m).padStart(2,'0')}`]).filter(Boolean);
+ return{n:L.length,de:ms.length,base:rr(L.reduce((s,x)=>s+x.base,0)),irpf:rr(L.reduce((s,x)=>s+x.irpf,0)),dev:rr(L.reduce((s,x)=>s+x.dev,0))}}
+function pintaNomAnual(){const e=empActiva(),el=document.getElementById('pmodc'),ej=+A.ejercicio;
+ if(!e){el.innerHTML='<h2>Nómina anual</h2><p class="msg">Crea y activa una empresa en Configuración → Crear empresa.</p>';return}
+ const C=[['dev','Total devengado'],['base','Base IRPF (percepciones)'],['irpf','IRPF (retenciones)'],['dtoss','Dto. Seguridad Social del trabajador'],['ss','Total Seguridad Social'],['liq','Líquido']],ms=Array.from({length:12},(_,i)=>(e.nom||{})[`${ej}-${String(i+1).padStart(2,'0')}`]),n=ms.filter(Boolean).length,z=v=>v===undefined?'':fnum(v);
+ el.innerHTML=`<h2>Nómina anual · ${esc(e.nombre)}</h2><p class="msg">Cuadrante del ejercicio ${ej} con los meses cargados desde el Excel de la gestoría (${n} de 12). Los meses vacíos no están cargados: se cargan en Nómina mes.</p>
+ <div class="f303 ancho"><section class="s3"><h3><span>Cuadrante por mes y concepto</span><em>Ejercicio ${ej}</em></h3><div class="tw"><table class="dl"><thead><tr><th>Concepto</th>${MESES_ES.map(m=>`<th class="n">${m.slice(0,3).toUpperCase()}</th>`).join('')}<th class="n">TOTAL</th></tr></thead><tbody>
+ ${C.map(([k,t])=>`<tr><td>${t}</td>${ms.map(x=>`<td class="n">${x?z(x[k]):''}</td>`).join('')}<td class="n"><b>${n?fnum(rr(ms.reduce((s,x)=>s+(x?x[k]:0),0))):''}</b></td></tr>`).join('')}</tbody></table></div></section></div>`}
+function pintaNom(){const e=empActiva(),el=document.getElementById('pmodc'),ej=+A.ejercicio;
+ if(!e){el.innerHTML='<h2>Nóminas</h2><p class="msg">Crea y activa una empresa en Configuración → Crear empresa.</p>';return}
+ const ms=Object.keys(e.nom||{}).sort(),f=v=>fnum(v);
+ el.innerHTML=`<h2>Nómina mes · Resumen contable de nómina</h2><p class="msg ${NOM.msg[1]?'err':''}">${esc(NOM.msg[0])||'Carga el Excel de la gestoría (una hoja por empresa). Cada hoja se asigna a la empresa dada de alta con el mismo nombre. Con él se rellenan el 111 (casillas 02 y 03) y el 190.'}</p>
+ <div class="f303 ancho"><section class="s3"><h3><span>Excel de la gestoría</span><em>${esc(e.nombre)}</em></h3><div class="drop" id="nomdrop">Suelta aquí el Excel de costes salariales (resumen contable de nómina), o haz clic para elegirlo<input type="file" id="nomfile" accept=".xlsx,.xls" hidden></div></section>
+ <section class="s3"><h3><span>Meses cargados</span><em>${ms.length}</em></h3>${ms.length?`<div class="tw"><table class="dl"><thead><tr><th>Mes</th><th class="n">Total devengado</th><th class="n">Base IRPF (percepciones)</th><th class="n">IRPF (retenciones)</th><th class="n">Dto. Seguridad Social</th><th class="n">Total Seguridad Social</th><th class="n">Líquido</th><th>Hoja</th><th></th></tr></thead><tbody>${ms.map(k=>{const x=e.nom[k];return `<tr><td>${MESES_ES[+k.slice(5)-1]} ${k.slice(0,4)}</td><td class="n">${f(x.dev)}</td><td class="n">${f(x.base)}</td><td class="n">${f(x.irpf)}</td><td class="n">${f(x.dtoss)}</td><td class="n">${f(x.ss)}</td><td class="n">${f(x.liq)}</td><td>${esc(x.hoja||'')}</td><td><button class="pill" data-nomdel="${k}">✕</button></td></tr>`}).join('')}</tbody></table></div>`:'<p class="msg">Esta empresa aún no tiene nóminas cargadas.</p>'}</section></div>`}
+
 function abrirMod(id){if(id==='303')return abrir303();MOD={id,per:'',msg:''};if(id==='INT')INT={per:'',msg:['',0],lim:300};pintaMod();pmod.classList.add('show');document.getElementById('back').style.opacity=1}
 function cerrarMod(){pmod.classList.remove('show');document.getElementById('back').style.opacity=VISTA<0?.3:1}
-pmod.addEventListener('dragover',ev=>{if(MOD.id==='INT')ev.preventDefault()});pmod.addEventListener('drop',ev=>{if(MOD.id==='INT'){ev.preventDefault();if(ev.dataTransfer.files[0])cargaInt(ev.dataTransfer.files[0])}});
+pmod.addEventListener('dragover',ev=>{if(MOD.id==='INT'||MOD.id==='NOM')ev.preventDefault()});pmod.addEventListener('drop',ev=>{if(MOD.id==='INT'||MOD.id==='NOM'){ev.preventDefault();if(ev.dataTransfer.files[0])(MOD.id==='NOM'?cargaNomina:cargaInt)(ev.dataTransfer.files[0])}});
 pmod.addEventListener('click',ev=>{if(ev.target===pmod)return cerrarMod();const t=ev.target,em=empActiva();if(t.closest&&t.closest('[data-exp]'))return drDescarga();if(!em)return;const reg=modReg(em),ej=+A.ejercicio;
 
+ if(MOD.id==='NOM'){if(t.closest('#nomdrop'))return document.getElementById('nomfile').click();const dn=t.closest('[data-nomdel]');if(dn&&em){delete (em.nom||{})[dn.dataset.nomdel];save();pintaNom()}return}
  if(MOD.id==='INT'){if(t.closest('#intdrop'))return document.getElementById('intfile').click();const xe=t.closest('[data-intexp]');if(xe)return exportaInt(xe.dataset.intexp);if(t.dataset.intmas){INT.lim+=500;return pintaInt()}if(t.dataset.intdel){if(confirm('¿Borrar el Intrastat cargado de esta empresa?')){LIBS.INT=[];INT.per='';save();pintaInt()}}return}
  if(INFOS.some(m=>m[2]===MOD.id)){if(t.closest('[data-expi]'))return exportaInf();const ia=t.closest('[data-inma]'),idl=t.closest('[data-imd]');
   if(ia){if(!String(INMN.nif||'').trim()){return}(em.inmuebles??=[]).push({id:'i'+Date.now()+Math.random().toString(36).slice(2,5),...INMN,nif:nifL(INMN.nif),prov:INMN.prov||'GRANADA',sit:INMN.sit||'1'});INMN={};save();return pintaInf()}
@@ -1545,6 +1583,7 @@ pmod.addEventListener('click',ev=>{if(ev.target===pmod)return cerrarMod();const 
  const a=t.closest('[data-a349]');if(a){if(a.dataset.a349==='auto'){reg.ops=[]}else if(a.dataset.a349==='o'){if(!(reg.ops&&reg.ops.length))reg.ops=op349Auto(em,ej,MOD.per);reg.ops.push({pais:'',nif:'',nombre:'',clave:'E',base:0})}else{(reg.rec??=[]).push({pais:'',nif:'',nombre:'',clave:'E',ej:ej,per:MOD.per,rect:0,ant:0})}save();return pintaMod()}
  const d=t.closest('[data-d349]');if(d){const[l,i]=d.dataset.d349.split('§');if(l==='o'){if(!(reg.ops&&reg.ops.length))reg.ops=op349Auto(em,ej,MOD.per);reg.ops.splice(+i,1);if(!reg.ops.length)reg.ops=[{pais:'',nif:'',nombre:'',clave:'E',base:0}].slice(1)}else reg.rec.splice(+i,1);save();return pintaMod()}});
 pmod.addEventListener('change',ev=>{const t=ev.target,em=empActiva();
+ if(MOD.id==='NOM'){if(t.id==='nomfile'&&t.files[0])return cargaNomina(t.files[0]);return}
  if(MOD.id==='INT'){if(t.dataset&&t.dataset.intop&&em){(em.intr??={})[t.dataset.intop]=t.value.trim();save();return}if(t.id==='intfile'&&t.files[0])return cargaInt(t.files[0]);if(t.id==='sint'){INT.per=t.value;INT.lim=300;return pintaInt()}return}
  if(em&&INFOS.some(m=>m[2]===MOD.id)){const reg=modReg(em),ej=+A.ejercicio,d=INFDEF[MOD.id];
   if(t.dataset.ni){INMN[t.dataset.ni]=t.value.trim();return}
