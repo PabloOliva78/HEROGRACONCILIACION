@@ -156,6 +156,7 @@ table.sii{width:max-content;min-width:100%;font-size:12px}table.sii td,table.sii
 <div class="acts"><button class="btn">Guardar</button><button type="button" class="ghost" id="cerrar">Cerrar</button><span class="ok" id="ok"></span></div>
 </form></div></div>
 <div class="panel" id="pobl"><div class="box big"><div id="oblc"></div></div></div>
+<div class="panel" id="pcta"><div class="box big"><div id="ctac"></div></div></div>
 <div class="panel" id="p303"><div class="box big"><div id="p303c"></div></div></div>
 <div class="panel" id="psii"><div class="box big"><h2 id="siit"></h2><div id="siic"></div></div></div>
 <div class="panel" id="pver"><div class="box big"><div id="verc"></div></div></div>
@@ -181,7 +182,7 @@ const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({ajustes:A,libs:(LIB
 // Módulos: los que tengan on:true son funcionales. Añadir aquí cada módulo nuevo.
 // Bloques principales; al abrir uno salen sus módulos. [nombre, descripción, siglas, activo]
 const BLOQUES=[
- {n:'Contabilidad',d:'Libros y cuentas',ic:'CO',h:[['Libro facturas cliente','Facturas emitidas','FC',1],['Libro facturas proveedor','Facturas recibidas','FP',1]]},
+ {n:'Contabilidad',d:'Libros y cuentas',ic:'CO',h:[['Cuentas contables','Cuentas de la empresa','CC',1],['Libro facturas cliente','Facturas emitidas','FC',1],['Libro facturas proveedor','Facturas recibidas','FP',1]]},
  {n:'Fiscal',d:'IVA y modelos',ic:'FI',h:[['Libro SII emitidas','Suministro inmediato','SE',1],['Libro SII recibidas','Suministro inmediato','SR',1],['Modelo 303','IVA desde el SII','M3',1],['Calendario fiscal','Plazos y estado','CF',1]]},
  {n:'Laboral',d:'Nóminas y personal',ic:'LA',h:[]},
  {n:'Conciliación',d:'Cruces y control',ic:'CN',h:[]},
@@ -223,8 +224,8 @@ function pintaMuro(){
  pintaMid();
  apply();
 }
-const hayPanel=()=>['panel','plib','pdet','pemp','pobl','pver','psii','p303'].some(id=>document.getElementById(id).classList.contains('show'));
-function volver(){if(document.getElementById('pdet').classList.contains('show'))cerrarDet();else if(document.getElementById('pemp').classList.contains('show'))cerrarEmp();else if(document.getElementById('pobl').classList.contains('show'))cerrarObl();else if(document.getElementById('pver').classList.contains('show'))cerrarVer();else if(document.getElementById('psii').classList.contains('show'))cerrarSii();else if(document.getElementById('p303').classList.contains('show'))cerrar303();else if(hayPanel()){cerrar();cerrarLib()}else if(VISTA>=0){VISTA=-1}pintaMuro();document.getElementById('back').style.opacity=VISTA<0?.3:1}
+const hayPanel=()=>['panel','plib','pdet','pemp','pobl','pver','psii','p303','pcta'].some(id=>document.getElementById(id).classList.contains('show'));
+function volver(){if(document.getElementById('pdet').classList.contains('show'))cerrarDet();else if(document.getElementById('pemp').classList.contains('show'))cerrarEmp();else if(document.getElementById('pobl').classList.contains('show'))cerrarObl();else if(document.getElementById('pver').classList.contains('show'))cerrarVer();else if(document.getElementById('psii').classList.contains('show'))cerrarSii();else if(document.getElementById('p303').classList.contains('show'))cerrar303();else if(document.getElementById('pcta').classList.contains('show'))cerrarCta();else if(hayPanel()){cerrar();cerrarLib()}else if(VISTA>=0){VISTA=-1}pintaMuro();document.getElementById('back').style.opacity=VISTA<0?.3:1}
 document.getElementById('back').onclick=volver;
 addEventListener('keydown',e=>{if(e.key==='Escape')volver();});
 pintaMuro();
@@ -236,7 +237,7 @@ function abrir(){document.getElementById('back').style.opacity=1;for(const k in 
 function cerrar(){panel.classList.remove('show');document.getElementById('back').style.opacity=VISTA<0?.3:1}
 wall.addEventListener('click',e=>{if(moved>=6)return;
  const b=e.target.closest('[data-b]');if(b){VISTA=+b.dataset.b;return pintaMuro()}
- const c=e.target.closest('[data-open]');if(c)c.dataset.open==='Ajustes'?abrir():c.dataset.open==='Crear empresa'?abrirEmp():c.dataset.open==='Empresa'?abrirVer():c.dataset.open==='Calendario fiscal'?abrirObl():/^Libro SII/.test(c.dataset.open)?abrirSii(c.dataset.open):c.dataset.open==='Modelo 303'?abrir303():abrirLib(c.dataset.open)});
+ const c=e.target.closest('[data-open]');if(c)c.dataset.open==='Ajustes'?abrir():c.dataset.open==='Crear empresa'?abrirEmp():c.dataset.open==='Empresa'?abrirVer():c.dataset.open==='Calendario fiscal'?abrirObl():c.dataset.open==='Cuentas contables'?abrirCta():/^Libro SII/.test(c.dataset.open)?abrirSii(c.dataset.open):c.dataset.open==='Modelo 303'?abrir303():abrirLib(c.dataset.open)});
 document.getElementById('cerrar').onclick=cerrar;
 panel.addEventListener('click',e=>{if(e.target===panel)cerrar()});
 form.addEventListener('submit',e=>{e.preventDefault();const d=Object.fromEntries(new FormData(form));A=Object.assign(A,d,{ejercicio:+d.ejercicio});save();pintaCab();document.getElementById('ok').textContent='Guardado'});
@@ -1070,6 +1071,27 @@ p303.addEventListener('change',e=>{const t=e.target,em=empActiva();
  if(!em)return;
  if(t.dataset.v303){m303Reg(em).v[t.dataset.v303]=t.value;save();return pinta303()}
  if(t.dataset.o303){m303Reg(em).o[t.dataset.o303]=t.checked;save()}});
+
+// ================= Cuentas contables de la empresa activa =================
+const pcta=document.getElementById('pcta');
+function pintaCta(){
+ const e=empActiva(),el=document.getElementById('ctac');
+ if(!e){el.innerHTML='<h2>Cuentas contables</h2><p class="msg">Crea y activa una empresa en Configuración → Crear empresa.</p>';return}
+ e.cuentas??=cuentasStd();
+ el.innerHTML=`<h2>Cuentas contables · ${esc(e.nombre)}</h2>
+ <p class="msg">Cuentas de la empresa para las conciliaciones y los modelos. Se guardan al salir de cada campo; son las mismas de su ficha.</p>
+ <div class="bar"><input type="search" id="ctq" placeholder="Buscar cuenta o concepto" style="width:240px" value="${esc(CTQ)}"><span style="flex:1"></span><button class="ghost" id="ctnew">＋ Añadir cuenta</button><button class="ghost" id="ctrest">Restaurar las de Herogra Gestión</button></div>
+ <div class="tw"><table class="dl"><thead><tr><th>Cuenta</th><th>Concepto</th><th>Se usa en / documento oficial</th><th></th></tr></thead><tbody>${e.cuentas.map((x,j)=>({x,j})).filter(({x})=>!CTQ||sinAc(x.c+' '+x.t+' '+x.u).includes(sinAc(CTQ))).map(({x,j})=>`<tr><td style="width:130px"><input data-cc="${j}|c" value="${esc(x.c)}"></td><td><input data-cc="${j}|t" value="${esc(x.t)}"></td><td><input data-cc="${j}|u" value="${esc(x.u)}"></td><td style="width:70px"><button class="pill" data-ccx="${j}">✕</button></td></tr>`).join('')||'<tr><td colspan="4" class="msg">Sin cuentas.</td></tr>'}</tbody></table></div>`;
+}
+let CTQ='';
+function abrirCta(){CTQ='';pintaCta();pcta.classList.add('show');document.getElementById('back').style.opacity=1}
+function cerrarCta(){pcta.classList.remove('show');document.getElementById('back').style.opacity=VISTA<0?.3:1}
+pcta.addEventListener('click',e=>{const t=e.target,em=empActiva();if(t===pcta)return cerrarCta();if(!em)return;
+ if(t.id==='ctnew'){em.cuentas.push({c:'',t:'',u:''});save();CTQ='';return pintaCta()}
+ if(t.id==='ctrest'){if(!confirm('¿Volver a las cuentas de Herogra Gestión? Se pierden los cambios.'))return;em.cuentas=cuentasStd();save();return pintaCta()}
+ if(t.dataset.ccx!==undefined){if(!confirm('¿Quitar esta cuenta?'))return;em.cuentas.splice(+t.dataset.ccx,1);save();pintaCta()}});
+pcta.addEventListener('change',e=>{const t=e.target,em=empActiva();if(!em||!t.dataset.cc)return;const [j,k]=t.dataset.cc.split('|');em.cuentas[+j][k]=t.value.trim();save()});
+pcta.addEventListener('input',e=>{if(e.target.id==='ctq'){CTQ=e.target.value;const p=e.target.selectionStart;pintaCta();const i=document.getElementById('ctq');i.focus();i.setSelectionRange(p,p)}});
 document.fonts.load("12.5px Pathway").then(()=>{if(document.getElementById('plib').classList.contains('show'))pintaTabla()});
 pintaCab();pintaMid();
 </script>

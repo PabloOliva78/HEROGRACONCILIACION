@@ -13,6 +13,6 @@ npm run build:win
 Genera `dist/Conta-win32-x64/Conta.exe`. Para actualizar, sustituye esa carpeta por la nueva.
 
 ## Módulos
-- Contabilidad: Libro facturas cliente, Libro facturas proveedor
+- Contabilidad: Cuentas contables, Libro facturas cliente, Libro facturas proveedor
 - Fiscal: Libro SII emitidas, Libro SII recibidas, Modelo 303, Calendario fiscal
 - Configuración: Ajustes
