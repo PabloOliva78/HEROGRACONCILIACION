@@ -32,10 +32,10 @@ Los ficheros se generan en ANSI (ISO-8859-1). **No están validados contra la AE
 
 ## Copia de seguridad
 
-En **Ajustes** se ve dónde se ejecuta la app (web o local) y dónde se guarda la copia. Es **una sola copia** (`copia-seguridad.json`) que cada día sustituye a la anterior.
+En **Ajustes** se ve si la app está en web o en local, y dónde se guarda la copia. Es **una sola copia** (`conta-copia-seguridad.json`) que se hace sola una vez al día y sustituye a la anterior.
 
-- **Programa de Windows (.exe):** `Documentos\Conta\copia-seguridad.json`, automática (necesita `main.js` y `preload.js` de este repositorio).
-- **Chrome o Edge:** eliges el archivo una vez con «Elegir dónde guardarla»; el navegador puede pedir permiso de escritura al empezar cada sesión.
-- **Otros navegadores:** «Guardar copia ahora» descarga el archivo.
+- **Programa de Windows (.exe):** por defecto en `Documentos\Conta`; «Elegir carpeta…» abre el selector de Windows (usa `main.js` y `preload.js`).
+- **Chrome o Edge:** «Elegir carpeta…» una vez; el navegador puede pedir permiso al empezar cada sesión.
+- **Otros navegadores:** «Guardar ahora» descarga el archivo.
 
-Opciones: copia diaria automática y guardado de la copia tras cada cambio. «Restaurar desde una copia…» sustituye todos los datos por los del archivo.
+«Restaurar…» sustituye todos los datos por los del archivo elegido.

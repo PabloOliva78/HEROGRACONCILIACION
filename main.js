@@ -1,10 +1,13 @@
-const { app, BrowserWindow, Menu, ipcMain } = require('electron');
+const { app, BrowserWindow, Menu, ipcMain, dialog } = require('electron');
 const path = require('path');
 const fs = require('fs');
 
-// Copia de seguridad: UN solo archivo que se sustituye cada vez (Documentos\Conta\copia-seguridad.json)
-const carpeta = () => path.join(app.getPath('documents'), 'Conta');
-const archivo = () => path.join(carpeta(), 'copia-seguridad.json');
+// Copia de seguridad: UN solo archivo (conta-copia-seguridad.json) que se sustituye cada vez.
+// Carpeta por defecto: Documentos\Conta. Se puede elegir otra desde Ajustes.
+const cfgFile = () => path.join(app.getPath('userData'), 'conta-config.json');
+const leerCfg = () => { try { return JSON.parse(fs.readFileSync(cfgFile(), 'utf8')); } catch (_) { return {}; } };
+const carpeta = () => leerCfg().carpeta || path.join(app.getPath('documents'), 'Conta');
+const archivo = () => path.join(carpeta(), 'conta-copia-seguridad.json');
 ipcMain.handle('conta:ruta', () => archivo());
 ipcMain.handle('conta:guardar', (_e, texto) => {
   fs.mkdirSync(carpeta(), { recursive: true });
@@ -13,7 +16,12 @@ ipcMain.handle('conta:guardar', (_e, texto) => {
   fs.renameSync(tmp, archivo()); // sustituye a la anterior
   return { ruta: archivo() };
 });
-ipcMain.handle('conta:leer', () => (fs.existsSync(archivo()) ? fs.readFileSync(archivo(), 'utf8') : null));
+ipcMain.handle('conta:elegir', async (e) => {
+  const r = await dialog.showOpenDialog(BrowserWindow.fromWebContents(e.sender), { title: 'Carpeta de la copia de seguridad', defaultPath: carpeta(), properties: ['openDirectory', 'createDirectory'] });
+  if (r.canceled || !r.filePaths[0]) return null;
+  fs.writeFileSync(cfgFile(), JSON.stringify({ ...leerCfg(), carpeta: r.filePaths[0] }), 'utf8');
+  return archivo();
+});
 
 function crear() {
   Menu.setApplicationMenu(null);
