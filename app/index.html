@@ -159,6 +159,10 @@ table.sii{width:max-content;min-width:100%;font-size:12px}table.sii td,table.sii
 .ext2 .xban{margin-bottom:0;padding:6px 12px}.ext2 .xbox{min-height:0}.ext2 .xk{min-height:0;padding:3px 10px}.ext2 .xkv{font-size:18px}.ext2 .xkg{margin-bottom:0}.ext2 .xcols{padding:0}.ext2 .xcols .rt{margin:0}
 .ext2 .hrr:last-child{display:flex;flex-direction:column;min-height:0;overflow:auto}.ext2 .hrr:last-child>.rt{flex:none;margin:4px 0 4px}.ext2 .hrr:last-child>.tw{flex:1 1 0;min-height:160px;max-height:none;overflow:auto}
 .ext2 .tw thead th{position:sticky;top:0;z-index:3}
+/* medidor de carga de archivos (arriba en el centro, por encima de cualquier pantalla) */
+#progTop{display:none;position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:300;width:240px;border:1.5px solid #f2c200;background:#fff6cf;border-radius:12px;padding:6px 12px;box-shadow:0 2px 10px rgba(0,0,0,.10)}
+#progTop.on{display:block}#progTop .pt{font-size:12px;color:#7a5b00}#progTop .pb{height:7px;border-radius:99px;background:#f0e3a6;margin-top:4px;overflow:hidden}#progTop .pb i{display:block;height:100%;background:#f2a900;border-radius:99px;transition:width .2s}
+#progTop.ok{border-color:#188038;background:#e4f5ec}#progTop.ok .pt{color:#0d5a26}#progTop.ok .pb{background:#bfe3cb}#progTop.ok .pb i{background:#188038}
 @media(max-width:1100px){#pext .box.big{height:auto;max-height:92vh;overflow:auto}.ext2{grid-template-rows:none}.ext2 .hrr:last-child>.tw{flex:none;max-height:60vh}}
 .xban{border:1px solid var(--line);border-radius:12px;padding:10px 14px;background:linear-gradient(135deg,#f2f7ff,#e7f0ff);margin-bottom:10px}.xsel{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-bottom:4px}.xcta{font:400 24px 'Pathway',sans-serif;color:var(--ac)}.xp{font-size:13px;color:var(--mu);display:flex;gap:6px;align-items:center}.xp select,.xp input{padding:3px 6px;font-size:13px}
 .xkg{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}.xk{background:#fff;border:1px solid var(--line);border-top:3px solid #98a2b3;border-radius:8px;padding:6px 10px}.xkt{font-size:11px;color:var(--mu);text-transform:uppercase;letter-spacing:.05em}.xkv{font:400 22px 'Pathway',sans-serif}.xest{font-size:11px;padding:1px 8px;border-radius:99px}.xest.ok{background:#dff5e8;color:#17703a}.xest.ko{background:#fde4e4;color:#a32b2b}
@@ -187,7 +191,7 @@ table.mov td:first-child input{min-width:92px}table.mov td:nth-child(2) input{mi
 <div class="acts"><button class="btn">Guardar</button><button type="button" class="ghost" id="cerrar">Cerrar</button><span class="ok" id="ok"></span></div>
 </form><div class="entorno" id="modo"></div><div class="entorno" id="entorno"></div><div class="entorno" id="copia"></div><input type="file" id="bkfile" accept=".json" hidden></div></div>
 <div class="panel" id="pobl"><div class="box big"><div id="oblc"></div></div></div>
-<div class="panel" id="pext"><div class="box big"><div id="extc"></div></div></div>
+<div id="progTop" role="status" aria-live="polite"></div><div class="panel" id="pext"><div class="box big"><div id="extc"></div></div></div>
 <div class="panel" id="pcta"><div class="box big"><div id="ctac"></div></div></div>
 <div class="panel" id="p303"><div class="box big"><div id="p303c"></div></div></div>
 <div class="panel" id="pmod"><div class="box big"><div id="pmodc"></div></div></div>
@@ -344,6 +348,17 @@ function reglas(out){
  }
 }
 function parseCsv(t){const d=(t.split('\n')[0].match(/;/g)||[]).length?';':',';return t.split(/\r?\n/).filter(Boolean).map(l=>{const o=[];let c='',q=false;for(const ch of l){if(ch==='"')q=!q;else if(ch===d&&!q){o.push(c);c=''}else c+=ch}o.push(c);return o})}
+// Medidor de carga (como en Herogra Gestión): «Procesando 2 de 5 · 40 %» con barra; al acabar «✔ Archivos procesados» y se quita a los 3 s.
+// Cada carga cuenta sus pasos (leer el fichero, cada hoja, procesar) y cede un instante al navegador para que se pinte.
+const PROG={total:0,hecho:0,activo:false,n:0,t:null};
+function progPinta(){const el=document.getElementById('progTop');if(!el)return;
+ if(!PROG.activo){el.className='';el.innerHTML='';return}
+ const fin=PROG.hecho>=PROG.total,pc=PROG.total?Math.round(PROG.hecho/PROG.total*100):100;
+ el.className='on'+(fin?' ok':'');
+ el.innerHTML=`<div class="pt">${fin?'✔ Archivos procesados':`Procesando ${Math.min(PROG.hecho+1,PROG.total)} de ${PROG.total}`} · <b>${pc} %</b></div><div class="pb"><i style="width:${pc}%"></i></div>`}
+function progIni(total){clearTimeout(PROG.t);PROG.n++;PROG.total=total;PROG.hecho=0;PROG.activo=true;progPinta()}
+async function progPaso(k=1){if(!PROG.activo)return;PROG.hecho=Math.min(PROG.total,PROG.hecho+k);progPinta();await new Promise(r=>setTimeout(r,0))}
+function progFin(){if(!PROG.activo)return;PROG.hecho=PROG.total;progPinta();const n=PROG.n;PROG.t=setTimeout(()=>{if(PROG.n===n){PROG.activo=false;progPinta()}},3000)}
 async function filasExcel(f){
  const buf=await f.arrayBuffer();
  if(/\.(csv|txt)$/i.test(f.name)){const b=new Uint8Array(buf);let t=new TextDecoder('utf-8').decode(b);if(t.includes('\uFFFD'))t=new TextDecoder('windows-1252').decode(b);return parseCsv(t.replace(/^\uFEFF/,''))}
@@ -352,8 +367,9 @@ async function filasExcel(f){
 // todas las hojas de un libro Excel (un CSV es una sola hoja); lo usa la carga del extracto, que puede traer varias cuentas en hojas distintas y una hoja «Índice»
 async function hojasExcel(f){
  if(/\.(csv|txt)$/i.test(f.name))return [await filasExcel(f)];
- const wb=XLSX.read(await f.arrayBuffer());
- return wb.SheetNames.map(n=>XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,defval:null,raw:true}));
+ await progPaso(0);const wb=XLSX.read(await f.arrayBuffer());PROG.total+=wb.SheetNames.length;await progPaso();const out=[];
+ for(const n of wb.SheetNames){out.push(XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,defval:null,raw:true}));await progPaso()}
+ return out;
 }
 const MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 function rango(ej,p){
@@ -537,8 +553,8 @@ function abrirLib(nombre){document.getElementById('back').style.opacity=1;
  if(!empActiva())MSG=['Sin empresa activa: crea una en Configuración → Crear empresa para que cada empresa tenga sus propios libros.',0];
  pintaLib();document.getElementById('plib').classList.add('show')}
 function cerrarLib(){document.getElementById('plib').classList.remove('show');document.getElementById('back').style.opacity=VISTA<0?.3:1}
-async function cargar(f){
- try{const filas=await filasExcel(f),L=leerLibro(filas);
+async function cargar(f){progIni(3);await progPaso(0);
+ try{const filas=await filasExcel(f);await progPaso();const L=leerLibro(filas);
   if(!L){MSG=['No reconozco el archivo: falta la cabecera «Factura/Documento» y «Código de impuestos».',1];return}
   const esRet=c=>/^(R\.)?I\./.test(c),k=l=>[l.factura,l.nif,l.fecha,l.base,Math.abs(l.cuota),l.codigo,l.asiento].join('|'),otroS=SEN==='E'?'R':'E',nom={E:'repercutidas',R:'soportadas'};
   const partes=[];
@@ -547,8 +563,8 @@ async function cargar(f){
    LIBS[dest]=LIBS[dest].concat(nuevas);if(dest===SEN){LIB=LIBS[SEN];partes.push(`${nuevas.length} líneas ${nom[dest]} cargadas de ${f.name}`)}
    else if(nuevas.length)partes.push(`${nuevas.length} ${nom[dest]} pasadas al libro ${dest==='E'?'cliente':'proveedor'}`);
   }
-  save();MSG=[partes.join(' · ')+'.',0];
- }catch(e){MSG=['No se pudo leer el archivo: '+e.message,1]}
+  await progPaso();save();MSG=[partes.join(' · ')+'.',0];
+ }catch(e){MSG=['No se pudo leer el archivo: '+e.message,1]}finally{progFin()}
  pintaLib();
 }
 const pl=document.getElementById('plib');
@@ -961,8 +977,8 @@ function pintaSii(){
  ${cols.length?`<div class="tw siiw"><table class="dl sii"><thead><tr>${cols.map((n,k)=>`<th class="${esNum[k]?'n':''}">${esc(n)}</th>`).join('')}<th>Libro</th></tr></thead><tbody>${filas}
  <tr class="tot">${cols.map((n,k)=>`<td class="n">${k===0?'Total ('+f.length+')':sumas[k]!==null?fnum(sumas[k]):''}</td>`).join('')}<td></td></tr>${f.length>vis.length?`<tr><td colspan="${cols.length+1}" style="text-align:center;padding:10px">Se muestran ${vis.length} de ${f.length}. <button class="pill" data-sq="mas|">Mostrar 1000 más</button></td></tr>`:''}</tbody></table></div>`:'<p class="msg">Vuelve a cargar el CSV para ver todas las columnas.</p>'}`:'<p class="msg">Aún no hay datos del SII para esta empresa.</p>'}`;
 }
-async function cargaSii(file){
- try{const filas=await filasExcel(file),L=SIIQ.tipo==='E'?leerSiiEmitidas(filas):leerSiiRecibidas(filas);
+async function cargaSii(file){progIni(3);await progPaso(0);
+ try{const filas=await filasExcel(file);await progPaso();const L=SIIQ.tipo==='E'?leerSiiEmitidas(filas):leerSiiRecibidas(filas);await progPaso();
   if(!L||!L.length){SIIMSG=['No reconozco el fichero: no es el CSV de '+(SIIQ.tipo==='E'?'facturas emitidas':'facturas recibidas')+' del SII.',1];return pintaSii()}
   const K=siiK(),pers=new Set(L.map(e=>e.ej+'|'+e.per));
   const keep=L.h.map((_,i)=>i).filter(i=>L.some(e=>eF(e._f[i])!==''));
@@ -973,7 +989,7 @@ async function cargaSii(file){
   const usados=new Set([...(LIBS.SE||[]),...(LIBS.SR||[])].map(e=>e.hi));LIBS.SHL=LIBS.SHL.map((h,i)=>usados.has(i)?h:[]);
   save();
   SIIMSG=[`${L.length} facturas del SII cargadas (${[...pers].map(p=>p.replace('|','-')).join(', ')}).`,0];
- }catch(e){SIIMSG=['No se pudo leer el fichero: '+e.message,1]}
+ }catch(e){SIIMSG=['No se pudo leer el fichero: '+e.message,1]}finally{progFin()}
  pintaSii();
 }
 psii.addEventListener('click',e=>{const t=e.target;if(t===psii)return cerrarSii();
@@ -1396,12 +1412,12 @@ function leerIntrastat(filas){
  for(const f of filas.slice(h+1)){if(!f||f[c.fe]==null||f[c.fa]==null&&f[c.nc]==null)continue;const fecha=fechaIso(f[c.fe]);if(!fecha)continue;
   out.push({fecha,dir:/lleg/i.test(String(f[c.di]||''))?'L':'D',pais:String(f[c.pa]??'').trim().toUpperCase(),prov:String(f[c.pr]??'').trim(),trans:String(f[c.tr]??'').trim(),transp:String(f[c.tp]??'').trim(),nc8:String(f[c.nc]??'').trim(),peso:numero(f[c.pe]),imp:numero(f[c.im]),est:numero(f[c.es]),nif:String(f[c.ni]??'').trim().toUpperCase(),art:String(f[c.ar]??'').trim(),cat:String(f[c.ca]??'').trim(),factura:String(f[c.fa]??'').trim()})}
  return out}
-async function cargaInt(f){
- try{const L=leerIntrastat(await filasExcel(f));if(!L){INT.msg=['No reconozco el fichero: faltan las columnas Fecha, Código Intrastat de la mercancía y Factura.',1];return pintaInt()}
+async function cargaInt(f){progIni(3);await progPaso(0);
+ try{const fl=await filasExcel(f);await progPaso();const L=leerIntrastat(fl);if(!L){INT.msg=['No reconozco el fichero: faltan las columnas Fecha, Código Intrastat de la mercancía y Factura.',1];return pintaInt()}
   const e=empActiva();if(!e)return;const k=l=>[l.fecha,l.dir,l.factura,l.nc8,l.imp,l.peso,l.art].join('|'),ya=new Set((LIBS.INT||[]).map(k)),nuevas=L.filter(l=>!ya.has(k(l)));
-  LIBS.INT=(LIBS.INT||[]).concat(nuevas);save();INT.msg=[`${nuevas.length} líneas cargadas de ${f.name} (${L.length-nuevas.length} ya estaban).`,0];
+  await progPaso();LIBS.INT=(LIBS.INT||[]).concat(nuevas);save();INT.msg=[`${nuevas.length} líneas cargadas de ${f.name} (${L.length-nuevas.length} ya estaban).`,0];
   const ms=[...new Set(LIBS.INT.map(l=>l.fecha.slice(0,7)))].sort();if(!INT.per&&ms.length)INT.per=ms[ms.length-1];
- }catch(x){INT.msg=['No se pudo leer el fichero: '+x.message,1]}pintaInt()}
+ }catch(x){INT.msg=['No se pudo leer el fichero: '+x.message,1]}finally{progFin()}pintaInt()}
 function pintaInt(){
  const e=empActiva(),el=document.getElementById('pmodc'),ej=+A.ejercicio;
  if(!e){el.innerHTML='<h2>Intrastat</h2><p class="msg">Crea y activa una empresa en Configuración → Crear empresa.</p>';return}
@@ -1593,13 +1609,13 @@ function leeHojaNomina(rows){const t=(rows[0]||[]).concat(rows[1]||[]).filter(c=
  return titulo&&mes&&anio&&out.base!==undefined?{titulo,mes,anio,...out,centros:cen.map(x=>({c:x.c,n:x.n})),filas}:null}
 const codCC=c=>String(c||'').replace(/\D/g,'').replace(/^0+/,'')||String(c||'').trim().toUpperCase();
 function enlazaCentros(em,cen){em.centros??=[];let nuevos=0;for(const x of cen||[]){if(!em.centros.some(c=>codCC(c.c)===codCC(x.c))){em.centros.push({c:x.c,n:x.n});nuevos++}}return nuevos}
-async function cargaNomina(f){const buf=await f.arrayBuffer(),wb=XLSX.read(buf),res=[];let ok=0;
- for(const n of wb.SheetNames){const h=leeHojaNomina(XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,defval:null,raw:true}));if(!h){res.push(`${n.trim()}: no reconocida`);continue}
+async function cargaNomina(f){progIni(2);await progPaso(0);try{const buf=await f.arrayBuffer();await progPaso(0);const wb=XLSX.read(buf),res=[];let ok=0;PROG.total=2+wb.SheetNames.length;await progPaso();
+ for(const n of wb.SheetNames){await progPaso();const h=leeHojaNomina(XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,defval:null,raw:true}));if(!h){res.push(`${n.trim()}: no reconocida`);continue}
   const em=EMP.find(x=>{const a=normEmp(x.nombre),b=normEmp(h.titulo);return a&&b&&(a===b||a.includes(b)||b.includes(a))});
   if(!em){res.push(`${n.trim()} (${h.titulo}): no hay empresa dada de alta con ese nombre`);continue}
   (em.nom??={})[`${h.anio}-${String(h.mes).padStart(2,'0')}`]={dev:h.dev,base:h.base,irpf:h.irpf,dtoss:h.dtoss,ss:h.ss,liq:h.liq,km:h.km,dietas:h.dietas,indem:h.indem,neto:h.neto,centros:h.centros,filas:h.filas,hoja:n.trim()};ok++;
   const nuevos=enlazaCentros(em,h.centros);res.push(`${n.trim()} → ${em.nombre}: ${MESES_ES[h.mes-1]} ${h.anio}${nuevos?` (${nuevos} centro${nuevos===1?'':'s'} de coste añadido${nuevos===1?'':'s'} a la empresa)`:''}`)}
- save();NOM.msg=[`${ok} hoja${ok===1?'':'s'} cargada${ok===1?'':'s'} de ${f.name}. `+res.join(' · '),ok?0:1];pintaNom()}
+ save();NOM.msg=[`${ok} hoja${ok===1?'':'s'} cargada${ok===1?'':'s'} de ${f.name}. `+res.join(' · '),ok?0:1];pintaNom()}finally{progFin()}}
 let NOM={msg:['',0],mes:''};
 function nomDesglose(e,k){const x=(e.nom||{})[k];if(!x)return '';if(!x.filas)return '<p class="msg">Este mes se cargó con una versión anterior: vuelve a cargar el Excel para ver el desglose por centros.</p>';
  const cc=x.centros||[],nombre=c=>{const m=(e.centros||[]).find(y=>codCC(y.c)===codCC(c.c));return (m&&m.n)||c.n||''},F=Object.fromEntries(x.filas.map(f=>[f.k,f])),g=(k,i)=>F[k]?(i<0?F[k].t:F[k].v[i]||0):0,z=v=>v?fnum(v):'';
@@ -2169,14 +2185,14 @@ function pintaExt(){
 }
 function abrirExt(j){EXT={j,desde:'',hasta:'',q:'',msg:['',0],lim:600,comp:'',vis:[],nv:null,edCols:false};pintaExt();pext.classList.add('show');document.getElementById('back').style.opacity=1}
 function cerrarExt(){pext.classList.remove('show');document.getElementById('back').style.opacity=VISTA<0?.3:1}
-async function cargaMayor(f){
+async function cargaMayor(f){progIni(2);
  try{const hojas=(await hojasExcel(f)).map(leerMayorXls).filter(Boolean),todas=[].concat(...hojas);if(!todas.length){EXT.msg=['No reconozco el fichero: faltan las columnas fecha, cuenta y debe/haber.',1];return pintaExt()}
   // de un mayor con varias cuentas solo se guardan las de la cuenta abierta (y sus subcuentas), igual que las muestra movCuenta
   const e0=empActiva(),x0=e0&&e0.cuentas[EXT.j],d0=x0?String(x0.c||'').replace(/\D/g,''):'',L=d0?todas.filter(m=>casaCta(x0.c,String(m[1]).split('-')[0].replace(/\D/g,''))):todas;
   if(!L.length){const ctas=[...new Set(todas.map(m=>String(m[1]).replace(/\D/g,'').slice(0,4)))].slice(0,8).join(', ');EXT.msg=[`El fichero se lee bien (${todas.length} movimientos) pero ninguno es de la cuenta ${x0.c}. Trae las cuentas: ${ctas}.`,1];return pintaExt()}
   const k=m=>m.slice(0,7).join('|'),ya=new Set((LIBS.MAY||[]).map(k)),nuevas=L.filter(m=>!ya.has(k(m)));
   LIBS.MAY=(LIBS.MAY||[]).concat(nuevas);save();EXT.msg=[`${nuevas.length} movimientos cargados de ${f.name} (${L.length-nuevas.length} ya estaban${todas.length>L.length?`; ${todas.length-L.length} de otras cuentas no se cargan`:''}).`,0];
- }catch(x){EXT.msg=['No se pudo leer el fichero: '+x.message,1]}
+ }catch(x){EXT.msg=['No se pudo leer el fichero: '+x.message,1]}finally{progFin()}
  pintaExt();
 }
 pext.addEventListener('click',ev=>{const t=ev.target,e=empActiva();if(t===pext)return cerrarExt();
