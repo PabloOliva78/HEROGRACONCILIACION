@@ -139,6 +139,7 @@ table.sii{width:max-content;min-width:100%;font-size:12px}table.sii td,table.sii
 .cs.rj{background:#fdeeee;border-color:#f0cccc}
 .cs.mo{background:#f3eefb;border-color:#dccff0}
 .cs.bg{background:#f7f1e3;border-color:#e6d9b8}
+.aut{font-style:normal;font-size:11px;color:var(--mu);margin-left:4px}
 </style>
 </head>
 <body>
@@ -962,17 +963,31 @@ function calc303(emp,ej,per,corte){
 const DEV303=[['c150','150','151','152','Base imponible al 0%'],['c165','165','166','167','Base imponible al 5%'],['c1','01','02','03','Base imponible al 4%'],['c153','153','154','155','Base imponible al 2%'],['c4','04','05','06','Base imponible al 10%'],['c7','07','08','09','Base imponible al 21%']];
 const TIPOS303={'02':'4,00','05':'10,00','08':'21,00','154':'2,00','166':'5,00','157':'1,75','169':'0,50','20':'1,40','23':'5,20','151':'0,00'};
 const m303Reg=(e)=>{e.m303??={};return e.m303[`${A.ejercicio}|${M303.per}`]??={v:{},o:{}}};
+const m303At=(e,ej,per)=>(e.m303||{})[`${ej}|${per}`]||{v:{},o:{}};
+// periodo anterior: mes-1 / trimestre-1 (enero → diciembre del ejercicio anterior)
+const perAnt=(ej,per)=>/^\d\d$/.test(per)?(+per>1?[ej,String(+per-1).padStart(2,'0')]:[ej-1,'12']):/^[1-4]T$/.test(per)?(+per[0]>1?[ej,(+per[0]-1)+'T']:[ej-1,'4T']):null;
+const hayDatos303=(e,ej,per)=>{const m=meses303(per);return (LIBS.SE||[]).some(x=>(x.fo||x.fe)&&+(x.fo||x.fe).slice(0,4)===ej&&m.includes(+(x.fo||x.fe).slice(5,7)))||(LIBS.SR||[]).some(x=>(x.ej?x.ej===ej:true)&&(m.includes(+x.per)||x.per===per))};
+// Totales y resultado de un periodo (con arrastre automático de la casilla 110 desde el periodo anterior)
+function res303(e,ej,per,corte,R,depth=0){
+ const V=m303At(e,ej,per).v,man=k=>parseES(V[k])||0;R=R||calc303(e,ej,per,corte||V.corte||'');
+ const q=k=>R[k]?rr(R[k].q):0;
+ const c27=q('c27'),c42=man('c42'),c43=man('c43'),c44=man('c44'),c45=rr(q('c45')+c42+c43+c44),c46=rr(c27-c45),c58=man('c58'),c76=man('c76'),c64=rr(c46+c58+c76);
+ const c65=V.c65===undefined||V.c65===''?100:(parseES(V.c65)||0),c66=rr(c64*c65/100),c77=V.c77!==undefined&&V.c77!==''?man('c77'):rr(q('c32')+q('c34'));
+ // 110: lo que quedó pendiente de compensar al cierre del periodo anterior (su 87 + su resultado negativo a compensar)
+ let auto110=0,hayAnt=false;
+ if(depth<14){const a=perAnt(ej,per);if(a&&hayDatos303(e,a[0],a[1])){hayAnt=true;const P=res303(e,a[0],a[1],'',null,depth+1);auto110=rr(P.c87+(P.c71<0?Math.max(0,-P.c71-P.c73):0))}}
+ const manual110=V.c110!==undefined&&V.c110!=='',c110=manual110?man('c110'):auto110,c78=man('c78'),c87=rr(c110-c78),c68=man('c68'),c108=man('c108'),c70=man('c70'),c109=man('c109'),c112=man('c112'),c73=man('c73');
+ const c69=rr(c66+c77-c78+c68+c108),c71=rr(c69-c70+c109-c112);
+ return {c27,c42,c43,c44,c45,c46,c58,c76,c64,c65,c66,c77,c110,c78,c87,c68,c108,c70,c109,c112,c69,c71,c73,auto110,hayAnt,manual110};
+}
 function pinta303(){
  const e=empActiva(),el=document.getElementById('p303c'),ej=+A.ejercicio;
  if(!M303.per)M303.per=e&&e.iva==='M'?String(Math.max(1,new Date().getMonth())).padStart(2,'0'):'1T';
  if(!e){el.innerHTML='<h2>Modelo 303</h2><p class="msg">Crea y activa una empresa en Configuración → Crear empresa.</p>';return}
  const reg=m303Reg(e),V=reg.v,O=reg.o,R=calc303(e,ej,M303.per,M303.corte||''),n=(LIBS.SE||[]).length+(LIBS.SR||[]).length;
  const g=k=>R[k]?{b:rr(R[k].b),q:rr(R[k].q)}:{b:0,q:0},man=k=>parseES(V[k])||0;
- // totales y resultado (casillas manuales: 42, 43, 44, 58, 62-63, 65, 74-75, 76, 78, 108, 109, 110, 112, 68, 70)
- const c27=g('c27').q,c42=man('c42'),c43=man('c43'),c44=man('c44');
- const c45=rr(g('c45').q+c42+c43+c44),c46=rr(c27-c45),c58=man('c58'),c76=man('c76'),c64=rr(c46+c58+c76),c65=V.c65===undefined||V.c65===''?100:(parseES(V.c65)||0);
- const c66=rr(c64*c65/100),c77=V.c77!==undefined&&V.c77!==''?man('c77'):rr(g('c32').q+g('c34').q),c110=man('c110'),c78=man('c78'),c87=rr(c110-c78),c68=man('c68'),c108=man('c108'),c70=man('c70'),c109=man('c109'),c112=man('c112');
- const c69=rr(c66+c77-c78+c68+c108),c71=rr(c69-c70+c109-c112);
+ const T=res303(e,ej,M303.per,M303.corte||V.corte||'',R);
+ const {c27,c42,c43,c44,c45,c46,c58,c76,c64,c65,c66,c77,c110,c78,c87,c68,c108,c70,c109,c112,c69,c71,auto110,hayAnt,manual110}=T;
  const box=(n,val,o={})=>{const ed=o.ed,f=val===0&&!o.cero?'':fnum(val);return `<span class="cs${o.k?' cl':''}${o.vd?' vd':''}${o.am?' am':''}${o.rj?' rj':''}${o.mo?' mo':''}${o.bg?' bg':''}"${o.k?` data-c303="${o.k}"`:''}><i>${n}</i>${ed?`<input data-v303="c${n}" value="${esc(V['c'+n]??(val?fnum(val):''))}" inputmode="decimal">`:`<b>${f}</b>`}</span>`};
  const tipo=n=>`<span class="cs tp"><i>${n}</i><b>${TIPOS303[n]||''}</b></span>`;
  const rowDev=([k,b,t,q,lab])=>{const r=g(k);return `<div class="r2 r3l"><span class="lb">${lab}</span>${box(b,r.b,{k:R[k]?k:''})}${tipo(t)}${box(q,r.q,{k:R[k]?k:''})}</div>`};
@@ -1023,7 +1038,7 @@ function pinta303(){
   <div class="r1"><span class="lb">Suma de resultados (46 + 58 + 76)</span>${box('64',c64,{cero:1,rj:1})}</div>
   <div class="r1 p65"><span class="lb">Atribuible a la Administración del Estado · porcentaje</span>${box('65',c65,{ed:1,cero:1})}${box('66',c66,{cero:1})}</div>
   <div class="r1"><span class="lb">IVA a la importación liquidado por la Aduana pendiente de ingreso</span>${box('77',c77,{ed:1})}</div>
-  <div class="r1"><span class="lb">Cuotas a compensar pendientes de periodos anteriores</span>${box('110',c110,{ed:1})}</div>
+  <div class="r1"><span class="lb">Cuotas a compensar pendientes de periodos anteriores${hayAnt?(manual110?` <button class="pill" data-auto110="1" title="Volver al valor del periodo anterior (${fnum(auto110)})">↻ usar el del periodo anterior (${fnum(auto110)})</button>`:' <em class="aut">↻ automático del periodo anterior</em>'):' <em class="aut">sin datos del periodo anterior: a mano</em>'}</span>${box('110',c110,{ed:1})}</div>
   <div class="r1"><span class="lb">Cuotas a compensar de periodos anteriores aplicadas en este periodo</span>${box('78',c78,{ed:1})}</div>
   <div class="r1"><span class="lb">Cuotas a compensar de periodos previos pendientes para periodos posteriores (110 − 78)</span>${box('87',c87,{cero:1})}</div>
   <div class="r1"><span class="lb">Regularización anual conjunta (Estado y Haciendas Forales)</span>${box('68',c68,{ed:1})}</div>
@@ -1046,10 +1061,11 @@ function pinta303(){
 }
 function abrir303(){pinta303();p303.classList.add('show');document.getElementById('back').style.opacity=1}
 function cerrar303(){p303.classList.remove('show');document.getElementById('back').style.opacity=VISTA<0?.3:1}
-p303.addEventListener('click',e=>{if(e.target===p303)return cerrar303();const c=e.target.closest('[data-c303]');if(c){M303.det=M303.det===c.dataset.c303?'':c.dataset.c303;pinta303()}});
+p303.addEventListener('click',e=>{if(e.target===p303)return cerrar303();
+ const b=e.target.closest('[data-auto110]');if(b){const em=empActiva();if(em){delete m303Reg(em).v.c110;save();pinta303()}return}const c=e.target.closest('[data-c303]');if(c){M303.det=M303.det===c.dataset.c303?'':c.dataset.c303;pinta303()}});
 p303.addEventListener('change',e=>{const t=e.target,em=empActiva();
- if(t.id==='s303'){M303.per=t.value;M303.det='';return pinta303()}
- if(t.id==='c303'){M303.corte=t.value;return pinta303()}
+ if(t.id==='s303'){M303.per=t.value;M303.det='';const em0=empActiva();M303.corte=em0?(m303At(em0,+A.ejercicio,t.value).v.corte||''):'';return pinta303()}
+ if(t.id==='c303'){M303.corte=t.value;if(em)m303Reg(em).v.corte=t.value;save();return pinta303()}
  if(t.id==='iban303'&&em){em.iban=t.value.trim().toUpperCase();save();return}
  if(!em)return;
  if(t.dataset.v303){m303Reg(em).v[t.dataset.v303]=t.value;save();return pinta303()}
