@@ -142,7 +142,7 @@ table.sii{width:max-content;min-width:100%;font-size:12px}table.sii td,table.sii
 .aut{font-style:normal;font-size:11px;color:var(--mu);margin-left:4px}
 .cdet td{background:#eef4ff;padding:8px 14px !important}.cdb ul{margin:4px 0 0 18px;padding:0}.cdb li{margin:2px 0}
 .wall.few .row{flex-wrap:nowrap}
-.ext2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start}.exl,.exr{border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:#fff}.exl>h3.mit,.exr>h3.mit{margin:0 0 8px;font:400 22px 'Pathway',sans-serif;color:var(--ac);letter-spacing:.02em}.ext2 .xkg{grid-template-columns:repeat(auto-fit,minmax(112px,1fr))}.ext2 .xban{margin-bottom:10px}.ext2 .xkg{grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:10px}.xbox{border-radius:14px}.exl,.exr{min-width:0}
+.ext2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start}.exl,.exr{border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:#fff}.exl>h3.mit,.exr>h3.mit{margin:0 0 8px;font:400 22px 'Pathway',sans-serif;color:var(--ac);letter-spacing:.02em}.ext2 .xkg{grid-template-columns:repeat(auto-fit,minmax(112px,1fr))}.ext2 .xban{margin-bottom:10px}.rw td.z-o,.rw th.z-o{background:#fff1e0}.rw td.z-b,.rw th.z-b{background:#e6f0ff}.rw td.z-v,.rw th.z-v{background:#e9f7ee}.rw td.z-y,.rw th.z-y{background:#fff8d6}.rw td.z-r,.rw th.z-r{background:#fdeaea}.rw td.z-o input,.rw td.z-b input,.rw td.z-v input,.rw td.z-y input,.rw td.z-r input{background:transparent}.ext2 .xkg{grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:10px}.xbox{border-radius:14px}.exl,.exr{min-width:0}
 .rt{margin:0 0 6px;font:400 17px 'Pathway',sans-serif;color:var(--ac);letter-spacing:.02em}.exr .rt{margin-top:14px}.exr .rt:first-child,.exl .rt:first-child{margin-top:0}
 .exw{max-height:62vh}.rw{max-height:34vh;overflow:auto;margin-bottom:6px}.rw table{width:max-content;min-width:100%;font-size:12px}.rw th{white-space:normal;min-width:92px;vertical-align:bottom}.rw td{white-space:nowrap}
 .cod{display:inline-block;background:#eaf2ff;border:1px solid var(--line);border-radius:5px;padding:0 6px;font-size:11px;color:var(--ac)}.dif{color:#c0392b;font-weight:700}.rx{width:90px;text-align:right;background:#fff;border:1px solid var(--line);border-radius:5px;padding:2px 4px;font:inherit;font-size:12px}
@@ -1316,9 +1316,13 @@ function movsCuenta(e,x){
 const aArr=l=>[l.fecha,l.cuenta,l.asiento,l.desc,l.debe,l.haber];
 const colCls=([t,c,lab])=>/^Diferencia \(/.test(lab)?' col-dif':t==='a'&&/^(Total )?Saldo (cuenta|acumulado)$/i.test(lab)?' col-sal':'';
 // ---- Columnas del resumen configurables por cuenta (como en Herogra Gestión) ----
-const OPS_COL=[['debe','Debe'],['haber','Haber'],['formula','Fórmula del mes'],['saldo','Saldo cuenta'],['nomina','Importe de nómina'],['acum','Acumulado']];
-const MES_COL=[[0,'el mismo mes'],[1,'el mes siguiente'],[-1,'el mes anterior']];
-const NOM_CAMPOS=['Líquido','Salarios','Retenciones','SS empresa','SS trabajador','SS empresa + trabajador'];
+const OPS_COL=[['debe','Debe'],['haber','Haber'],['suma','Suma'],['resta','Resta'],['saldo','Saldo cuenta'],['saldomes','Saldo del mes'],['acum','Acumulado'],['nomina','Importe de nómina'],['m111','Modelo 111'],['m115','Modelo 115'],['m123','Modelo 123'],['m303','Modelo 303'],['m303c','Modelo 303 a compensar'],['m303p','Modelo 303 a pagar'],['m200','Modelo 200'],['m200p','Modelo 200 a pagar'],['m200d','Modelo 200 a devolver'],['m202','Modelo 202'],['libsn','Libro IVA soportado nacional'],['libsi','Libro IVA soportado intracom.'],['libsd','Libro IVA soportado DUAs'],['librep','Libro IVA repercutido'],['m583','Modelo 583'],['m592','Modelo 592'],['formula','Fórmula del mes']];
+const OPS_MAN=new Set(['m111','m115','m123','m303','m303c','m303p','m200','m200p','m200d','m202','m583','m592']);
+const OPS_LIB={libsn:0,libsi:0,libsd:0,librep:0};
+const OPS_TOT=new Set(['debe','haber','suma','resta','saldomes','nomina','formula','m111','m115','m123','m303','m303c','m303p','m200','m200p','m200d','m202','libsn','libsi','libsd','librep','m583','m592']);
+const ACREEDORA=c=>/^(465|475|476|477)/.test(String(c).replace(/\D/g,''));
+const MES_COL=[[0,'el mismo mes'],[1,'el mes siguiente'],[12,'el año siguiente']];
+const NOM_CAMPOS=['Líquido','Total devengado','Total Seguridad Social','Salarios','Retenciones','SS empresa','SS trabajador','SS empresa + trabajador'];
 const PER_RES=[['empresa','Según la empresa (meses)'],['mes','Meses'],['tri','Trimestres'],['ano','Años']];
 // columnas por defecto: las del resumen de Herogra Gestión convertidas al editor
 function colsDefecto(e,x){
@@ -1358,28 +1362,35 @@ function calcCustom(e,x,cols,perSel,movObjs,ovr){
  const siglas=cols.map(c=>String(c.s||'').trim().toUpperCase());
  const suma=(i,t0,t1,campo)=>rr(todos.filter(l=>l.ms>=t0&&l.ms<t1&&(!siglas[i]||l.ast.startsWith(siglas[i]))).reduce((s,l)=>s+l[campo],0));
  const shift=(T,key,n)=>{let kk=key;const f=n>0?(k)=>{const [a,b]=rangoDe(T,k);return perDe(T,new Date(b))}:(k)=>perAnterior(T,k);for(let z=0;z<Math.abs(n);z++)kk=f(kk);return kk};
- const keys=new Set();todos.forEach(l=>{const p=perDe(T,new Date(l.ms));keys.add(p);for(const c of cols){if(c.mes===1)keys.add(perAnterior(T,p));if(c.mes===-1)keys.add(shift(T,p,1))}});
- const acum={},filas=[];
+ const paso=c=>c.mes===12?(T==='mes'?12:T==='tri'?4:1):c.mes===1?1:0;
+ const keys=new Set();todos.forEach(l=>{const p=perDe(T,new Date(l.ms));keys.add(p);for(const c of cols){const n=paso(c);if(n)keys.add(shift(T,p,-n))}});
+ const nat=ACREEDORA(x.c)?-1:1,hayMes=cols.findIndex(c=>c.op==='saldomes');
+ const libSum=(arr,t0,t1,ok)=>rr((arr||[]).filter(l=>{const m=Date.parse(l.fecha);return m>=t0&&m<t1&&ok(String(l.codigo||''))}).reduce((s,l)=>s+(+l.cuota||0),0));
+ const acum={},sal={},filas=[];
  [...keys].sort().forEach(key=>{const [t0,t1]=rangoDe(T,key),v=[],ov={};
   cols.forEach((c,i)=>{
-   if(c.op==='debe'||c.op==='haber'){let a=t0,b=t1;if(c.mes===1){const nk=shift(T,key,1);[a,b]=rangoDe(T,nk)}else if(c.mes===-1){const pk=perAnterior(T,key);[a,b]=rangoDe(T,pk)}v[i]=suma(i,a,b,c.op)}
-   else if(c.op==='saldo')v[i]=rr(todos.filter(l=>l.ms<t1).reduce((s,l)=>s+l.debe-l.haber,0));
+   if(['debe','haber','suma','resta','saldomes'].includes(c.op)){let a=t0,b=t1;const n=paso(c);if(n){const nk=shift(T,key,n);[a,b]=rangoDe(T,nk)}
+    if(c.op==='debe'||c.op==='haber')v[i]=suma(i,a,b,c.op);else if(c.op==='suma')v[i]=rr(suma(i,a,b,'debe')+suma(i,a,b,'haber'));else if(c.op==='resta')v[i]=rr(-(suma(i,a,b,'debe')+suma(i,a,b,'haber')));else v[i]=rr(nat*(suma(i,a,b,'debe')-suma(i,a,b,'haber')))}
+   else if(c.op==='saldo'){v[i]=hayMes>=0?'__sm':rr(nat*todos.filter(l=>l.ms<t1).reduce((s,l)=>s+l.debe-l.haber,0))}
+   else if(OPS_LIB[c.op]!==undefined){const n=paso(c);let a=t0,b=t1;if(n){[a,b]=rangoDe(T,shift(T,key,n))}
+    v[i]=c.op==='librep'?libSum(LIBS.E,a,b,()=>true):libSum(LIBS.R,a,b,cd=>c.op==='libsi'?/^S\.UE/.test(cd):c.op==='libsd'?/DUA|\.IM/.test(cd):!/^S\.UE|DUA|\.IM|^I\./.test(cd))||null}
    else v[i]=null;
    const o=ovr[key]?.[i];if(o!==undefined&&o!==null&&o!==''&&c.op!=='formula'&&c.op!=='acum'){v[i]=+o;ov[i]=1}});
+  cols.forEach((c,i)=>{if(c.op==='saldo'&&v[i]==='__sm'){sal[i]=rr((sal[i]||0)+(v[hayMes]||0));v[i]=sal[i];const o=ovr[key]?.[i];if(o!==undefined&&o!==null&&o!==''){v[i]=+o;sal[i]=v[i];ov[i]=1}}});
   cols.forEach((c,i)=>{if(c.op==='formula'){v[i]=evalFormula(c.f,v);const o=ovr[key]?.[i];if(o!==undefined&&o!==null&&o!==''){v[i]=+o;ov[i]=1}}});
-  cols.forEach((c,i)=>{if(c.op==='acum'){const r=c.ref!==undefined?c.ref:i-1,b=v[r];if(b!==null&&b!==undefined)acum[i]=rr((acum[i]||0)+b);v[i]=b===null||b===undefined?null:acum[i]||0;const o=ovr[key]?.[i];if(o!==undefined&&o!==null&&o!==''){v[i]=+o;acum[i]=v[i];ov[i]=1}}});
+  cols.forEach((c,i)=>{if(c.op==='acum'){const dI=cols.findIndex((q,j)=>j!==i&&/^dif/i.test(q.n||'')),r=c.ref!==undefined?c.ref:dI>=0?dI:i-1,b=v[r];if(b!==null&&b!==undefined)acum[i]=rr((acum[i]||0)+b);v[i]=b===null||b===undefined?null:acum[i]||0;const o=ovr[key]?.[i];if(o!==undefined&&o!==null&&o!==''){v[i]=+o;acum[i]=v[i];ov[i]=1}}});
   filas.push({key,lbl:etiqPer(T,key),v,ov})});
  return {filas,T};
 }
 function resumenCustomHTML(e,x,movObjs,CF){
  const cols=colsEfectivas(e,x,CF),R=calcCustom(e,x,cols,CF.perRes,movObjs,CF.res.cust||{}),z=v=>v===null||v===undefined||Math.abs(v)<.005?'':fnum(v);
- const clsCol=(c,i)=>c.op==='formula'&&/dif/i.test(c.n)?' col-dif':c.op==='saldo'||(c.op==='acum'&&/saldo/i.test(c.n))?' col-sal':'';
+ const clsCol=(c,i)=>c.op==='formula'&&/dif/i.test(c.n)?' col-dif':c.op==='saldo'||c.op==='acum'?' z-y':c.op==='debe'?' z-o':c.op==='haber'?' z-b':c.op==='saldomes'?' z-v':/^m\d/.test(c.op)?' z-r':'';
  const head=cols.map((c,i)=>`<th class="${clsCol(c,i)}">${esc(c.n||'C'+(i+1))}</th>`).join('');
  const anos=[...new Set(R.filas.map(f=>f.key.slice(0,4)))];
  const cuerpo=anos.map(y=>{const rs=R.filas.filter(f=>f.key.slice(0,4)===y);
   const tr=rs.map(f=>`<tr><td class="pp">${esc(f.lbl)}</td>${cols.map((c,i)=>`<td class="in${clsCol(c,i)}"><input class="rx${f.ov[i]?' ed':''}${c.op==='formula'&&/dif/i.test(c.n)&&f.v[i]&&Math.abs(f.v[i])>.01?' dif':''}" data-rs="cust§${f.key}§${i}" value="${esc(z(f.v[i]))}" placeholder="-"></td>`).join('')}</tr>`).join('');
   if(R.T==='ano')return tr;
-  return `${tr}<tr class="ttot"><td class="pp">TOTAL ${y}</td>${cols.map((c,i)=>`<td class="n${clsCol(c,i)}">${c.op==='debe'||c.op==='haber'||c.op==='nomina'?z(rr(rs.reduce((s,f)=>s+(f.v[i]||0),0))):''}</td>`).join('')}</tr>`}).join('');
+  return `${tr}<tr class="ttot"><td class="pp">TOTAL ${y}</td>${cols.map((c,i)=>`<td class="n${clsCol(c,i)}">${OPS_TOT.has(c.op)?z(rr(rs.reduce((s,f)=>s+(f.v[i]||0),0))):''}</td>`).join('')}</tr>`}).join('');
  return `<h3 class="rt">RESUMEN POR PERIODO ${esc(x.t).toUpperCase()}</h3>${R.filas.length?`<div class="tw rw"><table class="dl"><thead><tr><th>${R.T==='ano'?'Ejercicio':'Periodo'}</th>${head}</tr></thead><tbody>${cuerpo}</tbody></table></div>`:'<p class="msg">Sin movimientos.</p>'}<p class="msg">Resumen con las columnas configuradas arriba. Cualquier importe se puede teclear (queda en azul); vacío = vuelve al calculado.</p>`;
 }
 function editorColsHTML(e,x,CF){
@@ -1390,7 +1401,8 @@ function editorColsHTML(e,x,CF){
   <td class="ec">${c.op==='formula'?`<input data-ecf="${i}|f" value="${esc(c.f||'')}" placeholder="C1+C2-C3">`:c.op==='nomina'?sel(NOM_CAMPOS.map(v=>[v,v]),c.f||'Líquido',`data-ecf="${i}|f"`):'<span class="msg">—</span>'}</td></tr>`).join('');
  return `<div class="leyenda"><span><i style="background:#fff;border:1px solid var(--line)"></i> Datos</span><span><i style="background:#fff2d8"></i> Se puede teclear</span><span><i style="background:#e6eaf2"></i> Calculado por la app</span></div>
  <div class="tw"><table class="dl ect"><thead><tr><th>Col</th><th>Nombre</th><th>Siglas de los asientos</th><th>Operación</th><th>Mes de los movimientos</th><th>Nómina / fórmula</th></tr></thead><tbody>${filas}</tbody></table></div>
- <div class="bar" style="margin-top:8px"><label style="flex-direction:row;align-items:center;gap:6px"><b>Periodo del resumen</b>${sel(PER_RES,CF.perRes||'empresa','data-ecp="1"')}</label><button class="ghost" data-ec="add|0">+ columna</button><button class="ghost" data-ec="rem|0">− columna</button>${CF.cols?'<button class="ghost" data-ec="reset|0">Volver a las columnas de Herogra Gestión</button>':''}</div>`;
+ <div class="bar" style="margin-top:8px"><label style="flex-direction:row;align-items:center;gap:6px"><b>Periodo del resumen</b>${sel(PER_RES,CF.perRes||'empresa','data-ecp="1"')}</label><button class="ghost" data-ec="add|0">+ columna</button><button class="ghost" data-ec="rem|0">− columna</button>${CF.cols?'<button class="ghost" data-ec="reset|0">Volver a las columnas de Herogra Gestión</button>':''}</div>
+ <div class="msg" style="margin-top:6px">Siglas: prefijo del número de asiento (vacío = todos). Suma = debe + haber; Resta = −(debe + haber). Saldo cuenta y Acumulado van sumando mes a mes según la naturaleza de la cuenta. Saldo del mes = movimiento neto del mes con el mismo signo que Saldo cuenta (acreedora: haber − debe; deudora: debe − haber). Los modelos se escriben a mano hasta que exista «Liquidaciones presentadas». Los libros de IVA salen de los libros cargados. Fórmula: C1+C2-C3 con las columnas del mismo mes. Colores: Debe naranja, Haber azul, Saldo del mes verde, Saldo cuenta y Acumulado amarillo, Modelo rojo.</div>`;
 }
 
 // resumen de un tipo, con los importes escritos a mano (CF.res) y filas por año con su total
