@@ -50,7 +50,7 @@ input,select{background:#f6f9ff;border:1px solid var(--line);color:var(--tx);bor
 .ok{color:var(--ac);font-size:13px}
 
 .big{width:100%;max-width:none;max-height:92vh;overflow:auto}
-.big h2{margin-bottom:14px}
+.big h2{margin-bottom:14px;padding-left:72px}
 .bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
 .bar input,.bar select{padding:7px 9px;font-size:13px}
 .bar input[type=search]{width:120px}
@@ -94,7 +94,7 @@ table.dl td.n input,table.dl th.n{text-align:right}
 #pdet h4{margin:14px 0 6px;font:400 18px 'Pathway',sans-serif}
 table.ajus tbody tr[data-r]{cursor:pointer}table.ajus tbody tr[data-r]:hover td{background:#e6efff}
 .pill.on{background:var(--ac);color:#fff;border-color:var(--ac)}
-@media(max-width:1700px){.big h2{margin-left:46px}}
+
 .hlogo{height:24px;vertical-align:middle;margin-right:6px}
 .logoprev{display:flex;align-items:end;gap:8px}.logoprev img{max-height:48px;max-width:160px;border:1px solid var(--line);border-radius:6px;background:#fff;padding:2px}
 #fe{display:block}
@@ -1646,29 +1646,34 @@ idbBk('readonly',s=>s.get('h')).then(h=>{BKH=(h&&h.kind==='directory')?h:null;pi
 
 
 // ================= Modo de trabajo: local o web con repositorio de GitHub =================
-const GHK='conta-gh';let GH={modo:'local',repo:'',rama:'main',ruta:'conta-datos.json',token:'',privado:null};try{GH={...GH,...JSON.parse(localStorage.getItem(GHK)||'{}')}}catch(_){}
+const GHK='conta-gh';let GH={modo:'local',repo:'',rama:'main',ruta:'conta-datos.json',token:'',clave:'',privado:null};try{GH={...GH,...JSON.parse(localStorage.getItem(GHK)||'{}')}}catch(_){}
 const ghGuarda=()=>{try{localStorage.setItem(GHK,JSON.stringify(GH))}catch(_){}};
 const ghB64=t=>btoa(unescape(encodeURIComponent(t))),ghRuta=()=>String(GH.ruta||'conta-datos.json').replace(/^\/+/,'').split('/').map(encodeURIComponent).join('/');
+
+const b64u=u=>btoa(String.fromCharCode(...new Uint8Array(u))),u64=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
+async function claveDe(pw,salt){const m=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:200000,hash:'SHA-256'},m,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+async function cifra(txt,pw){const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12)),k=await claveDe(pw,salt),d=await crypto.subtle.encrypt({name:'AES-GCM',iv},k,new TextEncoder().encode(txt));return JSON.stringify({app:'Conta',cifrado:true,v:1,salt:b64u(salt),iv:b64u(iv),datos:b64u(d)})}
+async function descifra(j,pw){try{const k=await claveDe(pw,u64(j.salt)),d=await crypto.subtle.decrypt({name:'AES-GCM',iv:u64(j.iv)},k,u64(j.datos));return new TextDecoder().decode(d)}catch(_){throw new Error('La contraseña no es correcta o el archivo está dañado.')}}
 async function ghApi(url,opt={}){if(!GH.token)throw new Error('Falta el token de acceso.');const r=await fetch('https://api.github.com'+url,{...opt,headers:{Accept:'application/vnd.github+json','Authorization':'Bearer '+GH.token,'X-GitHub-Api-Version':'2022-11-28',...(opt.headers||{})}});
  if(!r.ok){let m='';try{m=(await r.json()).message}catch(_){}throw new Error(r.status===401?'El token no es válido.':r.status===403?'El token no tiene permiso (necesita «Contents: lectura y escritura» en ese repositorio).':r.status===404?'No se encuentra el repositorio, la rama o el archivo, o el token no llega a él.':(m||('Error '+r.status)))}return r}
 async function ghRepo(){if(!/^[\w.-]+\/[\w.-]+$/.test(GH.repo||''))throw new Error('Escribe el repositorio como propietario/nombre.');const j=await (await ghApi('/repos/'+GH.repo)).json();GH.privado=!!j.private;ghGuarda();
- if(!j.private)throw new Error('El repositorio es PÚBLICO: no se usará, porque cualquiera vería los datos de las empresas. Usa un repositorio privado.');if(j.permissions&&j.permissions.push===false)throw new Error('El token no puede escribir en ese repositorio.');return j}
+if(j.permissions&&j.permissions.push===false)throw new Error('El token no puede escribir en ese repositorio.');return j}
 async function ghSha(){try{const j=await (await ghApi(`/repos/${GH.repo}/contents/${ghRuta()}?ref=${encodeURIComponent(GH.rama||'main')}`)).json();return j.sha||null}catch(e){if(/No se encuentra/.test(e.message))return null;throw e}}
-async function ghSubir(txt){await ghRepo();const sha=await ghSha();await ghApi(`/repos/${GH.repo}/contents/${ghRuta()}`,{method:'PUT',body:JSON.stringify({message:'Copia de seguridad de Conta '+new Date().toISOString().slice(0,10),content:ghB64(txt),branch:GH.rama||'main',...(sha?{sha}:{})})})}
-async function ghBajar(){await ghRepo();const r=await ghApi(`/repos/${GH.repo}/contents/${ghRuta()}?ref=${encodeURIComponent(GH.rama||'main')}`,{headers:{Accept:'application/vnd.github.raw+json'}});return await r.text()}
+async function ghSubir(txt){const info=await ghRepo();const publico=!info.private;if(publico&&!GH.clave)throw new Error('El repositorio es público: escribe una contraseña de cifrado. Los datos se suben cifrados y, sin contraseña, no se sube nada.');if(GH.clave)txt=await cifra(txt,GH.clave);const sha=await ghSha();await ghApi(`/repos/${GH.repo}/contents/${ghRuta()}`,{method:'PUT',body:JSON.stringify({message:'Copia de seguridad de Conta '+new Date().toISOString().slice(0,10),content:ghB64(txt),branch:GH.rama||'main',...(sha?{sha}:{})})})}
+async function ghBajar(){await ghRepo();const r=await ghApi(`/repos/${GH.repo}/contents/${ghRuta()}?ref=${encodeURIComponent(GH.rama||'main')}`,{headers:{Accept:'application/vnd.github.raw+json'}});let t=await r.text();const j=JSON.parse(t);if(j&&j.cifrado){if(!GH.clave)throw new Error('El archivo está cifrado: escribe la contraseña de cifrado.');t=await descifra(j,GH.clave)}return t}
 function pintaModo(){const n=document.getElementById('modo');if(!n)return;const rp=GH.modo==='repo';
  n.innerHTML=`<b>Dónde trabaja Conta</b>
  <label class="ck3" style="margin-top:6px"><input type="radio" name="gmodo" value="local"${rp?'':' checked'}> Local: los datos se guardan en este equipo</label>
  <label class="ck3"><input type="radio" name="gmodo" value="repo"${rp?' checked':''}> Web con repositorio: la copia de seguridad se guarda en un repositorio de GitHub</label>
  ${rp?`<div class="idf" style="grid-template-columns:1.3fr .6fr 1fr;margin-top:8px"><label>Repositorio (propietario/nombre)<input data-gh="repo" value="${esc(GH.repo)}" placeholder="mi-usuario/conta-datos"></label><label>Rama<input data-gh="rama" value="${esc(GH.rama||'main')}"></label><label>Archivo<input data-gh="ruta" value="${esc(GH.ruta||'conta-datos.json')}"></label></div>
- <div class="idf" style="grid-template-columns:1fr;margin-top:6px"><label>Token de acceso de GitHub (permiso «Contents» de lectura y escritura solo en ese repositorio)<input type="password" data-gh="token" value="${esc(GH.token||'')}" placeholder="github_pat_…" autocomplete="off"></label></div>
- <span>El repositorio tiene que ser <b style="font-size:13px">privado</b>: Conta se niega a escribir en uno público. El token se guarda solo en este navegador. ${GH.privado===true?'Último control: repositorio privado.':''}</span>
+ <div class="idf" style="grid-template-columns:1fr 1fr;margin-top:6px"><label>Token de acceso de GitHub (permiso «Contents» de lectura y escritura solo en ese repositorio)<input type="password" data-gh="token" value="${esc(GH.token||'')}" placeholder="github_pat_…" autocomplete="off"></label><label>Contraseña de cifrado (obligatoria si el repositorio es público)<input type="password" data-gh="clave" value="${esc(GH.clave||'')}" autocomplete="off"></label></div>
+ <span>El repositorio puede ser público o privado. Si es <b style="font-size:13px">público</b>, los datos se suben cifrados (AES-256) con la contraseña: guárdala aparte, sin ella no se pueden recuperar. El token y la contraseña se guardan solo en este navegador. ${GH.privado===true?'Último control: repositorio privado.':GH.privado===false?'Último control: repositorio público (datos cifrados).':''}</span>
  <div class="acts" style="margin-top:8px;flex-wrap:wrap"><button type="button" class="ghost" id="ghprobar">Probar conexión</button><button type="button" class="ghost" id="ghbajar">Cargar los datos del repositorio…</button><span class="msg" id="ghmsg" style="margin:0"></span></div>`:''}`}
 document.getElementById('panel').addEventListener('change',ev=>{const t=ev.target;
  if(t.name==='gmodo'){GH.modo=t.value;ghGuarda();pintaModo();pintaCopia();return}
  if(t.dataset&&t.dataset.gh){GH[t.dataset.gh]=t.value.trim();if(t.dataset.gh==='repo')GH.privado=null;ghGuarda()}});
 document.getElementById('panel').addEventListener('click',async ev=>{const id=ev.target.id,m=document.getElementById('ghmsg'),say=(x,er)=>{if(m){m.textContent=x;m.className='msg'+(er?' err':'')}};
- if(id==='ghprobar'){say('Comprobando…');try{const j=await ghRepo();pintaModo();const mm=document.getElementById('ghmsg');if(mm){mm.textContent=`Conexión correcta con ${j.full_name} (privado).`}}catch(e){say(e.message,1)}return}
+ if(id==='ghprobar'){say('Comprobando…');try{const j=await ghRepo();pintaModo();const mm=document.getElementById('ghmsg');if(mm){mm.textContent=`Conexión correcta con ${j.full_name} (${j.private?'privado':'público: los datos se subirán cifrados'}).`}}catch(e){say(e.message,1)}return}
  if(id==='ghbajar'){say('Descargando…');try{const txt=await ghBajar(),c=JSON.parse(txt);if(c.app!=='Conta'||typeof c.datos!=='string')throw new Error('El archivo del repositorio no es una copia de Conta');JSON.parse(c.datos);
    if(!confirm(`Esto sustituye TODOS los datos actuales por los del repositorio (copia del ${bkFmt(c.fecha)}). ¿Continuar?`))return say('');localStorage.setItem(KEY,c.datos);location.reload()}catch(e){say(e.message,1)}}});
 

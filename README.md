@@ -42,4 +42,4 @@ En **Ajustes** se ve si la app está en web o en local, y dónde se guarda la co
 
 ## Modo de trabajo
 
-En **Ajustes** se elige entre **Local** (datos en este equipo) y **Web con repositorio**: la copia de seguridad diaria se guarda en un archivo de un repositorio de GitHub (propietario/nombre, rama y archivo) con un token de acceso. El repositorio tiene que ser **privado**; Conta se niega a escribir en uno público. El token se guarda solo en el navegador.
+En **Ajustes** se elige entre **Local** (datos en este equipo) y **Web con repositorio**: la copia de seguridad diaria se guarda en un archivo de un repositorio de GitHub (propietario/nombre, rama y archivo) con un token de acceso. El repositorio puede ser público o privado. Si es **público**, los datos se suben **cifrados** (AES-256, contraseña que eliges tú) y, sin contraseña, no se sube nada. El token y la contraseña se guardan solo en el navegador; guarda la contraseña aparte, porque sin ella no se recuperan los datos.
