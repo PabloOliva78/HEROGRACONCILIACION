@@ -36,7 +36,7 @@ header{position:fixed;top:0;left:0;right:0;z-index:5;display:grid;grid-template-
 .c.on{border-color:var(--ac);cursor:pointer}
 .c.on:hover{box-shadow:0 22px 44px rgba(31,95,224,.35)}
 .hint{position:fixed;left:28px;bottom:26px;z-index:5;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--tx)}
-.panel{position:fixed;inset:0;z-index:10;background:rgba(220,232,252,.75);backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;padding:20px}
+.panel{position:fixed;inset:0;z-index:10;background:rgba(220,232,252,.75);backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;padding:12px}
 .panel.show{display:flex}
 .box{width:min(560px,100%);background:linear-gradient(165deg,var(--card),var(--card2));border:1px solid var(--line);border-radius:16px;padding:28px;user-select:text}
 .box h2{font:400 40px/1 'Pathway','Segoe UI',system-ui,sans-serif;margin:0 0 20px}
@@ -49,7 +49,7 @@ input,select{background:#f6f9ff;border:1px solid var(--line);color:var(--tx);bor
 .ghost{background:none;border:1px solid var(--line);color:var(--mu);border-radius:8px;padding:10px 16px;cursor:pointer;font:inherit}
 .ok{color:var(--ac);font-size:13px}
 
-.big{width:min(1700px,100%);max-height:92vh;overflow:auto}
+.big{width:100%;max-width:none;max-height:92vh;overflow:auto}
 .big h2{margin-bottom:14px}
 .bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
 .bar input,.bar select{padding:7px 9px;font-size:13px}
@@ -84,7 +84,7 @@ table.ajus .sz{display:block;visibility:hidden;height:0;overflow:hidden;white-sp
 table.ajus tr:not(.nv) td input{position:absolute;left:0;top:0;width:100%;height:100%;min-width:0;box-sizing:border-box;padding:0 6px}
 table.ajus tr.nv td input{min-width:96px}
 table.ajus th{padding:8px 10px}
-table.ajus td:last-child{padding:0 4px}
+table.ajus td:last-child{padding:0 6px;min-width:84px}
 .dg{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-bottom:10px}
 .dg label{display:flex;flex-direction:column;font-size:12px;color:var(--mu);gap:3px}
 table.dl{width:100%;border-collapse:collapse}table.dl td,table.dl th{padding:4px 6px}
@@ -389,7 +389,7 @@ function pintaCtl(f){
 function tabla(){
  const f=lineas(),ej=A.ejercicio;
  const sr=f.filter(([l])=>!/^(R\.)?I\./.test(l.codigo)),sum=k=>rr(sr.reduce((a,[l])=>a+l[k],0));
- const filas=f.slice(0,LIM).map(([l,i])=>`<tr data-r="${i}" class="${ISS.get(i)==='e'?'er':ISS.get(i)==='a'?'av':''}">${COLS.map(([k,,c])=>`<td class="${c||''}"><span class="sz">${esc(val(l,k))}</span><input data-e="${i}|${k}" value="${esc(val(l,k))}" readonly tabindex="-1"></td>`).join('')}<td></td></tr>`).join('');
+ const filas=f.slice(0,LIM).map(([l,i])=>`<tr data-r="${i}" class="${ISS.get(i)==='e'?'er':ISS.get(i)==='a'?'av':''}">${COLS.map(([k,,c])=>`<td class="${c||''}"><span class="sz">${esc(val(l,k))}</span><input data-e="${i}|${k}" value="${esc(val(l,k))}" readonly tabindex="-1"></td>`).join('')}<td><button class="pill" data-del="${i}">✕ línea</button></td></tr>`).join('');
  const nv=NV?`<tr class="nv">${[['fecha','dd/mm/aaaa'],['','' ],['','' ],['factura','nº factura'],['nif','NIF'],['nombre','nombre'],['codigo','código'],['base','base','n'],['pct','% IVA','n'],['cuota','cuota (auto)','n']].map(([k,p,c])=>k?`<td class="${c||''}"><input data-nv="${k}" placeholder="${p}" value="${esc(NV[k]??'')}"></td>`:'<td></td>').join('')}<td><button class="pill" data-nvok>✔ Añadir</button> <button class="pill" data-nvx>✕</button></td></tr>`:'';
  const tot=f.length?`<tr class="tot"><td colspan="7">Total (sin retenciones)</td><td class="n">${fnum(sum('base'))}</td><td></td><td class="n">${fnum(sum('cuota'))}</td><td></td></tr>`:'';
  const mas=f.length>LIM?`<tr><td colspan="11" style="text-align:center;padding:10px">Se muestran ${LIM} de ${f.length}. <button class="pill" data-mas>Mostrar 500 más</button> <button class="pill" data-mas="all">Todas</button></td></tr>`:'';
