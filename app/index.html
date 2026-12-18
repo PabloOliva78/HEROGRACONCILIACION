@@ -147,6 +147,14 @@ table.sii{width:max-content;min-width:100%;font-size:12px}table.sii td,table.sii
 .exw{max-height:62vh}.rw{max-height:34vh;overflow:auto;margin-bottom:6px}.rw table{width:max-content;min-width:100%;font-size:12px}.rw th{white-space:normal;min-width:92px;vertical-align:bottom}.rw td{white-space:nowrap}
 .cod{display:inline-block;background:#eaf2ff;border:1px solid var(--line);border-radius:5px;padding:0 6px;font-size:11px;color:var(--ac)}.dif{color:#c0392b;font-weight:700}.rx{width:90px;text-align:right;background:#fff;border:1px solid var(--line);border-radius:5px;padding:2px 4px;font:inherit;font-size:12px}
 @media(max-width:1100px){.ext2{grid-template-columns:1fr}}
+.xban{border:1px solid var(--line);border-radius:12px;padding:10px 14px;background:linear-gradient(135deg,#f2f7ff,#e7f0ff);margin-bottom:10px}.xsel{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-bottom:4px}.xcta{font:400 24px 'Pathway',sans-serif;color:var(--ac)}.xp{font-size:13px;color:var(--mu);display:flex;gap:6px;align-items:center}.xp select,.xp input{padding:3px 6px;font-size:13px}
+.xkg{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}.xk{background:#fff;border:1px solid var(--line);border-top:3px solid #98a2b3;border-radius:8px;padding:6px 10px}.xkt{font-size:11px;color:var(--mu);text-transform:uppercase;letter-spacing:.05em}.xkv{font:400 22px 'Pathway',sans-serif}.xest{font-size:11px;padding:1px 8px;border-radius:99px}.xest.ok{background:#dff5e8;color:#17703a}.xest.ko{background:#fde4e4;color:#a32b2b}
+table.mov td.in input{width:100%;min-width:60px;background:transparent;border:1px solid transparent;border-radius:4px;padding:3px 4px;color:var(--tx);font:inherit;font-size:12px}table.mov td.cto input{min-width:170px}table.mov td.n input{text-align:right}table.mov td.in input:focus{border-color:var(--ac);background:#fff}input.ed{color:#1f5fe0 !important;font-weight:700}
+table.mov td.c3{text-align:center;white-space:nowrap}table.mov tr.cf-ok td{background:#e8f6ec}table.mov tr.cf-ko td{background:#fdeeee}table.mov tr.manual td{font-style:italic}table.mov tr.nv td{background:#eef4ff}
+.rw td.in{padding:1px 2px}.rw .rx{width:100%;min-width:80px;text-align:right;background:transparent;border:1px solid transparent;font:inherit;font-size:12px;padding:3px 4px;color:var(--tx)}.rw .rx:focus{border-color:var(--ac);background:#fff}.rw .rx.ed{color:#1f5fe0;font-weight:700}.rw .rx.dif{color:#c0392b;font-weight:700}
+.rw td.pp,.rw tr.ttot td.pp{font-weight:700;white-space:nowrap}.rw tr.ttot td{background:#eaf2ff;font-weight:700}.col-dif{background:#fff7e0 !important}.col-sal{background:#e9f7ee !important}th.col-dif,th.col-sal{color:var(--tx)}
+@media(max-width:1100px){.xkg{grid-template-columns:repeat(2,1fr)}}
+table.mov td:first-child input{min-width:92px}table.mov td:nth-child(2) input{min-width:70px}table.mov{width:max-content;min-width:100%}table.mov td,table.mov th{white-space:nowrap}
 </style>
 </head>
 <body>
@@ -1235,7 +1243,7 @@ const perAnterior=(T,key)=>{if(T==='ano')return String(+key-1);const y=+key.slic
  if(T==='tri'){const q=+key[5];return q===1?`${y-1}-4T`:`${y}-${q-1}T`}const m=+key.slice(5);return m===1?`${y-1}-12`:`${y}-${String(m-1).padStart(2,'0')}`};
 const etiqPer=(T,key)=>T==='ano'?key:`${key.slice(5)}-${key.slice(0,4)}`;
 // cálculo del resumen de un tipo (cfg) para los movimientos de la cuenta
-function calcResumen(e,k,C,mov){
+function calcResumen(e,k,C,mov,ovR){ovR=ovR||{};
  const sigla=(e.siglas||'').toUpperCase(),pref=C.cta;
  const todos=mov.map(m=>{const dig=String(m[1]).split('-')[0].replace(/\D/g,'');const l={fecha:m[0],cuenta:m[1],digitos:dig,asiento:m[2],desc:m[3],debe:m[4],haber:m[5]};l.asiento=prefAsiento(l,sigla);return {...l,ms:Date.parse(l.fecha)}})
   .filter(l=>casaCta(pref,l.digitos)&&!isNaN(l.ms)).sort((a,b)=>a.ms-b.ms||String(a.asiento).localeCompare(String(b.asiento)));
@@ -1246,21 +1254,24 @@ function calcResumen(e,k,C,mov){
  const suma=(code,t0,t1)=>rr(todos.filter(l=>l._tipo===code&&l.ms>=t0&&l.ms<t1).reduce((s,l)=>s+l.debe+l.haber,0));
  const man=(e.resMan||{})[k]||{},acum={},filas=[];
  [...keys].sort().forEach(key=>{const [t0,t1]=rangoDe(T,key),v={};
+  const ovD=(key,c)=>{const z=ovR[key]?.[c];return z===undefined||z===null||z===''?undefined:+z};
+  const ovs={};
   C.cols.forEach(([t,c,lab,x])=>{
    if(t==='c'){if(!x)v[c]=suma(c,t0,t1);else if(x===1){const d=new Date(T==='tri'?t1-1:t0);v[c]=suma(c,Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,1),Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+2,1))}
     else if(x==='Y'){const y=new Date(t0).getUTCFullYear();v[c]=suma(c,Date.UTC(y+1,0,1),Date.UTC(y+2,0,1))}
     else if(x==='DY'){const d=new Date(t0);v[c]=d.getUTCMonth()===11?suma(c,Date.UTC(d.getUTCFullYear()+1,0,1),Date.UTC(d.getUTCFullYear()+2,0,1)):0}}
    else if(t==='s')v[c]=rr(todos.filter(l=>l.ms<t1).reduce((s,l)=>s+l.debe-l.haber,0));
-   else if(t==='x'){const z=man[key]?.[c];v[c]=z===undefined||z===''?null:parseES(z)}});
-  C.cols.forEach(([t,c,lab,f])=>{if(t==='f'){const r=f(v);v[c]=r===null?null:rr(r)}});
-  C.cols.forEach(([t,c,lab,de])=>{if(t==='a'){if(v[de]!==null&&v[de]!==undefined)acum[c]=rr((acum[c]||0)+v[de]);v[c]=v[de]===null?null:(acum[c]||0)}});
-  filas.push({key,lbl:etiqPer(T,key),v})});
+   else if(t==='x')v[c]=null});
+  C.cols.forEach(([t,c])=>{if((t==='c'||t==='s'||t==='x')&&ovD(key,c)!==undefined){v[c]=ovD(key,c);ovs[c]=1}});
+  C.cols.forEach(([t,c,lab,f])=>{if(t==='f'){const r=f(v);v[c]=r===null?null:rr(r);if(ovD(key,c)!==undefined){v[c]=ovD(key,c);ovs[c]=1}}});
+  C.cols.forEach(([t,c,lab,de])=>{if(t==='a'){if(v[de]!==null&&v[de]!==undefined)acum[c]=rr((acum[c]||0)+v[de]);v[c]=v[de]===null?null:(acum[c]||0);if(ovD(key,c)!==undefined){v[c]=ovD(key,c);acum[c]=v[c];ovs[c]=1}}});
+  filas.push({key,lbl:etiqPer(T,key),v,ov:{...ovs}});for(const c of Object.keys(ovs))delete ovs[c]});
  return {todos,filas,T,sigla};
 }
 
 // ================= Extracto contable de cada cuenta (fecha, asiento, concepto, debe, haber y saldo) =================
 const pext=document.getElementById('pext');
-let EXT={j:-1,desde:'',hasta:'',q:'',msg:['',0],lim:600};
+let EXT={j:-1,desde:'',hasta:'',q:'',msg:['',0],lim:600,comp:'',vis:[],nv:null};
 // lectura del mayor (Excel o CSV del ERP): fecha, cuenta, asiento, descripción, debe, haber
 function leerMayorXls(filas){
  const nm=s=>sinT(s).replace(/[º°]/g,'').replace(/[^a-z0-9% ]+/g,' ').replace(/\s+/g,' ').trim();
@@ -1290,48 +1301,83 @@ function movDeLibros(d){
  if(d.startsWith('472'))for(const l of LIBS.R||[]){if(/^I\./.test(l.codigo)||!l.cuota)continue;out.push([l.fecha,'472000',l.asiento||'',`Factura ${l.factura} ${l.nombre||''}`.trim(),l.cuota>0?rr(l.cuota):0,l.cuota<0?rr(-l.cuota):0,1,'libro'])}
  return out;
 }
-function resumenHTML(e,x,movTodos){
+// ---- configuración de cada cuenta (correcciones del extracto, revisión y resumen), como en Herogra Gestión ----
+const ctaCfg=(e,x)=>{e.ctaCfg??={};return e.ctaCfg[x.c]??={quit:{},ov:{},manual:[],comp:{},balance:{},res:{},ambito:'todo'}};
+const firmaM=m=>[m[1],m[0],m[2],m[4],m[5],m[3]].join('|');
+// movimientos de la cuenta con las correcciones aplicadas, ordenados
+function movsCuenta(e,x){
+ const CF=ctaCfg(e,x),out=[];
+ for(const m of movCuenta(e,x)){const f=firmaM(m);if(CF.quit[f])continue;const o=CF.ov[f]||{};out.push({f,cuenta:m[1],fecha:o.fecha??m[0],asiento:o.asiento??m[2],desc:o.desc??m[3],debe:o.debe??m[4],haber:o.haber??m[5],ed:Object.keys(o)})}
+ for(const m of CF.manual||[])out.push({f:m.f,cuenta:m.cuenta||x.c,fecha:m.fecha,asiento:m.asiento,desc:m.desc,debe:m.debe,haber:m.haber,ed:[],manual:1});
+ return out.sort((a,b)=>a.fecha<b.fecha?-1:a.fecha>b.fecha?1:String(a.asiento).localeCompare(String(b.asiento),'es',{numeric:true}));
+}
+const aArr=l=>[l.fecha,l.cuenta,l.asiento,l.desc,l.debe,l.haber];
+const colCls=([t,c,lab])=>/^Diferencia \(/.test(lab)?' col-dif':t==='a'&&/^(Total )?Saldo (cuenta|acumulado)$/i.test(lab)?' col-sal':'';
+// resumen de un tipo, con los importes escritos a mano (CF.res) y filas por año con su total
+function resumenTabla(e,x,k,todosArr,CF){
+ const C=CT.CTAS_BASE[k],sigla=(e.siglas||'').toUpperCase(),sg=sigla||'SIGLA',R=calcResumen(e,k,C,todosArr,CF.res[k]||{});
+ const z=v=>v===null||v===undefined||Math.abs(v)<.005?'':fnum(v);
+ const head=C.cols.map(c=>`<th class="${((c[0]==='f'||c[1]==='DA')?'xdif':'')+colCls(c)}">${esc(c[2].replace(/\{S\}/g,sg))}</th>`).join('');
+ const celda=(c,fl)=>{const [t,cn,lab,f4]=c,v=fl.v[cn],ov=fl.ov[cn];const dif=t==='f'&&f4===true&&v!==null&&v!==undefined&&Math.abs(v)>0.01;
+  return `<td class="in${colCls(c)}"><input class="rx${ov?' ed':''}${dif?' dif':''}" data-rs="${k}§${fl.key}§${cn}" value="${esc(z(v))}" placeholder="-"${ov?' title="Escrito a mano: bórralo para volver al calculado"':''}></td>`};
+ const anos=[...new Set(R.filas.map(f=>f.key.slice(0,4)))];
+ const cuerpo=anos.map(y=>{const rs=R.filas.filter(f=>f.key.slice(0,4)===y);
+  const tr=rs.map(f=>`<tr><td class="pp">${esc(f.lbl)}</td>${C.cols.map(c=>celda(c,f)).join('')}</tr>`).join('');
+  if(C.per==='ano')return tr;
+  return `${tr}<tr class="ttot"><td class="pp">TOTAL ${y}</td>${C.cols.map(c=>`<td class="n${colCls(c)}">${c[0]==='c'||c[0]==='x'?z(rr(rs.reduce((s,f)=>s+(f.v[c[1]]||0),0))):''}</td>`).join('')}</tr>`}).join('');
+ const tit=R.T==='tri'?C.tit.replace('MENSUAL','TRIMESTRAL'):C.tit;
+ return `<h3 class="rt">${esc(tit.replace(/\{S\}/g,sg))}</h3>${R.filas.length?`<div class="tw rw"><table class="dl"><thead><tr><th>${C.per==='ano'?'Ejercicio':'Periodo'}</th>${head}</tr></thead><tbody>${cuerpo}</tbody></table></div>`:'<p class="msg">Sin movimientos.</p>'}`;
+}
+function resumenHTML(e,x,todosArr,CF){
  const keys=resDeCuenta(x.c),sigla=(e.siglas||'').toUpperCase();
- const aviso=!sigla&&keys.length?'<p class="msg err">Falta la sigla de la empresa (Empresa → Siglas): es la que usan los asientos de liquidación.</p>':'';
- if(!keys.length){ // cuentas sin resumen propio: movimientos del mes
-  const mp=new Map();for(const m of movTodos){const k=m[0].slice(0,7),o=mp.get(k)??mp.set(k,{d:0,h:0}).get(k);o.d+=m[4];o.h+=m[5]}
-  let ac=0;const f=[...mp.entries()].sort().map(([k,o])=>{const sp=rr(o.d-o.h);ac=rr(ac+sp);return `<tr><td>${k.slice(5)}-${k.slice(0,4)}</td><td class="n">${fnum(o.d)}</td><td class="n">${fnum(o.h)}</td><td class="n">${fnum(sp)}</td><td class="n"><b>${fnum(ac)}</b></td></tr>`}).join('');
-  return `<h3 class="rt">RESUMEN MENSUAL ${esc(x.t).toUpperCase()}</h3>${f?`<div class="tw rw"><table class="dl"><thead><tr><th>Periodo</th><th class="n">Debe</th><th class="n">Haber</th><th class="n">Saldo del periodo</th><th class="n">Saldo cuenta</th></tr></thead><tbody>${f}</tbody></table></div>`:'<p class="msg">Sin movimientos.</p>'}`}
- return aviso+keys.map(k=>{const C=CT.CTAS_BASE[k];if(!C)return '';const R=calcResumen(e,k,C,movTodos),sg=sigla||'SIGLA';
-  const head=C.cols.map(([t,c,lab])=>`<th class="n">${esc(lab.replace(/\{S\}/g,sg))}</th>`).join('');
-  const body=R.filas.map(fl=>`<tr><td><b>${esc(fl.lbl)}</b></td>${C.cols.map(([t,c,lab,f4])=>{const v=fl.v[c];
-   if(t==='x')return `<td class="n"><input class="rx" data-rx="${k}|${fl.key}|${c}" value="${v===null||v===undefined?'':esc(fnum(v))}" placeholder="a mano"></td>`;
-   const dif=t==='f'&&f4===true&&v!==null&&v!==undefined&&Math.abs(v)>0.005;return `<td class="n${dif?' dif':''}">${v===null||v===undefined?'':v===0?'':fnum(v)}</td>`}).join('')}</tr>`).join('');
-  return `<h3 class="rt">${esc(C.tit)}</h3><p class="msg" style="margin:0 0 4px">Cuenta ${esc(C.cta)} · ${esc(C.desc)} · ${R.todos.length} movimientos${R.T==='tri'?' · trimestral (PYME)':R.T==='ano'?' · anual':R.T==='p202'?' · por pago fraccionado':' · mensual'}</p>${R.filas.length?`<div class="tw rw"><table class="dl"><thead><tr><th>Periodo</th>${head}</tr></thead><tbody>${body}</tbody></table></div>`:'<p class="msg">Esta cuenta aún no tiene movimientos en este resumen.</p>'}`}).join('');
+ if(!keys.length){
+  const mp=new Map();for(const m of todosArr){const k=m[0].slice(0,7),o=mp.get(k)??mp.set(k,{d:0,h:0}).get(k);o.d+=m[4];o.h+=m[5]}
+  let ac=0;const f=[...mp.entries()].sort().map(([k,o])=>{const sp=rr(o.d-o.h);ac=rr(ac+sp);return `<tr><td class="pp">${k.slice(5)}-${k.slice(0,4)}</td><td class="n">${fnum(o.d)}</td><td class="n">${fnum(o.h)}</td><td class="n">${fnum(sp)}</td><td class="n col-sal"><b>${fnum(ac)}</b></td></tr>`}).join('');
+  return `<h3 class="rt">RESUMEN MENSUAL ${esc(x.t).toUpperCase()}</h3>${f?`<div class="tw rw"><table class="dl"><thead><tr><th>Periodo</th><th class="n">Debe</th><th class="n">Haber</th><th class="n">Saldo del periodo</th><th class="n col-sal">Saldo cuenta</th></tr></thead><tbody>${f}</tbody></table></div>`:'<p class="msg">Sin movimientos.</p>'}`}
+ return (!sigla?'<p class="msg err">Falta la sigla de la empresa (Empresa → Siglas): es la que usan los asientos de liquidación.</p>':'')+keys.filter(k=>CT.CTAS_BASE[k]).map(k=>resumenTabla(e,x,k,todosArr,CF)).join('')
+  +'<p class="msg" style="margin-top:6px">El tipo de cada movimiento se deduce del asiento (PN-, N-, la sigla de la empresa…). Cualquier importe del resumen se puede escribir a mano (queda en azul); vacío = vuelve al calculado.</p>';
 }
 function pintaExt(){
  const e=empActiva(),el=document.getElementById('extc');if(!e)return;
  const x=e.cuentas[EXT.j];if(!x){el.innerHTML='';return}
- const todos=movCuenta(e,x).slice().sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:String(a[2]).localeCompare(String(b[2]),'es',{numeric:true}));
- const q=sinAc(EXT.q),previos=EXT.desde?todos.filter(m=>m[0]<EXT.desde):[];
- const saldoIni=rr(previos.reduce((a,m)=>a+m[4]-m[5],0));
- const mov=todos.filter(m=>(!EXT.desde||m[0]>=EXT.desde)&&(!EXT.hasta||m[0]<=EXT.hasta)&&(!q||sinAc(m[1]+' '+m[2]+' '+m[3]).includes(q)));
- // código de cada asiento según el resumen de la cuenta (PN, N, OD, OH…)
- const cfgs=resDeCuenta(x.c).map(k=>[k,CT.CTAS_BASE[k]]).filter(([,C])=>C),sigla=(e.siglas||'').toUpperCase();
- const codigo=m=>{const dig=String(m[1]).split('-')[0].replace(/\D/g,'');for(const [,C] of cfgs)if(casaCta(C.cta,dig)){const l={asiento:m[2],desc:m[3],digitos:dig,debe:m[4],haber:m[5]};return C.tipo(String(prefAsiento(l,sigla)||'').trim().toUpperCase(),!!m[4],!!m[5],sigla)}return m[4]&&!m[5]?'OD':'OH'};
- let acc=EXT.q?0:saldoIni;const filas=mov.slice(0,EXT.lim).map(m=>{acc=rr(acc+m[4]-m[5]);return `<tr><td>${fmt(m[0])}</td><td>${esc(m[2])}</td><td>${esc(m[3])}${String(m[1]).replace(/\D/g,'')!==String(x.c).replace(/\D/g,'')?` <span class="msg">(${esc(m[1])})</span>`:''}</td><td><span class="cod">${esc(codigo(m))}</span></td><td class="n">${m[4]?fnum(m[4]):''}</td><td class="n">${m[5]?fnum(m[5]):''}</td><td class="n"><b>${fnum(acc)}</b></td></tr>`}).join('');
- const D=rr(mov.reduce((a,m)=>a+m[4],0)),H=rr(mov.reduce((a,m)=>a+m[5],0));
- const d3=String(x.c).replace(/\D/g,'').slice(0,3),sacable=d3==='477'||d3==='472';
- el.innerHTML=`<h2>${esc(x.c)} · ${esc(x.t)}</h2>
- <p class="msg ${EXT.msg[1]?'err':''}">${esc(EXT.msg[0])||esc(e.nombre)+' · cuenta '+esc(x.c)+(x.u?' ('+esc(x.u)+')':'')}</p>
- <div class="ext2"><section class="exl"><h3 class="rt">EXTRACTO CONTABLE</h3>
+ const CF=ctaCfg(e,x),ej=+A.ejercicio,todosL=movsCuenta(e,x),todosArr=todosL.map(aArr);
+ // ámbito: todo el extracto o el año
+ const ini=CF.ambito==='ej'?`${ej}-01-01`:'0000-00-00',fin=CF.ambito==='ej'?`${ej}-12-31`:'9999-12-31';
+ const saldoIni=rr(todosL.filter(l=>l.fecha<ini).reduce((s,l)=>s+l.debe-l.haber,0));
+ let acc=saldoIni;let movs=todosL.filter(l=>l.fecha>=ini&&l.fecha<=fin).map(l=>{acc=rr(acc+l.debe-l.haber);return {l,saldo:acc,comp:CF.comp[l.f]||''}});
+ const tD=rr(movs.reduce((s,m)=>s+m.l.debe,0)),tH=rr(movs.reduce((s,m)=>s+m.l.haber,0)),saldoFin=rr(saldoIni+tD-tH);
+ const nSi=movs.filter(m=>m.comp==='Sí').length,nNo=movs.filter(m=>m.comp==='No').length,nPen=movs.length-nSi-nNo,cobertura=tD+tH?rr(movs.filter(m=>m.comp==='Sí').reduce((s,m)=>s+m.l.debe+m.l.haber,0))/(tD+tH):0;
+ const bal=CF.balance[ej]===undefined||CF.balance[ej]===''?null:+CF.balance[ej],dif=rr(saldoFin-(bal||0)),cuadra=Math.abs(dif)<.005;
+ const q=sinAc(EXT.q);
+ let vis=movs;if(EXT.comp==='pend')vis=vis.filter(m=>!m.comp);else if(EXT.comp==='Sí'||EXT.comp==='No')vis=vis.filter(m=>m.comp===EXT.comp);
+ if(q)vis=vis.filter(m=>sinAc(`${fmt(m.l.fecha)} ${m.l.asiento} ${m.l.desc} ${m.l.debe} ${m.l.haber}`).includes(q));
+ EXT.vis=vis.map(m=>m.l.f);
+ const sacable=['477','472'].includes(String(x.c).replace(/\D/g,'').slice(0,3));
+ const z=v=>v===null||v===undefined||Math.abs(v)<.005?'-':fnum(v);
+ const cel=(m,campo,v,cls='')=>`<td class="in ${cls}"><input class="${m.l.ed.includes(campo)?'ed':''}" data-ov="${encodeURIComponent(m.l.f)}§${campo}" value="${esc(v)}"></td>`;
+ const filas=vis.slice(0,EXT.lim).map(m=>`<tr class="${m.comp==='No'?'cf-ko':m.comp==='Sí'?'cf-ok':''}${m.l.manual?' manual':''}">${cel(m,'fecha',fmt(m.l.fecha),'')}${cel(m,'asiento',m.l.asiento,'')}${cel(m,'desc',m.l.desc,'cto')}${cel(m,'debe',m.l.debe?fnum(m.l.debe):'','n')}${cel(m,'haber',m.l.haber?fnum(m.l.haber):'','n')}<td class="n" style="color:${m.saldo<0?'#a32b2b':'inherit'}">${fnum(m.saldo)}</td>
+  <td class="c3"><input type="checkbox" class="ck-si" data-comp="${encodeURIComponent(m.l.f)}§Sí"${m.comp==='Sí'?' checked':''} title="Comprobada (fila en verde)"> <input type="checkbox" class="ck-no" data-comp="${encodeURIComponent(m.l.f)}§No"${m.comp==='No'?' checked':''} title="Excepción (fila en rojo suave)"></td>
+  <td class="c3"><button class="pill" data-quit="${encodeURIComponent(m.l.f)}" title="Quitar este apunte de la cuenta${m.l.manual?' (línea a mano)':''}">✖</button></td></tr>`).join('');
+ const NV=EXT.nv?`<tr class="nv">${['fecha','asiento','desc','debe','haber'].map(c=>`<td class="in"><input data-nv="${c}" value="${esc(EXT.nv[c]||'')}" placeholder="${c==='fecha'?'dd/mm/aaaa':c==='desc'?'concepto':c}"></td>`).join('')}<td></td><td class="c3" colspan="2"><button class="pill" data-nvok="1">Registrar</button> <button class="pill" data-nvx="1">✕</button></td></tr>`:'';
+ const kp=(tit,val,col,extra='')=>`<div class="xk" style="border-top-color:${col}"><div class="xkt">${tit}</div><div class="xkv">${val}</div>${extra}</div>`;
+ const sub=[...new Set(todosL.map(l=>l.cuenta))].sort().join(', ')||'sin movimientos';
+ const desde=movs.length?fmt(movs[0].l.fecha):'-',hasta=movs.length?fmt(movs[movs.length-1].l.fecha):'-';
+ el.innerHTML=`<h2>Extracto de cuenta contable</h2>
+ <p class="msg ${EXT.msg[1]?'err':''}">${esc(EXT.msg[0])||'Papel de trabajo: movimientos, saldo acumulado y controles de revisión'}</p>
+ <div class="xban"><div class="xsel"><b class="xcta">${esc(x.c)}</b> <span class="msg" style="margin:0">${esc(x.t)} · ${esc(e.nombre)}</span>
+   <span class="xp">Ejercicio <b>${ej}</b></span><span class="xp">Periodo <select id="examb"><option value="todo"${CF.ambito!=='ej'?' selected':''}>Todo el extracto</option><option value="ej"${CF.ambito==='ej'?' selected':''}>Año completo ${ej}</option></select></span>
+   <span class="xp">Saldo según balance <input id="exbal" class="rx" style="width:110px" value="${bal===null?'':esc(fnum(bal))}" placeholder="-"></span></div>
+  <div class="msg" style="margin:2px 0 8px">Periodo del extracto: <b>${desde}</b> → <b>${hasta}</b> · ${esc(sub)} · Revisión: ${nSi} de ${movs.length} comprobadas, ${nPen} pendientes, ${nNo} con excepción (${Math.round(cobertura*1000)/10} % del importe)</div>
+  <div class="xkg">${kp('Saldo inicial',z(saldoIni),'#98a2b3')}${kp('Total debe',`<span style="color:#1d4ed8">${z(tD)}</span>`,'#2f6df0')}${kp('Total haber',`<span style="color:#5b3fd0">${z(tH)}</span>`,'#7a5af8')}${kp('Saldo final calculado',`<span style="color:#17703a">${z(saldoFin)}</span>`,'#19b36b')}${kp('Frente al balance',`<span style="color:${cuadra?'#17703a':'#a32b2b'}">${fnum(dif)}</span>`,cuadra?'#19b36b':'#e0334c',`<span class="xest ${cuadra?'ok':'ko'}">${cuadra?'Cuadra':'Revisar diferencia'}</span>`)}</div></div>
  <div class="drop" id="extdrop">Suelta aquí el extracto contable (mayor) del ERP, en Excel o CSV, o haz clic para elegirlo<input type="file" id="extfile" accept=".xlsx,.xls,.csv,.txt" hidden></div>
- <div class="bar"><label style="flex-direction:row;align-items:center;gap:6px">Desde<input type="date" id="exd" value="${esc(EXT.desde)}"></label><label style="flex-direction:row;align-items:center;gap:6px">Hasta<input type="date" id="exh" value="${esc(EXT.hasta)}"></label>
-  <input type="search" id="exq" placeholder="Buscar asiento o concepto" value="${esc(EXT.q)}" style="width:190px">
-  ${sacable?`<button class="ghost" id="exlib">Sacar de los libros de IVA</button>`:''}${todos.length?`<button class="ghost" id="exdel">Borrar movimientos</button>`:''}</div>
- ${todos.length?`<div class="tw exw"><table class="dl"><thead><tr><th>Fecha</th><th>Asiento</th><th>Concepto</th><th>Cód.</th><th class="n">Debe</th><th class="n">Haber</th><th class="n">Saldo</th></tr></thead><tbody>
-  ${EXT.desde&&!EXT.q?`<tr class="gr"><td colspan="6">Saldo anterior al ${fmt(EXT.desde)}</td><td class="n"><b>${fnum(saldoIni)}</b></td></tr>`:''}${filas}
-  <tr class="tot"><td colspan="4">Totales (${mov.length} movimientos)</td><td class="n">${fnum(D)}</td><td class="n">${fnum(H)}</td><td class="n">${fnum(rr((EXT.q?0:saldoIni)+D-H))}</td></tr>
-  ${mov.length>EXT.lim?`<tr><td colspan="7" style="text-align:center;padding:8px">Se muestran ${EXT.lim} de ${mov.length}. <button class="pill" data-exmas="1">Mostrar 600 más</button></td></tr>`:''}</tbody></table></div>`
- :'<p class="msg">Esta cuenta aún no tiene movimientos. Carga el extracto contable de la empresa'+(sacable?' o sácalo de los libros de IVA':'')+'.</p>'}</section>
- <section class="exr"><h3 class="rt">RESUMEN CONTABLE</h3>${resumenHTML(e,x,todos)}</section></div>`;
+ <div class="ext2"><section class="exl"><div class="bar"><label style="flex-direction:row;align-items:center;gap:6px">Comprobado <select id="excomp"><option value="">Todas</option><option value="pend"${EXT.comp==='pend'?' selected':''}>Pendientes</option><option${EXT.comp==='Sí'?' selected':''}>Sí</option><option${EXT.comp==='No'?' selected':''}>No</option></select></label>
+  <input type="search" id="exq" placeholder="Buscar concepto, asiento, fecha, importe…" value="${esc(EXT.q)}" style="width:210px"></div>
+  <div class="bar"><button class="ghost" id="exvis">Marcar visibles como comprobadas</button><button class="ghost" id="exnv">＋ Añadir línea</button>${sacable?`<button class="ghost" id="exlib">Sacar de los libros de IVA</button>`:''}${todosL.length?`<button class="ghost" id="exdel">Borrar movimientos</button>`:''}</div>
+  ${todosL.length||EXT.nv?`<div class="tw exw"><table class="dl mov"><thead><tr><th>Fecha</th><th>Asiento</th><th>Concepto</th><th class="n">Debe</th><th class="n">Haber</th><th class="n">Saldo acumulado</th><th title="Comprobada (casilla verde) o excepción (casilla roja)">C</th><th title="Eliminar apunte">E</th></tr></thead><tbody>${filas}${NV}
+  ${vis.length>EXT.lim?`<tr><td colspan="8" style="text-align:center;padding:8px">Se muestran ${EXT.lim} de ${vis.length}. <button class="pill" data-exmas="1">Ver más</button></td></tr>`:''}</tbody></table></div>`:'<p class="msg">Esta cuenta aún no tiene movimientos. Carga el extracto contable de la empresa'+(sacable?' o sácalo de los libros de IVA':'')+'.</p>'}</section>
+ <section class="exr">${resumenHTML(e,x,todosArr,CF)}</section></div>`;
 }
-function abrirExt(j){EXT={j,desde:'',hasta:'',q:'',msg:['',0],lim:600};pintaExt();pext.classList.add('show');document.getElementById('back').style.opacity=1}
+function abrirExt(j){EXT={j,desde:'',hasta:'',q:'',msg:['',0],lim:600,comp:'',vis:[],nv:null};pintaExt();pext.classList.add('show');document.getElementById('back').style.opacity=1}
 function cerrarExt(){pext.classList.remove('show');document.getElementById('back').style.opacity=VISTA<0?.3:1}
 async function cargaMayor(f){
  try{const L=leerMayorXls(await filasExcel(f));if(!L){EXT.msg=['No reconozco el fichero: faltan las columnas fecha, cuenta y debe/haber.',1];return pintaExt()}
@@ -1343,13 +1389,30 @@ async function cargaMayor(f){
 pext.addEventListener('click',ev=>{const t=ev.target,e=empActiva();if(t===pext)return cerrarExt();
  if(t.closest('#extdrop'))return document.getElementById('extfile').click();if(!e)return;
  if(t.dataset.exmas){EXT.lim+=600;return pintaExt()}
- const x=e.cuentas[EXT.j];if(!x)return;const d=String(x.c).replace(/\D/g,'');
+ const x=e.cuentas[EXT.j];if(!x)return;const d=String(x.c).replace(/\D/g,''),CF=ctaCfg(e,x);
  if(t.id==='exlib'){const nuevos=movDeLibros(d);LIBS.MAY=(LIBS.MAY||[]).filter(m=>!(m[7]==='libro'&&String(m[1]).startsWith(d.slice(0,3)))).concat(nuevos);save();EXT.msg=[`${nuevos.length} movimientos sacados de los libros.`,0];return pintaExt()}
- if(t.id==='exdel'){if(!confirm('¿Borrar los movimientos de la cuenta '+x.c+'?'))return;const dd=new Set(movCuenta(e,x));LIBS.MAY=(LIBS.MAY||[]).filter(m=>!dd.has(m));save();EXT.msg=['Movimientos borrados.',0];pintaExt()}});
-pext.addEventListener('change',ev=>{const t=ev.target;
- if(t.dataset.rx){const em=empActiva();if(em){const [k,key,c]=t.dataset.rx.split('|');((em.resMan??={})[k]??={});(em.resMan[k][key]??={})[c]=t.value;save();pintaExt()}return}if(t.id==='extfile'&&t.files[0])return cargaMayor(t.files[0]);
- if(t.id==='exd'){EXT.desde=t.value;pintaExt()}if(t.id==='exh'){EXT.hasta=t.value;pintaExt()}});
-pext.addEventListener('input',ev=>{if(ev.target.id==='exq'){EXT.q=ev.target.value;const p=ev.target.selectionStart;pintaExt();const i=document.getElementById('exq');i.focus();i.setSelectionRange(p,p)}});
+ if(t.id==='exdel'){if(!confirm('¿Borrar los movimientos de la cuenta '+x.c+'?'))return;const dd=new Set(movCuenta(e,x));LIBS.MAY=(LIBS.MAY||[]).filter(m=>!dd.has(m));CF.quit={};CF.ov={};CF.manual=[];CF.comp={};save();EXT.msg=['Movimientos borrados.',0];return pintaExt()}
+ if(t.id==='exvis'){for(const f of EXT.vis)CF.comp[f]='Sí';save();return pintaExt()}
+ if(t.id==='exnv'){EXT.nv={};return pintaExt()}
+ if(t.dataset.nvx){EXT.nv=null;return pintaExt()}
+ if(t.dataset.nvok){const N=EXT.nv||{},f=fIso(N.fecha||'');if(!f){EXT.msg=['Escribe una fecha válida (dd/mm/aaaa).',1];return pintaExt()}
+  const dd=parseES(N.debe)||0,hh=parseES(N.haber)||0;if(!dd&&!hh){EXT.msg=['Falta el importe (debe o haber).',1];return pintaExt()}
+  CF.manual.push({f:'m:'+Date.now()+Math.random().toString(36).slice(2,5),cuenta:x.c,fecha:f,asiento:(N.asiento||'').trim(),desc:(N.desc||'').trim(),debe:rr(dd),haber:rr(hh)});EXT.nv=null;EXT.msg=['',0];save();return pintaExt()}
+ const qu=t.closest('[data-quit]');if(qu){const f=decodeURIComponent(qu.dataset.quit);if(f.startsWith('m:'))CF.manual=CF.manual.filter(m=>m.f!==f);else CF.quit[f]=1;delete CF.comp[f];save();return pintaExt()}});
+pext.addEventListener('change',ev=>{const t=ev.target,e=empActiva();
+ if(t.id==='extfile'&&t.files[0])return cargaMayor(t.files[0]);if(!e)return;const x=e.cuentas[EXT.j];if(!x)return;const CF=ctaCfg(e,x),ej=+A.ejercicio;
+ if(t.id==='examb'){CF.ambito=t.value;save();return pintaExt()}
+ if(t.id==='excomp'){EXT.comp=t.value;return pintaExt()}
+ if(t.id==='exbal'){const v=t.value.trim();CF.balance[ej]=v===''?'':parseES(v);save();return pintaExt()}
+ if(t.dataset.comp){const [f,v]=t.dataset.comp.split('§'),fr=decodeURIComponent(f);if(t.checked)CF.comp[fr]=v;else if(CF.comp[fr]===v)delete CF.comp[fr];save();return pintaExt()}
+ if(t.dataset.rs){const [k,key,c]=t.dataset.rs.split('§'),v=t.value.trim();((CF.res[k]??={})[key]??={});if(v==='')delete CF.res[k][key][c];else{const n=parseES(v);if(isNaN(n))return pintaExt();CF.res[k][key][c]=n}save();return pintaExt()}
+ if(t.dataset.ov){const [f0,campo]=t.dataset.ov.split('§'),f=decodeURIComponent(f0);let v=t.value.trim();
+  if(campo==='fecha'){const iso=fIso(v);if(!iso)return pintaExt();v=iso}else if(campo==='debe'||campo==='haber'){v=v===''?0:parseES(v);if(isNaN(v))return pintaExt();v=rr(v)}
+  if(f.startsWith('m:')){const m=CF.manual.find(y=>y.f===f);if(m)m[campo]=v}else{(CF.ov[f]??={})[campo]=v}
+  save();pintaExt()}});
+pext.addEventListener('input',ev=>{const t=ev.target;
+ if(t.dataset.nv&&EXT.nv){EXT.nv[t.dataset.nv]=t.value;return}
+ if(t.id==='exq'){EXT.q=t.value;const p=t.selectionStart;pintaExt();const i=document.getElementById('exq');i.focus();i.setSelectionRange(p,p)}});
 pext.addEventListener('dragover',ev=>ev.preventDefault());pext.addEventListener('drop',ev=>{ev.preventDefault();if(ev.dataTransfer.files[0])cargaMayor(ev.dataTransfer.files[0])});
 document.fonts.load("12.5px Pathway").then(()=>{if(document.getElementById('plib').classList.contains('show'))pintaTabla()});
 pintaCab();pintaMid();
