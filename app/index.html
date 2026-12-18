@@ -203,7 +203,7 @@ const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({ajustes:A,libs:(LIB
 // Bloques principales; al abrir uno salen sus módulos. [nombre, descripción, siglas, activo]
 const BLOQUES=[
  {n:'Contabilidad',d:'Libros y cuentas',ic:'CO',h:[['Cuentas contables','Cuentas de la empresa','CC',1],['Libro facturas cliente','Facturas emitidas','FC',1],['Libro facturas proveedor','Facturas recibidas','FP',1]]},
- {n:'Fiscal',d:'IVA y modelos',ic:'FI',h:[['Libro SII emitidas','Suministro inmediato','SE',1],['Libro SII recibidas','Suministro inmediato','SR',1],['Autoliquidaciones','303, 111, 115, 123, 202, 349','AU',1],['Calendario fiscal','Plazos y estado','CF',1]]},
+ {n:'Fiscal',d:'IVA y modelos',ic:'FI',h:[['Libro SII emitidas','Suministro inmediato','SE',1],['Libro SII recibidas','Suministro inmediato','SR',1],['Autoliquidaciones','303, 111, 115, 123, 202, 349','AU',1],['Informativas','180, 190, 193, 232, Intrastat','IN',1],['Calendario fiscal','Plazos y estado','CF',1]]},
  {n:'Laboral',d:'Nóminas y personal',ic:'LA',h:[]},
  {n:'Conciliación',d:'Cruces y control',ic:'CN',h:[]},
  {n:'Configuración',d:'Empresa y accesos',ic:'CF',h:[['Empresa','Empresas dadas de alta','EM',1],['Crear empresa','Alta de empresa','CE',1],['Ajustes','Ejercicio y moneda','AJ',1]]}
@@ -233,11 +233,11 @@ addEventListener('resize',apply);
 let VISTA=-1;
 const empActiva=()=>EMP.find(e=>e.id===EMPA)||null;
 let SUBV='';
-function pintaMid(){const e=empActiva();document.getElementById('mid').innerHTML=(e?`${e.logo?`<img class="hlogo" src="${e.logo}" alt=""> `:''}<b>${esc(e.nombre)}</b>`:'')+(VISTA>=0?`${e?' · ':''}${BLOQUES[VISTA].n}${SUBV==='cuentas'?' · Cuentas contables':''}${SUBV==='auto'?' · Autoliquidaciones':''}`:'');}
+function pintaMid(){const e=empActiva();document.getElementById('mid').innerHTML=(e?`${e.logo?`<img class="hlogo" src="${e.logo}" alt=""> `:''}<b>${esc(e.nombre)}</b>`:'')+(VISTA>=0?`${e?' · ':''}${BLOQUES[VISTA].n}${SUBV==='cuentas'?' · Cuentas contables':''}${SUBV==='auto'?' · Autoliquidaciones':''}${SUBV==='info'?' · Informativas':''}`:'');}
 const cardC=(c,j)=>`<div class="c on" data-cta="${j}"><h3>${esc(c.c||'—')}</h3><div class="f"><i>${esc(String(c.c||'').slice(0,2))}</i><span><b>${esc(c.t||'')}</b></span></div></div>`;
 function pintaMuro(){
  const e=empActiva();
- const items=VISTA<0?BLOQUES.map(cardB):SUBV==='auto'?AUTOS.map(cardM):SUBV==='cuentas'?(e?[...(e.cuentas||[]).map(cardC),`<div class="c on" data-cta-edit="1"><h3>Editar cuentas</h3><div class="f"><i>＋</i><span><b>Añadir, quitar o cambiar</b></span></div></div>`]:[`<div class="c off"><h3>Sin empresa activa</h3><div class="f"><i>!</i><span><b>Crea una en Configuración</b></span></div></div>`]):BLOQUES[VISTA].h.map(card);
+ const items=VISTA<0?BLOQUES.map(cardB):SUBV==='auto'?AUTOS.map(cardM):SUBV==='info'?INFOS.map(cardM):SUBV==='cuentas'?(e?[...(e.cuentas||[]).map(cardC),`<div class="c on" data-cta-edit="1"><h3>Editar cuentas</h3><div class="f"><i>＋</i><span><b>Añadir, quitar o cambiar</b></span></div></div>`]:[`<div class="c off"><h3>Sin empresa activa</h3><div class="f"><i>!</i><span><b>Crea una en Configuración</b></span></div></div>`]):BLOQUES[VISTA].h.map(card);
  wall.classList.add('few');wall.classList.toggle('compact',items.length>6);
  // varias filas centradas, de hasta 6 tarjetas, repartidas por igual
  const nf=Math.ceil(items.length/6),per=Math.ceil(items.length/nf);
@@ -264,7 +264,7 @@ wall.addEventListener('click',e=>{if(moved>=6)return;
  const mo=e.target.closest('[data-mod]');if(mo)return abrirMod(mo.dataset.mod);
  const ca=e.target.closest('[data-cta]');if(ca)return abrirExt(+ca.dataset.cta);
  if(e.target.closest('[data-cta-edit]'))return abrirCta();
- const c=e.target.closest('[data-open]');if(c)c.dataset.open==='Ajustes'?abrir():c.dataset.open==='Crear empresa'?abrirEmp():c.dataset.open==='Empresa'?abrirVer():c.dataset.open==='Calendario fiscal'?abrirObl():c.dataset.open==='Cuentas contables'?(SUBV='cuentas',pintaMuro()):c.dataset.open==='Autoliquidaciones'?(SUBV='auto',pintaMuro()):/^Libro SII/.test(c.dataset.open)?abrirSii(c.dataset.open):c.dataset.open==='Modelo 303'?abrir303():abrirLib(c.dataset.open)});
+ const c=e.target.closest('[data-open]');if(c)c.dataset.open==='Ajustes'?abrir():c.dataset.open==='Crear empresa'?abrirEmp():c.dataset.open==='Empresa'?abrirVer():c.dataset.open==='Calendario fiscal'?abrirObl():c.dataset.open==='Cuentas contables'?(SUBV='cuentas',pintaMuro()):c.dataset.open==='Autoliquidaciones'?(SUBV='auto',pintaMuro()):c.dataset.open==='Informativas'?(SUBV='info',pintaMuro()):/^Libro SII/.test(c.dataset.open)?abrirSii(c.dataset.open):c.dataset.open==='Modelo 303'?abrir303():abrirLib(c.dataset.open)});
 document.getElementById('cerrar').onclick=cerrar;
 panel.addEventListener('click',e=>{if(e.target===panel)cerrar()});
 form.addEventListener('submit',e=>{e.preventDefault();const d=Object.fromEntries(new FormData(form));A=Object.assign(A,d,{ejercicio:+d.ejercicio});save();pintaCab();document.getElementById('ok').textContent='Guardado'});
@@ -1103,6 +1103,7 @@ p303.addEventListener('change',e=>{const t=e.target,em=empActiva();
 const pmod=document.getElementById('pmod');
 let MOD={id:'',per:'',msg:''};
 const AUTOS=[['Modelo 111','Retenciones IRPF','111'],['Modelo 115','Alquileres','115'],['Modelo 123','Capital mobiliario','123'],['Modelo 202','Pago fraccionado IS','202'],['Modelo 303','IVA','303'],['Modelo 349','Operaciones intracomunitarias','349']];
+const INFOS=[['Modelo 180','Retenciones de alquileres','180'],['Modelo 190','Retenciones del trabajo','190'],['Modelo 193','Capital mobiliario','193'],['Modelo 232','Operaciones vinculadas','232'],['Intrastat','Comercio intracomunitario','INT']];
 const cardM=m=>`<div class="c on" data-mod="${m[2]}"><h3>${m[0]}</h3><div class="f"><i>${m[2]}</i><span><b>${m[1]}</b></span></div></div>`;
 const modReg=e=>{e.mods??={};return e.mods[`${A.ejercicio}|${MOD.id}|${MOD.per}`]??={v:{},o:{},ops:[],rec:[]}};
 const fFecha=f=>{f=String(f||'');let m=f.match(/^(\d{4})-(\d{2})/);if(m)return[+m[1],+m[2]];m=f.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})/);return m?[+m[3],+m[2]]:[0,0]};
@@ -1118,8 +1119,9 @@ function op349Auto(e,ej,per){const mp=new Map();
  return [...mp.values()].filter(o=>o.base>0).map(o=>({...o,base:rr(o.base)}))}
 const fnumM=v=>v===0||v===null||v===undefined||v===''||isNaN(v)?'':fnum(v);
 function pintaMod(){
- const e=empActiva(),el=document.getElementById('pmodc'),ej=+A.ejercicio,M=AUTOS.find(m=>m[2]===MOD.id);
+ const e=empActiva(),el=document.getElementById('pmodc'),ej=+A.ejercicio,M=AUTOS.concat(INFOS).find(m=>m[2]===MOD.id);
  if(!e){el.innerHTML=`<h2>${M[0]}</h2><p class="msg">Crea y activa una empresa en Configuración → Crear empresa.</p>`;return}
+ if(INFOS.some(m=>m[2]===MOD.id)){el.innerHTML=`<h2>${M[0]} · ${M[1]}</h2><div class="f303"><section class="s3"><h3><span>Identificación</span><em>Ejercicio ${ej}</em></h3><div class="idf"><label>NIF<input value="${esc(e.nif||'')}" readonly></label><label class="w">Apellidos y nombre o razón social<input value="${esc(e.nombre)}" readonly></label><label>Ejercicio<input value="${ej}" readonly></label></div></section></div>`;return}
  const esIS=MOD.id==='202';
  if(!MOD.per)MOD.per=esIS?'1P':(MOD.id==='115'||e.iva!=='M')?'1T':String(Math.max(1,new Date().getMonth())).padStart(2,'0');
  const reg=modReg(e),V=reg.v,O=reg.o,P=x=>parseES(x)||0;
