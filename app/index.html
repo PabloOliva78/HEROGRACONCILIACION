@@ -176,7 +176,7 @@ table.mov td:first-child input{min-width:92px}table.mov td:nth-child(2) input{mi
 <label>Ejercicio<input type="number" name="ejercicio"></label>
 <label>Moneda<select name="moneda"><option>EUR</option><option>USD</option><option>GBP</option></select></label>
 <div class="acts"><button class="btn">Guardar</button><button type="button" class="ghost" id="cerrar">Cerrar</button><span class="ok" id="ok"></span></div>
-</form><div class="entorno" id="entorno"></div><div class="entorno" id="copia"></div><input type="file" id="bkfile" accept=".json" hidden></div></div>
+</form><div class="entorno" id="modo"></div><div class="entorno" id="entorno"></div><div class="entorno" id="copia"></div><input type="file" id="bkfile" accept=".json" hidden></div></div>
 <div class="panel" id="pobl"><div class="box big"><div id="oblc"></div></div></div>
 <div class="panel" id="pext"><div class="box big"><div id="extc"></div></div></div>
 <div class="panel" id="pcta"><div class="box big"><div id="ctac"></div></div></div>
@@ -261,7 +261,7 @@ pintaMuro();
 // Ajustes
 const panel=document.getElementById('panel'),form=document.getElementById('aj');
 function pintaCab(){}
-function abrir(){pintaEntorno();pintaCopia();document.getElementById('back').style.opacity=1;for(const k in A)if(form.elements[k])form.elements[k].value=A[k];document.getElementById('ok').textContent='';panel.classList.add('show')}
+function abrir(){pintaModo();pintaEntorno();pintaCopia();document.getElementById('back').style.opacity=1;for(const k in A)if(form.elements[k])form.elements[k].value=A[k];document.getElementById('ok').textContent='';panel.classList.add('show')}
 function cerrar(){panel.classList.remove('show');document.getElementById('back').style.opacity=VISTA<0?.3:1}
 wall.addEventListener('click',e=>{if(moved>=6)return;
  const b=e.target.closest('[data-b]');if(b){VISTA=+b.dataset.b;SUBV='';return pintaMuro()}
@@ -1612,7 +1612,8 @@ const bkTexto=()=>JSON.stringify({app:'Conta',version:1,fecha:new Date().toISOSt
 function bkTick(){try{localStorage.setItem('conta-lastsave',new Date().toISOString());if(BK.cambios){clearTimeout(BKT);BKT=setTimeout(()=>bkEscribe(false),4000)}}catch(_){}}
 async function bkEscribe(manual){const txt=bkTexto(),NOMBRE='conta-copia-seguridad.json';
  try{
-  if(window.contaCopia){const r=await contaCopia.guardar(txt);BK.donde=r.ruta}
+  if(GH.modo==='repo'){await ghSubir(txt);BK.donde=`GitHub · ${GH.repo} · ${GH.rama||'main'}/${GH.ruta||'conta-datos.json'}`}
+  else if(window.contaCopia){const r=await contaCopia.guardar(txt);BK.donde=r.ruta}
   else if(BKH){let p=await BKH.queryPermission({mode:'readwrite'});if(p!=='granted'&&manual)p=await BKH.requestPermission({mode:'readwrite'});
    if(p!=='granted'){BK.estado='Pendiente: el navegador pide permiso. Pulsa «Guardar ahora».';bkGuarda();pintaCopia();return false}
    const fh=await BKH.getFileHandle(NOMBRE,{create:true}),w=await fh.createWritable();await w.write(txt);await w.close();BK.donde='Carpeta «'+BKH.name+'» · '+NOMBRE}
@@ -1625,14 +1626,14 @@ async function bkEscribe(manual){const txt=bkTexto(),NOMBRE='conta-copia-segurid
  }catch(e){BK.estado='Error al guardar: '+(e&&e.message||e);bkGuarda();pintaCopia();return false}}
 function bkDiaria(){if(bkDia(BK.ult)===bkHoy())return;bkEscribe(false).then(ok=>{if(!ok&&BKH&&!window.contaCopia){document.addEventListener('click',()=>{if(bkDia(BK.ult)!==bkHoy())bkEscribe(true)},{once:true})}})}
 async function pintaCopia(){const n=document.getElementById('copia');if(!n)return;
- if(window.contaCopia&&!BK.donde){try{BK.donde=await contaCopia.ruta()}catch(_){}}
- const elegir=!!window.contaCopia||typeof showDirectoryPicker==='function';
+ if(GH.modo==='repo'&&GH.repo)BK.donde=`GitHub · ${GH.repo} · ${GH.rama||'main'}/${GH.ruta||'conta-datos.json'}`;else if(window.contaCopia&&!BK.donde){try{BK.donde=await contaCopia.ruta()}catch(_){}}
+ const elegir=GH.modo!=='repo'&&(!!window.contaCopia||typeof showDirectoryPicker==='function');
  n.innerHTML=`<b>Copia de seguridad</b>
  <span>Se hace sola una vez al día y sustituye a la anterior (siempre hay una sola copia).</span>
  <span>Dónde se guarda: <b style="font-size:13px">${esc(BK.donde||'sin elegir')}</b></span>
  <span>Última copia: <b style="font-size:13px">${bkFmt(BK.ult)}</b> · ${esc(BK.estado||'todavía no se ha hecho')}</span>
  <div class="acts" style="margin-top:8px;flex-wrap:wrap">${elegir?'<button type="button" class="ghost" id="bkelegir">Elegir carpeta…</button>':''}<button type="button" class="ghost" id="bkahora">Guardar ahora</button><button type="button" class="ghost" id="bkrestaurar">Restaurar…</button></div>
- ${elegir?'':'<span>Este navegador no deja elegir carpeta (usa Chrome o Edge, o el programa de Windows): «Guardar ahora» descarga el archivo.</span>'}`}
+ ${(elegir||GH.modo==='repo')?'':'<span>Este navegador no deja elegir carpeta (usa Chrome o Edge, o el programa de Windows): «Guardar ahora» descarga el archivo.</span>'}`}
 document.getElementById('panel').addEventListener('click',async ev=>{const id=ev.target.id;
  if(id==='bkahora')return void await bkEscribe(true);
  if(id==='bkelegir'){try{if(window.contaCopia){const r=await contaCopia.elegir();if(r){BK.donde=r;await bkEscribe(true)}}else{const h=await showDirectoryPicker({mode:'readwrite'});BKH=h;try{await idbBk('readwrite',s=>s.put(h,'h'))}catch(_){}await bkEscribe(true)}}catch(e){if(e&&e.name!=='AbortError'){BK.estado='No se pudo elegir la carpeta: '+e.message;bkGuarda();pintaCopia()}}return}
@@ -1642,6 +1643,34 @@ document.getElementById('panel').addEventListener('change',async ev=>{const t=ev
    if(!confirm(`Esto sustituye TODOS los datos actuales por los de la copia del ${bkFmt(c.fecha)}. ¿Continuar?`))return;
    localStorage.setItem(KEY,c.datos);location.reload()}catch(e){alert('No se pudo restaurar: '+e.message)}t.value=''}});
 idbBk('readonly',s=>s.get('h')).then(h=>{BKH=(h&&h.kind==='directory')?h:null;pintaCopia();bkDiaria()}).catch(()=>{bkDiaria()});setInterval(bkDiaria,3600000);
+
+
+// ================= Modo de trabajo: local o web con repositorio de GitHub =================
+const GHK='conta-gh';let GH={modo:'local',repo:'',rama:'main',ruta:'conta-datos.json',token:'',privado:null};try{GH={...GH,...JSON.parse(localStorage.getItem(GHK)||'{}')}}catch(_){}
+const ghGuarda=()=>{try{localStorage.setItem(GHK,JSON.stringify(GH))}catch(_){}};
+const ghB64=t=>btoa(unescape(encodeURIComponent(t))),ghRuta=()=>String(GH.ruta||'conta-datos.json').replace(/^\/+/,'').split('/').map(encodeURIComponent).join('/');
+async function ghApi(url,opt={}){if(!GH.token)throw new Error('Falta el token de acceso.');const r=await fetch('https://api.github.com'+url,{...opt,headers:{Accept:'application/vnd.github+json','Authorization':'Bearer '+GH.token,'X-GitHub-Api-Version':'2022-11-28',...(opt.headers||{})}});
+ if(!r.ok){let m='';try{m=(await r.json()).message}catch(_){}throw new Error(r.status===401?'El token no es válido.':r.status===403?'El token no tiene permiso (necesita «Contents: lectura y escritura» en ese repositorio).':r.status===404?'No se encuentra el repositorio, la rama o el archivo, o el token no llega a él.':(m||('Error '+r.status)))}return r}
+async function ghRepo(){if(!/^[\w.-]+\/[\w.-]+$/.test(GH.repo||''))throw new Error('Escribe el repositorio como propietario/nombre.');const j=await (await ghApi('/repos/'+GH.repo)).json();GH.privado=!!j.private;ghGuarda();
+ if(!j.private)throw new Error('El repositorio es PÚBLICO: no se usará, porque cualquiera vería los datos de las empresas. Usa un repositorio privado.');if(j.permissions&&j.permissions.push===false)throw new Error('El token no puede escribir en ese repositorio.');return j}
+async function ghSha(){try{const j=await (await ghApi(`/repos/${GH.repo}/contents/${ghRuta()}?ref=${encodeURIComponent(GH.rama||'main')}`)).json();return j.sha||null}catch(e){if(/No se encuentra/.test(e.message))return null;throw e}}
+async function ghSubir(txt){await ghRepo();const sha=await ghSha();await ghApi(`/repos/${GH.repo}/contents/${ghRuta()}`,{method:'PUT',body:JSON.stringify({message:'Copia de seguridad de Conta '+new Date().toISOString().slice(0,10),content:ghB64(txt),branch:GH.rama||'main',...(sha?{sha}:{})})})}
+async function ghBajar(){await ghRepo();const r=await ghApi(`/repos/${GH.repo}/contents/${ghRuta()}?ref=${encodeURIComponent(GH.rama||'main')}`,{headers:{Accept:'application/vnd.github.raw+json'}});return await r.text()}
+function pintaModo(){const n=document.getElementById('modo');if(!n)return;const rp=GH.modo==='repo';
+ n.innerHTML=`<b>Dónde trabaja Conta</b>
+ <label class="ck3" style="margin-top:6px"><input type="radio" name="gmodo" value="local"${rp?'':' checked'}> Local: los datos se guardan en este equipo</label>
+ <label class="ck3"><input type="radio" name="gmodo" value="repo"${rp?' checked':''}> Web con repositorio: la copia de seguridad se guarda en un repositorio de GitHub</label>
+ ${rp?`<div class="idf" style="grid-template-columns:1.3fr .6fr 1fr;margin-top:8px"><label>Repositorio (propietario/nombre)<input data-gh="repo" value="${esc(GH.repo)}" placeholder="mi-usuario/conta-datos"></label><label>Rama<input data-gh="rama" value="${esc(GH.rama||'main')}"></label><label>Archivo<input data-gh="ruta" value="${esc(GH.ruta||'conta-datos.json')}"></label></div>
+ <div class="idf" style="grid-template-columns:1fr;margin-top:6px"><label>Token de acceso de GitHub (permiso «Contents» de lectura y escritura solo en ese repositorio)<input type="password" data-gh="token" value="${esc(GH.token||'')}" placeholder="github_pat_…" autocomplete="off"></label></div>
+ <span>El repositorio tiene que ser <b style="font-size:13px">privado</b>: Conta se niega a escribir en uno público. El token se guarda solo en este navegador. ${GH.privado===true?'Último control: repositorio privado.':''}</span>
+ <div class="acts" style="margin-top:8px;flex-wrap:wrap"><button type="button" class="ghost" id="ghprobar">Probar conexión</button><button type="button" class="ghost" id="ghbajar">Cargar los datos del repositorio…</button><span class="msg" id="ghmsg" style="margin:0"></span></div>`:''}`}
+document.getElementById('panel').addEventListener('change',ev=>{const t=ev.target;
+ if(t.name==='gmodo'){GH.modo=t.value;ghGuarda();pintaModo();pintaCopia();return}
+ if(t.dataset&&t.dataset.gh){GH[t.dataset.gh]=t.value.trim();if(t.dataset.gh==='repo')GH.privado=null;ghGuarda()}});
+document.getElementById('panel').addEventListener('click',async ev=>{const id=ev.target.id,m=document.getElementById('ghmsg'),say=(x,er)=>{if(m){m.textContent=x;m.className='msg'+(er?' err':'')}};
+ if(id==='ghprobar'){say('Comprobando…');try{const j=await ghRepo();pintaModo();const mm=document.getElementById('ghmsg');if(mm){mm.textContent=`Conexión correcta con ${j.full_name} (privado).`}}catch(e){say(e.message,1)}return}
+ if(id==='ghbajar'){say('Descargando…');try{const txt=await ghBajar(),c=JSON.parse(txt);if(c.app!=='Conta'||typeof c.datos!=='string')throw new Error('El archivo del repositorio no es una copia de Conta');JSON.parse(c.datos);
+   if(!confirm(`Esto sustituye TODOS los datos actuales por los del repositorio (copia del ${bkFmt(c.fecha)}). ¿Continuar?`))return say('');localStorage.setItem(KEY,c.datos);location.reload()}catch(e){say(e.message,1)}}});
 
 function abrirMod(id){if(id==='303')return abrir303();MOD={id,per:'',msg:''};if(id==='INT')INT={per:'',msg:['',0],lim:300};pintaMod();pmod.classList.add('show');document.getElementById('back').style.opacity=1}
 function cerrarMod(){pmod.classList.remove('show');document.getElementById('back').style.opacity=VISTA<0?.3:1}
