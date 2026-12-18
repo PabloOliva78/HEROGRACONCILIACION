@@ -1,0 +1,50 @@
+{
+  "app/lib/xlsx.full.min.js": {
+    "mtime": 1797580676.0937853,
+    "seen": 1797610909.4821172,
+    "ast_hash": "31e9848e80e1ddf43c5aa31009cd2b7b",
+    "semantic_hash": ""
+  },
+  "main.js": {
+    "mtime": 1797580676.097115,
+    "seen": 1797610909.482122,
+    "ast_hash": "57332dc73a95f3e92f35d46d511cb7d7",
+    "semantic_hash": ""
+  },
+  "package.json": {
+    "mtime": 1797580678.492098,
+    "seen": 1797610909.4821246,
+    "ast_hash": "08493f6caaad5d55b82385346c1a7be4",
+    "semantic_hash": ""
+  },
+  "README.md": {
+    "mtime": 1797610788.8357847,
+    "seen": 1797610909.4821258,
+    "ast_hash": "89756963b985a2bc0d7210949522af60",
+    "semantic_hash": ""
+  },
+  "app/fuentes/PathwayGothicOne-LICENCIA.txt": {
+    "mtime": 1797582433.3425856,
+    "seen": 1797610909.482127,
+    "ast_hash": "c0c3623880e16fe2923e5c467595c6ae",
+    "semantic_hash": ""
+  },
+  "app/index.html": {
+    "mtime": 1797610774.267784,
+    "seen": 1797610909.482128,
+    "ast_hash": "e6dbf6f3f28f2431dc018d960ffe7a1a",
+    "semantic_hash": ""
+  },
+  "docs/REGLAS_REPERCUTIDO.md": {
+    "mtime": 1797597155.5525985,
+    "seen": 1797610909.4821289,
+    "ast_hash": "fa500cadb516899ea59e2cff3384c916",
+    "semantic_hash": ""
+  },
+  "index.html": {
+    "mtime": 1797580810.3016903,
+    "seen": 1797610909.4821296,
+    "ast_hash": "3c7e00153914bba9e980d50ef5a9e59e",
+    "semantic_hash": ""
+  }
+}
