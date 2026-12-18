@@ -95,6 +95,14 @@ table.dl td.n input,table.dl th.n{text-align:right}
 table.ajus tbody tr[data-r]{cursor:pointer}table.ajus tbody tr[data-r]:hover td{background:#e6efff}
 .pill.on{background:var(--ac);color:#fff;border-color:var(--ac)}
 @media(max-width:1700px){.big h2{margin-left:46px}}
+.hlogo{height:24px;vertical-align:middle;margin-right:6px}
+.logoprev{display:flex;align-items:end;gap:8px}.logoprev img{max-height:48px;max-width:160px;border:1px solid var(--line);border-radius:6px;background:#fff;padding:2px}
+#fe{display:block}
+#fe h4{margin:18px 0 6px;font:400 20px 'Pathway',sans-serif;color:var(--tx)}
+.chk{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:6px}.ck{flex-direction:row !important;align-items:center;gap:8px !important;font-size:14px !important;color:var(--tx) !important}.ck input{width:auto}
+.ccr{display:grid;grid-template-columns:140px 1fr 40px;gap:8px;margin-bottom:6px}
+.dg label.full{grid-column:1/-1}
+#empc h2{margin-bottom:10px}
 </style>
 </head>
 <body>
@@ -109,7 +117,7 @@ table.ajus tbody tr[data-r]{cursor:pointer}table.ajus tbody tr[data-r]:hover td{
 <label>Moneda<select name="moneda"><option>EUR</option><option>USD</option><option>GBP</option></select></label>
 <div class="acts"><button class="btn">Guardar</button><button type="button" class="ghost" id="cerrar">Cerrar</button><span class="ok" id="ok"></span></div>
 </form></div></div>
-<div class="panel" id="pemp"><div class="box"><h2>Crear empresa</h2><form id="fe"></form><div id="lemp"></div></div></div>
+<div class="panel" id="pemp"><div class="box big"><div id="empc"></div></div></div>
 <div class="panel" id="pdet"><div class="box big"><div id="detc"></div></div></div>
 <div class="panel" id="plib"><div class="box big"><h2 id="libt">Libro repercutido</h2><div id="libc"></div></div></div>
 <script>
@@ -155,7 +163,7 @@ addEventListener('resize',apply);
 // Navegación: inicio (5 bloques) → módulos del bloque
 let VISTA=-1;
 const empActiva=()=>EMP.find(e=>e.id===EMPA)||null;
-function pintaMid(){const e=empActiva();document.getElementById('mid').innerHTML=(e?`<b>${esc(e.nombre)}</b>`:'')+(VISTA>=0?`${e?' · ':''}${BLOQUES[VISTA].n}`:'');}
+function pintaMid(){const e=empActiva();document.getElementById('mid').innerHTML=(e?`${e.logo?`<img class="hlogo" src="${e.logo}" alt=""> `:''}<b>${esc(e.nombre)}</b>`:'')+(VISTA>=0?`${e?' · ':''}${BLOQUES[VISTA].n}`:'');}
 function pintaMuro(){
  const items=VISTA<0?BLOQUES.map(cardB):BLOQUES[VISTA].h.map(card);
  const pocas=items.length<=6;
@@ -515,24 +523,68 @@ pdet.addEventListener('click',e=>{const t=e.target;if(!DET)return;
 document.getElementById('plib').addEventListener('click',e=>{const t=e.target;if(t.closest('button')||t.closest('a'))return;const tr=t.closest('tr[data-r],tr[data-ri]');if(tr)abrirDet(+(tr.dataset.r??tr.dataset.ri))});
 
 // ================= Empresas =================
-// Campos de la ficha de empresa. [clave, etiqueta, ancho completo?]
-const CAMPOS_EMP=[['nombre','Nombre de la empresa',1],['nif','NIF / CIF']];
+const PLANTILLA_CUENTAS=[['4700','HP deudora por IVA','Modelo 303 (a devolver / compensar)'],['4750','HP acreedora por IVA','Modelo 303 (a ingresar)'],['472','HP IVA soportado','Libro registro IVA soportado'],['477','HP IVA repercutido','Libro registro IVA repercutido'],['4751','HP acreedora por retenciones practicadas','Modelos 111 / 115 / 123'],['4752','HP acreedora por Impuesto sobre Sociedades','Modelo 200 / 202'],['473','HP retenciones y pagos a cuenta','Modelo 200'],['474','Activos / pasivos por impuesto diferido','Cálculo fiscal'],['476','Organismos de la Seguridad Social acreedores','RLC / RNT (Seguros Sociales)'],['465','Remuneraciones pendientes de pago','Nóminas (líquido a percibir)'],['640','Sueldos y salarios','Resumen de nóminas / Modelo 190'],['642','Seguridad Social a cargo de la empresa','RLC / RNT (cuota empresa)']];
+const IMPUESTOS=[['m303','Modelo 303 · IVA (trimestral)'],['m111','Modelo 111 · Retenciones trabajo y profesionales'],['m115','Modelo 115 · Retenciones alquileres'],['m190','Modelo 190 · Resumen anual de retenciones'],['m390','Modelo 390 · Resumen anual de IVA'],['m347','Modelo 347 · Operaciones con terceros'],['m200','Modelo 200 · Impuesto sobre Sociedades'],['rlc','Seguros Sociales (RLC/RNT)'],['cuentas','Formulación de cuentas anuales'],['junta','Aprobación de cuentas por la Junta'],['libros','Legalización de libros contables'],['deposito','Depósito de cuentas en el Registro Mercantil']];
+const ERPS=['Dynamics 365 Finance','Business Central','SAP','Sage','A3','Otro'];
+const ficha0=()=>({cuentas:Object.fromEntries(PLANTILLA_CUENTAS.map(([c])=>[c,c])),impuestos:IMPUESTOS.map(([k])=>k),centros:[],iva:'T',sii:'N',tipo:''});
 const pemp=document.getElementById('pemp');
+let EDI=null; // empresa que se está editando (nueva o existente)
+const comprimeLogo=(file)=>new Promise((ok,ko)=>{const r=new FileReader();r.onerror=ko;r.onload=()=>{const im=new Image();im.onerror=ko;im.onload=()=>{const k=Math.min(1,320/im.width,160/im.height),cv=document.createElement('canvas');cv.width=Math.round(im.width*k);cv.height=Math.round(im.height*k);const c=cv.getContext('2d');c.drawImage(im,0,0,cv.width,cv.height);ok(cv.toDataURL('image/png'))};im.src=r.result};r.readAsDataURL(file)});
 function pintaEmp(){
- document.getElementById('fe').innerHTML=CAMPOS_EMP.map(([k,t,f])=>`<label${f?' class="full"':''}>${t}<input name="${k}" autocomplete="off"></label>`).join('')+'<div class="acts"><button class="btn">Crear empresa</button><button type="button" class="ghost" id="cerrare">Cerrar</button><span class="ok" id="oke"></span></div>';
- document.getElementById('lemp').innerHTML=EMP.length?`<h4 style="margin:16px 0 6px;font:400 18px 'Pathway',sans-serif">Empresas dadas de alta</h4><table class="dl"><tbody>${EMP.map(e=>`<tr><td>${esc(e.nombre)}</td><td>${esc(e.nif||'')}</td><td style="text-align:right">${e.id===EMPA?'<span class="ok">Activa</span>':`<button class="pill" data-act="${e.id}">Usar esta</button>`} <button class="pill" data-borrar="${e.id}">✕</button></td></tr>`).join('')}</tbody></table>`:'';
+ const e=EDI,inp=(k,t,o={})=>`<label class="${o.full?'full':''}">${t}<input name="${k}" value="${esc(e[k]??'')}" ${o.type?`type="${o.type}"`:''} ${o.list?`list="${o.list}"`:''} autocomplete="off"></label>`;
+ const sel=(k,t,op)=>`<label>${t}<select name="${k}">${op.map(([v,l])=>`<option value="${v}"${(e[k]??'')===v?' selected':''}>${l}</option>`).join('')}</select></label>`;
+ const lista=EMP.length?`<table class="dl"><tbody>${EMP.map(x=>`<tr><td>${x.logo?`<img src="${x.logo}" alt="" style="height:22px;vertical-align:middle">`:''}</td><td><b>${esc(x.nombre)}</b> ${x.siglas?`<span class="msg">(${esc(x.siglas)})</span>`:''}</td><td>${esc(x.nif||'')}</td><td style="text-align:right">${x.id===EMPA?'<span class="ok">Activa</span>':`<button class="pill" data-act="${x.id}">Usar esta</button>`} <button class="pill" data-ed="${x.id}">Editar</button> <button class="pill" data-borrar="${x.id}">✕</button></td></tr>`).join('')}</tbody></table>`:'<p class="msg">Aún no hay empresas dadas de alta.</p>';
+ document.getElementById('empc').innerHTML=`<h2>Empresas</h2>${lista}
+ <div class="bar" style="margin-top:10px"><button class="ghost" id="enueva">＋ Nueva empresa</button></div>
+ <form id="fe"><h4>${e.id?'Editar empresa':'Nueva empresa'}</h4>
+ <div class="dg">
+  ${inp('nombre','Razón social',{})}${inp('nif','NIF / CIF')}${inp('siglas','Siglas')}
+  <label>Logo de la empresa<input type="file" id="elogo" accept="image/*"></label>
+  <div class="logoprev">${e.logo?`<img src="${e.logo}" alt="Logo"> <button type="button" class="pill" id="elogox">Quitar logo</button>`:'<span class="msg">Sin logo</span>'}</div>
+  ${inp('fconst','Fecha de constitución',{type:'date'})}
+ </div>
+ <div class="dg">${inp('domicilio','Domicilio fiscal',{full:1})}</div>
+ <div class="dg">${inp('actividad','Actividad')}${inp('cnae09','CNAE 2009')}${inp('cnae25','CNAE 2025')}
+  ${sel('tipo','Tipo de empresa',[['','—'],['GE','GE (gran empresa)'],['PYME','PYME']])}${inp('erp','ERP',{list:'erps'})}
+  ${sel('iva','Periodicidad del IVA',[['T','Trimestral'],['M','Mensual']])}${sel('sii','SII',[['N','No'],['S','Sí']])}</div>
+ <datalist id="erps">${ERPS.map(x=>`<option value="${x}">`).join('')}</datalist>
+ <h4>Datos registrales e identificadores</h4>
+ <div class="dg">${inp('registrales','Datos registrales (registro, tomo, folio, hoja…)',{full:1})}${inp('lei','LEI')}${inp('irus','IRUS')}${inp('euid','EUID')}</div>
+ <h4>Cuentas contables</h4>
+ <table class="dl"><thead><tr><th>Cuenta</th><th>Concepto</th><th>Se usa en</th></tr></thead><tbody>${PLANTILLA_CUENTAS.map(([c,t,u])=>`<tr><td style="width:110px"><input name="cta_${c}" value="${esc(e.cuentas?.[c]??c)}"></td><td>${t}</td><td class="msg">${u}</td></tr>`).join('')}</tbody></table>
+ <h4>Impuestos y obligaciones que presenta</h4>
+ <div class="chk">${IMPUESTOS.map(([k,t])=>`<label class="ck"><input type="checkbox" name="imp_${k}"${(e.impuestos||[]).includes(k)?' checked':''}> ${t}</label>`).join('')}</div>
+ <h4>Centros de coste</h4>
+ <div id="cc">${(e.centros||[]).map((c,j)=>`<div class="ccr"><input name="cc_c${j}" value="${esc(c.c)}" placeholder="Código"><input name="cc_n${j}" value="${esc(c.n)}" placeholder="Nombre"><button type="button" class="pill" data-ccx="${j}">✕</button></div>`).join('')}</div>
+ <div class="bar"><button type="button" class="ghost" id="ccadd">＋ Añadir centro de coste</button></div>
+ <div class="acts" style="margin-top:14px"><button class="btn">${e.id?'Guardar cambios':'Crear empresa'}</button><button type="button" class="ghost" id="cerrare">Cerrar</button><span class="ok" id="oke"></span></div></form>`;
 }
-function abrirEmp(){pintaEmp();pemp.classList.add('show');document.getElementById('back').style.opacity=1}
+function leeForm(){ // pasa lo escrito en el formulario a EDI (para no perderlo al repintar)
+ const f=document.getElementById('fe');if(!f)return;const d=new FormData(f);
+ for(const k of ['nombre','nif','siglas','fconst','domicilio','actividad','cnae09','cnae25','tipo','erp','iva','sii','registrales','lei','irus','euid'])if(d.has(k))EDI[k]=String(d.get(k)).trim();
+ EDI.cuentas=Object.fromEntries(PLANTILLA_CUENTAS.map(([c])=>[c,String(d.get('cta_'+c)??c).trim()||c]));
+ EDI.impuestos=IMPUESTOS.map(([k])=>k).filter(k=>d.has('imp_'+k));
+ const cc=[];for(let j=0;d.has('cc_c'+j)||d.has('cc_n'+j);j++)cc.push({c:String(d.get('cc_c'+j)).trim(),n:String(d.get('cc_n'+j)).trim()});EDI.centros=cc;
+}
+function abrirEmp(){EDI=ficha0();pintaEmp();pemp.classList.add('show');document.getElementById('back').style.opacity=1}
 function cerrarEmp(){pemp.classList.remove('show');pintaMid();document.getElementById('back').style.opacity=VISTA<0?.3:1}
-pemp.addEventListener('submit',e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.target));
- if(!(d.nombre||'').trim()){document.getElementById('oke').textContent='Falta el nombre';return}
- const n={id:'e'+Date.now(),...Object.fromEntries(Object.entries(d).map(([k,v])=>[k,String(v).trim()]))};n.nif=(n.nif||'').toUpperCase();
- EMP.push(n);EMPA=n.id;save();pintaMid();pintaEmp();document.getElementById('oke').textContent='Empresa creada y activa'});
+pemp.addEventListener('submit',e=>{e.preventDefault();leeForm();
+ const ms=document.getElementById('oke');
+ if(!EDI.nombre){ms.textContent='Falta la razón social';return}
+ EDI.nif=(EDI.nif||'').toUpperCase();EDI.siglas=(EDI.siglas||'').toUpperCase();EDI.centros=(EDI.centros||[]).filter(c=>c.c||c.n);
+ if(EDI.id){EMP=EMP.map(x=>x.id===EDI.id?{...EDI}:x)}else{EDI.id='e'+Date.now();EMP.push({...EDI});EMPA=EDI.id}
+ save();pintaMid();const id=EDI.id;EDI=JSON.parse(JSON.stringify(EMP.find(x=>x.id===id)));pintaEmp();document.getElementById('oke').textContent='Guardado'});
 pemp.addEventListener('click',e=>{const t=e.target;
  if(t===pemp||t.id==='cerrare')return cerrarEmp();
- if(t.dataset.act){EMPA=t.dataset.act;save();pintaMid();return pintaEmp()}
- if(t.dataset.borrar){if(!confirm('¿Quitar esta empresa?'))return;EMP=EMP.filter(x=>x.id!==t.dataset.borrar);if(EMPA===t.dataset.borrar)EMPA=EMP[0]?.id||'';save();pintaMid();pintaEmp()}
+ if(t.id==='enueva'){EDI=ficha0();return pintaEmp()}
+ if(t.dataset.act){EMPA=t.dataset.act;save();pintaMid();leeForm();return pintaEmp()}
+ if(t.dataset.ed){EDI=JSON.parse(JSON.stringify(EMP.find(x=>x.id===t.dataset.ed)));return pintaEmp()}
+ if(t.dataset.borrar){if(!confirm('¿Quitar esta empresa?'))return;EMP=EMP.filter(x=>x.id!==t.dataset.borrar);if(EMPA===t.dataset.borrar)EMPA=EMP[0]?.id||'';if(EDI.id===t.dataset.borrar)EDI=ficha0();save();pintaMid();return pintaEmp()}
+ if(t.id==='ccadd'){leeForm();EDI.centros.push({c:'',n:''});return pintaEmp()}
+ if(t.dataset.ccx!==undefined){leeForm();EDI.centros.splice(+t.dataset.ccx,1);return pintaEmp()}
+ if(t.id==='elogox'){leeForm();delete EDI.logo;return pintaEmp()}
 });
+pemp.addEventListener('change',async e=>{const t=e.target;if(t.id==='elogo'&&t.files[0]){leeForm();try{EDI.logo=await comprimeLogo(t.files[0]);pintaEmp()}catch(x){document.getElementById('oke').textContent='No se pudo leer la imagen'}}});
 document.fonts.load("12.5px Pathway").then(()=>{if(document.getElementById('plib').classList.contains('show'))pintaTabla()});
 pintaCab();pintaMid();
 </script>
