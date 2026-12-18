@@ -124,6 +124,7 @@ table.sii{width:max-content;min-width:100%;font-size:12px}table.sii td,table.sii
 .gh{font-weight:700;color:var(--ac);margin:8px 0 2px;font-size:15px}.lb{display:flex;align-items:baseline;gap:6px}.lb::after{content:'';flex:1;border-bottom:1px dotted #9db6e0;min-width:12px;transform:translateY(-3px)}
 .r1:hover,.r2:hover,.tot3:hover{background:#eef4ff;border-radius:6px}.r2.r3l .cs:nth-child(3){grid-column:3}.r2.r3l .cs:nth-child(4){grid-column:4}
 .r3m{display:grid;grid-template-columns:1fr 170px 170px 170px;gap:8px;margin:2px 0;align-items:center}.cab3{display:grid;grid-template-columns:1fr 170px 170px 170px;gap:8px;font-size:11px;color:var(--mu);text-align:right;margin-top:6px;align-items:end}h4.sb{margin:12px 0 4px;font:400 17px 'Pathway',sans-serif;color:var(--ac)}.r3m .cs:nth-child(n){grid-column:auto}@media(max-width:1100px){.r3m,.cab3{grid-template-columns:1fr}}
+.sii-ok{border:1px solid #bfe3cb;background:#eaf6ee;border-radius:8px;padding:6px 12px;margin:4px 0;color:#17703a;font-size:14px}.sii-ko{border:1px solid #efc3c3;background:#fdeaea;border-radius:8px;padding:6px 12px;margin:4px 0;color:#a32b2b;font-size:14px}.sii-ko ul{margin:4px 0 0 18px;padding:0}
 .s3{border:1px solid var(--line);border-radius:10px;padding:10px 14px;background:#fbfdff}.s3 h3{margin:-10px -14px 10px;padding:6px 14px;background:linear-gradient(90deg,#dce9ff,#f1f6ff);border-radius:10px 10px 0 0;font:400 20px 'Pathway',sans-serif;display:flex;gap:16px;align-items:baseline}.s3 h3 em{font-style:normal;color:var(--mu);font-size:16px}
 .idf{display:grid;grid-template-columns:150px 1fr 90px 180px;gap:10px}.idf label,.idl{display:flex;flex-direction:column;font-size:12px;color:var(--mu);gap:3px}.idf input,.idf select,.idl input{background:#f6f9ff;border:1px solid var(--line);border-radius:6px;padding:6px 8px;color:var(--tx);font:inherit}
 .opc{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:4px 16px;margin-top:8px}.ck3{display:flex !important;flex-direction:row !important;gap:8px;align-items:center;font-size:13px !important;color:var(--tx) !important}.ck3 input{width:auto}
@@ -951,7 +952,7 @@ psii.addEventListener('dragover',e=>e.preventDefault());psii.addEventListener('d
 const p303=document.getElementById('p303');
 let M303={per:'',det:''};
 const meses303=p=>/^\d\d$/.test(p)?[+p]:/^[1-4]T$/.test(p)?[1,2,3].map(i=>(+p[0]-1)*3+i):[];
-function calc303(emp,ej,per,corte){
+function calc303sii(emp,ej,per,corte){
  const meses=meses303(per),R={},add=(k,doc,b,q)=>{const o=R[k]??(R[k]={b:0,q:0,docs:new Map()});o.b+=b;o.q+=q;const d=o.docs.get(doc)??o.docs.set(doc,{b:0,q:0}).get(doc);d.b+=b;d.q+=q};
  const SE=(LIBS.SE||[]),SR=(LIBS.SR||[]);
  const enPer=iso=>iso&&+iso.slice(0,4)===ej&&meses.includes(+iso.slice(5,7));
@@ -987,6 +988,37 @@ function calc303(emp,ej,per,corte){
  R.c27={q:S(devQ,'q'),b:0};R.c45={q:S(dedQ,'q'),b:0};R.c46={q:rr(R.c27.q-R.c45.q),b:0};
  return R;
 }
+// Modelo 303 desde los LIBROS repercutido (LIBS.E) y soportado (LIBS.R). El SII solo sirve para comprobar que cuadra.
+const isoF=f=>{f=String(f||'');let m=f.match(/^(\d{4})-(\d{2})-(\d{2})/);if(m)return m[0];m=f.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})/);return m?`${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`:''};
+function calc303(emp,ej,per,corte){
+ const meses=meses303(per),R={},add=(k,doc,b,q)=>{const o=R[k]??(R[k]={b:0,q:0,docs:new Map()});o.b+=b;o.q+=q;const d=o.docs.get(doc)??o.docs.set(doc,{b:0,q:0}).get(doc);d.b+=b;d.q+=q};
+ const ok=l=>{const f=isoF(l.fecha);return f&&+f.slice(0,4)===ej&&meses.includes(+f.slice(5,7))&&(!corte||f<=corte)};
+ const TIPO={21:'c7',10:'c4',5:'c165',4:'c1',2:'c153'},REC={'R.RC.NR':'rc52','R.RC.RD':'rc14','R.RC.SR':'rc05'};
+ // IVA devengado: libro repercutido
+ for(const l of LIBS.E||[]){if(!ok(l))continue;const c=String(l.codigo||''),cat=CAT_E[c];if(!cat)continue;const g=cat[1],b=+l.base||0,q0=+l.cuota||0,d=l.factura;
+  if(g==='NE'){const rc=REC[c];if(b<0||q0<0){add(rc?'c25':'c14',d,b,q0)}else{const k=rc||TIPO[cat[0]];if(k)add(k,d,b,q0)}}
+  else if(g==='EX'){if(c==='R.UE')add('c59',d,b,0);else if(c==='R.EX')add('c60',d,b,0);else if(c==='R.ISP')add('c122',d,b,0)}
+  else if(g==='NS'&&c!=='R.NAC.NS')add('c120',d,b,0);
+  /* los autorrepercutidos (AU) se toman de su línea gemela del soportado, que es la que siempre está en el libro */}
+ // IVA deducible: libro soportado
+ for(const l of LIBS.R||[]){if(!ok(l))continue;const c=String(l.codigo||''),cat=CAT_R[c];if(!cat)continue;const g=cat[1],b=+l.base||0,q0=+l.cuota||0,d=l.factura;
+  if(/^R1/.test(g)||g==='NS'||(g==='EX'&&!/^S\.UE\./.test(c)))continue;
+  const sg=b<0||q0<0?-1:1,q=sg*Math.abs(q0);if(!q&&!cat[0])continue;
+  if(sg<0){add('c40',d,b,q);continue}
+  const bien=/^S\.UE\.(NR|RD|SR)$/.test(c),auto=GEMELO_R(c)!==null&&(bien||/^S\.UE\./.test(c)||/ISP/.test(c));
+  if(auto){const qa=Math.abs(q0),sa=b<0?-1:1;if(sa<0)add('c14',d,b,sa*qa);else add(bien?'c10':'c12',d,b,qa)}
+  if(g==='DI')add('c32',d,b,q);else if(bien)add('c36',d,b,q);else add('c28',d,b,q)}
+ const S=(ks,f)=>rr(ks.reduce((a,k)=>a+(R[k]?R[k][f]:0),0));
+ const devQ=['c1','c4','c7','c165','c153','c10','c12','c14','rc52','rc14','rc05','rc175','c25'],dedQ=['c28','c30','c32','c34','c36','c38','c40'];
+ R.c27={q:S(devQ,'q'),b:0};R.c45={q:S(dedQ,'q'),b:0};R.c46={q:rr(R.c27.q-R.c45.q),b:0};
+ return R;
+}
+// comparación con el SII cargado: casillas que no coinciden
+function cmp303(emp,ej,per,corte,R){
+ if(!(LIBS.SE||[]).length&&!(LIBS.SR||[]).length)return null;
+ const Q=calc303sii(emp,ej,per,''),keys=['c150','c165','c1','c153','c4','c7','rc52','rc14','rc05','rc175','c10','c12','c14','c25','c59','c60','c120','c122','c28','c30','c32','c34','c36','c38','c40','c27','c45','c46'],dif=[];
+ for(const k of keys){const a=R[k]?rr(R[k].q):0,b=Q[k]?rr(Q[k].q):0,ab=R[k]?rr(R[k].b||0):0,bb=Q[k]?rr(Q[k].b||0):0;if(Math.abs(a-b)>0.011||Math.abs(ab-bb)>0.011)dif.push({k,lq:a,sq:b,lb:ab,sb:bb})}
+ return dif}
 // Estructura del modelo 303 oficial: [clave interna, casilla base, casilla tipo, casilla cuota, texto]
 const DEV303=[['c150','150','151','152','Base imponible al 0%'],['c165','165','166','167','Base imponible al 5%'],['c1','01','02','03','Base imponible al 4%'],['c153','153','154','155','Base imponible al 2%'],['c4','04','05','06','Base imponible al 10%'],['c7','07','08','09','Base imponible al 21%']];
 const TIPOS303={'02':'4,00','05':'10,00','08':'21,00','154':'2,00','166':'5,00','157':'1,75','169':'0,50','20':'1,40','23':'5,20','151':'0,00'};
@@ -994,7 +1026,7 @@ const m303Reg=(e)=>{e.m303??={};return e.m303[`${A.ejercicio}|${M303.per}`]??={v
 const m303At=(e,ej,per)=>(e.m303||{})[`${ej}|${per}`]||{v:{},o:{}};
 // periodo anterior: mes-1 / trimestre-1 (enero → diciembre del ejercicio anterior)
 const perAnt=(ej,per)=>/^\d\d$/.test(per)?(+per>1?[ej,String(+per-1).padStart(2,'0')]:[ej-1,'12']):/^[1-4]T$/.test(per)?(+per[0]>1?[ej,(+per[0]-1)+'T']:[ej-1,'4T']):null;
-const hayDatos303=(e,ej,per)=>{const m=meses303(per);return (LIBS.SE||[]).some(x=>(x.fo||x.fe)&&+(x.fo||x.fe).slice(0,4)===ej&&m.includes(+(x.fo||x.fe).slice(5,7)))||(LIBS.SR||[]).some(x=>(x.ej?x.ej===ej:true)&&(m.includes(+x.per)||x.per===per))};
+const hayDatos303=(e,ej,per)=>{const m=meses303(per),en=l=>{const f=isoF(l.fecha);return f&&+f.slice(0,4)===ej&&m.includes(+f.slice(5,7))};return (LIBS.E||[]).some(en)||(LIBS.R||[]).some(en)};
 // Totales y resultado de un periodo (con arrastre automático de la casilla 110 desde el periodo anterior)
 function res303(e,ej,per,corte,R,depth=0){
  const V=m303At(e,ej,per).v,man=k=>parseES(V[k])||0;R=R||calc303(e,ej,per,corte||V.corte||'');
@@ -1012,7 +1044,7 @@ function pinta303(){
  const e=empActiva(),el=document.getElementById('p303c'),ej=+A.ejercicio;
  if(!M303.per)M303.per=e&&e.iva==='M'?String(Math.max(1,new Date().getMonth())).padStart(2,'0'):'1T';
  if(!e){el.innerHTML='<h2>Modelo 303</h2><p class="msg">Crea y activa una empresa en Configuración → Crear empresa.</p>';return}
- const reg=m303Reg(e),V=reg.v,O=reg.o,R=calc303(e,ej,M303.per,M303.corte||''),n=(LIBS.SE||[]).length+(LIBS.SR||[]).length;
+ const reg=m303Reg(e),V=reg.v,O=reg.o,R=calc303(e,ej,M303.per,M303.corte||''),n=(LIBS.E||[]).length+(LIBS.R||[]).length,CMP=cmp303(e,ej,M303.per,M303.corte||'',R);
  const g=k=>R[k]?{b:rr(R[k].b),q:rr(R[k].q)}:{b:0,q:0},man=k=>parseES(V[k])||0;
  const T=res303(e,ej,M303.per,M303.corte||V.corte||'',R);
  const {c27,c42,c43,c44,c45,c46,c58,c76,c64,c65,c66,c77,c110,c78,c87,c68,c108,c70,c109,c112,c69,c71,auto110,hayAnt,manual110}=T;
@@ -1024,14 +1056,15 @@ function pinta303(){
  const chk=(k,t)=>`<label class="ck3"><input type="checkbox" data-o303="${k}"${O[k]?' checked':''}> ${t}</label>`;
  const ops=['01','02','03','04','05','06','07','08','09','10','11','12'].map(m=>[m,`Mes ${m} (${MESES[+m-1]})`]).concat([['1T','1T · 1.er trimestre'],['2T','2T · 2.º trimestre'],['3T','3T · 3.er trimestre'],['4T','4T · 4.º trimestre']]);
  const det=M303.det&&R[M303.det]?.docs?[...R[M303.det].docs.entries()].map(([n,v])=>`<tr><td>${esc(n)}</td><td class="n">${fnum(rr(v.b))}</td><td class="n">${fnum(rr(v.q))}</td></tr>`).join(''):'';
- const tarde=(LIBS.SR||[]).filter(x=>(meses303(M303.per).includes(+x.per)||x.per===M303.per)&&x.fr&&(+x.fr.slice(0,4)>ej||(+x.fr.slice(0,4)===ej&&+x.fr.slice(5,7)>Math.max(...meses303(M303.per))))).length;
+ const nombreK=k=>{const x=DEV303.find(d=>d[0]===k);return x?x[4]:({rc52:'Recargo 5,2%',rc14:'Recargo 1,4%',rc05:'Recargo 0,5%',c10:'Adquisiciones intracomunitarias de bienes',c12:'Inversión del sujeto pasivo',c14:'Modificación bases y cuotas',c25:'Modificación recargo de equivalencia',c59:'Entregas intracomunitarias exentas',c60:'Exportaciones y otras exentas',c120:'Operaciones no sujetas',c122:'ISP sujetas con derecho a deducción',c28:'Interiores corrientes',c30:'Interiores bienes de inversión',c32:'Importaciones corrientes',c34:'Importaciones inversión',c36:'Adq. intracomunitarias corrientes',c38:'Adq. intracomunitarias inversión',c40:'Rectificación de deducciones',c27:'Total cuota devengada (27)',c45:'Total a deducir (45)',c46:'Resultado régimen general (46)'}[k]||k)};
+ const sii=CMP===null?'<p class="msg" style="margin:4px 0">Sin SII cargado: carga los CSV en Libro SII emitidas y recibidas para comprobar que cuadra con los libros.</p>':(CMP.length?`<div class="sii-ko"><b>No cuadra con el SII en ${CMP.length} casilla${CMP.length===1?'':'s'}</b> (libros · SII):<ul>${CMP.map(d=>`<li>${esc(nombreK(d.k))} (${d.k.replace(/^c/,'')}): cuota ${fnum(d.lq)} · ${fnum(d.sq)} (dif. ${fnum(rr(d.lq-d.sq))})${Math.abs(d.lb-d.sb)>.011?` · base ${fnum(d.lb)} · ${fnum(d.sb)}`:''}</li>`).join('')}</ul></div>`:'<div class="sii-ok"><b>Cuadra con el SII</b>: todas las casillas coinciden con los libros SII cargados.</div>');
  el.innerHTML=`<h2>Modelo 303 · Autoliquidación del IVA</h2>
- <p class="msg">${n?`Calculado con los libros SII cargados (${(LIBS.SE||[]).length} emitidas, ${(LIBS.SR||[]).length} recibidas) según los bloques funcionales de la AEAT. Pincha una casilla con datos para ver sus facturas; las casillas con fondo blanco y borde se rellenan a mano.`:'Carga antes los CSV del SII en Libro SII emitidas y Libro SII recibidas.'}</p>
+ <p class="msg">${n?`Calculado con los libros repercutido (${(LIBS.E||[]).length} líneas) y soportado (${(LIBS.R||[]).length} líneas) por el código de cada línea. El SII solo sirve para comprobar que cuadra. Pincha una casilla con datos para ver sus facturas; las casillas con fondo blanco y borde se rellenan a mano.`:'Carga antes los libros en Contabilidad → Libro facturas cliente y Libro facturas proveedor.'}</p>${sii}
  <div class="f303">
  <section class="s3"><h3><span>Identificación (1)</span><em>Devengo (2)</em></h3>
   <div class="idf"><label>NIF<input value="${esc(e.nif||'')}" readonly></label><label class="w">Apellidos y nombre o Razón social<input value="${esc(e.nombre)}" readonly></label>
    <label>Ejercicio<input value="${ej}" readonly></label><label>Período<select id="s303">${ops.map(([v,t])=>`<option value="${v}"${v===M303.per?' selected':''}>${t}</option>`).join('')}</select></label></div>
-  <div class="bar" style="margin-top:8px"><label style="flex-direction:row;align-items:center;gap:6px">Excluir las facturas recibidas registradas después del <input type="date" id="c303" value="${esc(M303.corte||'')}"></label>${tarde?`<span class="msg" style="margin:0">${tarde} factura(s) del periodo se registraron después de su fin: si el modelo ya se presentó antes de registrarlas, pon la fecha de presentación.</span>`:''}</div>
+  <div class="bar" style="margin-top:8px"><label style="flex-direction:row;align-items:center;gap:6px">Excluir las líneas contabilizadas después del <input type="date" id="c303" value="${esc(M303.corte||'')}"></label><span class="msg" style="margin:0">Útil si el modelo ya se presentó: pon la fecha de presentación.</span></div>
  </section>
  <section class="s3"><h3><span>Liquidación (3)</span><em>Régimen general</em></h3>
   <div class="hd3"><span>IVA devengado</span><span>Base imponible</span><span>Tipo %</span><span>Cuota</span></div>
