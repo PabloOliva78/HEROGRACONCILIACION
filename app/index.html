@@ -134,6 +134,7 @@ table.sii{width:max-content;min-width:100%;font-size:12px}table.sii td,table.sii
 .cs{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:6px;background:#fff;padding:2px 6px;min-height:26px}.cs i{font-style:normal;font-size:10px;color:var(--mu);min-width:24px}.cs b{margin-left:auto;font-weight:400;font-size:14px}.cs.tp{background:#e9edf4;border-color:#d4dbe8}.cs.cl{cursor:pointer;background:#eef4ff}.cs.cl:hover{border-color:var(--ac)}
 .cs input{margin-left:auto;width:100%;border:0;background:transparent;text-align:right;padding:0;color:var(--tx);font:inherit;font-size:14px}
 @media(max-width:1100px){.idf{grid-template-columns:1fr 1fr}.hd3,.r3,.r2,.r1,.tot3,.blq{grid-template-columns:1fr}}
+.cs.vd{background:#eaf6ee;border-color:#c9e3d1}
 </style>
 </head>
 <body>
@@ -968,7 +969,7 @@ function pinta303(){
  const c45=rr(g('c45').q+c42+c43+c44),c46=rr(c27-c45),c58=man('c58'),c76=man('c76'),c64=rr(c46+c58+c76),c65=V.c65===undefined||V.c65===''?100:(parseES(V.c65)||0);
  const c66=rr(c64*c65/100),c77=V.c77!==undefined&&V.c77!==''?man('c77'):rr(g('c32').q+g('c34').q),c110=man('c110'),c78=man('c78'),c87=rr(c110-c78),c68=man('c68'),c108=man('c108'),c70=man('c70'),c109=man('c109'),c112=man('c112');
  const c69=rr(c66+c77-c78+c68+c108),c71=rr(c69-c70+c109-c112);
- const box=(n,val,o={})=>{const ed=o.ed,f=val===0&&!o.cero?'':fnum(val);return `<span class="cs${o.k?' cl':''}"${o.k?` data-c303="${o.k}"`:''}><i>${n}</i>${ed?`<input data-v303="c${n}" value="${esc(V['c'+n]??(val?fnum(val):''))}" inputmode="decimal">`:`<b>${f}</b>`}</span>`};
+ const box=(n,val,o={})=>{const ed=o.ed,f=val===0&&!o.cero?'':fnum(val);return `<span class="cs${o.k?' cl':''}${o.vd?' vd':''}"${o.k?` data-c303="${o.k}"`:''}><i>${n}</i>${ed?`<input data-v303="c${n}" value="${esc(V['c'+n]??(val?fnum(val):''))}" inputmode="decimal">`:`<b>${f}</b>`}</span>`};
  const tipo=n=>`<span class="cs tp"><i>${n}</i><b>${TIPOS303[n]||''}</b></span>`;
  const rowDev=([k,b,t,q,lab])=>{const r=g(k);return `<div class="r2 r3l"><span class="lb">${lab}</span>${box(b,r.b,{k:R[k]?k:''})}${tipo(t)}${box(q,r.q,{k:R[k]?k:''})}</div>`};
  const rowK=(lab,k,b,q,ed)=>{const r=g(k);return `<div class="r2"><span class="lb">${lab}</span>${box(b,r.b,{k:R[k]?k:''})}${box(q,r.q,{k:R[k]?k:''})}</div>`};
@@ -993,14 +994,14 @@ function pinta303(){
   ${rowK('Modificación bases y cuotas','c14','14','15')}
   <div class="gh">Recargo de equivalencia</div>${rowRec('156','157','158','rc175','Recargo de equivalencia al 1,75%')}${rowRec('168','169','170','rc05','Recargo de equivalencia al 0,50%')}<div class="r2 r3l"><span class="lb">Recargo de equivalencia (otros)</span>${box('16',0)}${tipo('17')}${box('18',0)}</div>${rowRec('19','20','21','rc14','Recargo de equivalencia al 1,40%')}${rowRec('22','23','24','rc52','Recargo de equivalencia al 5,20%')}
   ${rowK('Modificaciones bases y cuotas del recargo de equivalencia','c25','25','26')}
-  <div class="tot3"><span>Total cuota devengada (152 + 167 + 03 + 155 + 06 + 09 + 11 + 13 + 15 + 158 + 170 + 18 + 21 + 24 + 26)</span>${box('27',c27,{cero:1})}</div>
+  <div class="tot3"><span>Total cuota devengada (152 + 167 + 03 + 155 + 06 + 09 + 11 + 13 + 15 + 158 + 170 + 18 + 21 + 24 + 26)</span>${box('27',c27,{cero:1,vd:1})}</div>
   <div class="hd3"><span>IVA deducible</span><span>Base</span><span></span><span>Cuota</span></div>
   ${rowK('Por cuotas soportadas en operaciones interiores corrientes','c28','28','29')}${rowK('Por cuotas soportadas en operaciones interiores con bienes de inversión','c30','30','31')}${rowK('Por cuotas soportadas en las importaciones de bienes corrientes','c32','32','33')}${rowK('Por cuotas soportadas en las importaciones de bienes de inversión','c34','34','35')}
   ${rowK('En adquisiciones intracomunitarias de bienes y servicios corrientes','c36','36','37')}${rowK('En adquisiciones intracomunitarias de bienes de inversión','c38','38','39')}${rowK('Rectificación de deducciones','c40','40','41')}
   <div class="r2"><span class="lb">Compensaciones Régimen Especial A.G. y P.</span><span></span>${box('42',c42,{ed:1})}</div>
   <div class="r2"><span class="lb">Regularización bienes de inversión</span><span></span>${box('43',c43,{ed:1})}</div>
   <div class="r2"><span class="lb">Regularización por aplicación del porcentaje definitivo de prorrata</span><span></span>${box('44',c44,{ed:1})}</div>
-  <div class="tot3"><span>Total a deducir (29 + 31 + 33 + 35 + 37 + 39 + 41 + 42 + 43 + 44)</span>${box('45',c45,{cero:1})}</div>
+  <div class="tot3"><span>Total a deducir (29 + 31 + 33 + 35 + 37 + 39 + 41 + 42 + 43 + 44)</span>${box('45',c45,{cero:1,vd:1})}</div>
   <div class="tot3"><span><b>Resultado régimen general (27 − 45)</b></span>${box('46',c46,{cero:1})}</div>
  </section>
  <section class="s3"><h3><span>Información adicional</span></h3>
