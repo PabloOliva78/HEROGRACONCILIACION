@@ -142,6 +142,11 @@ table.sii{width:max-content;min-width:100%;font-size:12px}table.sii td,table.sii
 .aut{font-style:normal;font-size:11px;color:var(--mu);margin-left:4px}
 .cdet td{background:#eef4ff;padding:8px 14px !important}.cdb ul{margin:4px 0 0 18px;padding:0}.cdb li{margin:2px 0}
 .wall.few .row{flex-wrap:nowrap}
+.ext2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:18px;align-items:start}.exl,.exr{min-width:0}
+.rt{margin:0 0 6px;font:400 17px 'Pathway',sans-serif;color:var(--ac);letter-spacing:.02em}.exr .rt{margin-top:14px}.exr .rt:first-child,.exl .rt:first-child{margin-top:0}
+.exw{max-height:62vh}.rw{max-height:34vh;overflow:auto;margin-bottom:6px}.rw table{width:max-content;min-width:100%;font-size:12px}.rw th{white-space:normal;min-width:92px;vertical-align:bottom}.rw td{white-space:nowrap}
+.cod{display:inline-block;background:#eaf2ff;border:1px solid var(--line);border-radius:5px;padding:0 6px;font-size:11px;color:var(--ac)}.dif{color:#c0392b;font-weight:700}.rx{width:90px;text-align:right;background:#fff;border:1px solid var(--line);border-radius:5px;padding:2px 4px;font:inherit;font-size:12px}
+@media(max-width:1100px){.ext2{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -1112,6 +1117,147 @@ pcta.addEventListener('click',e=>{const t=e.target,em=empActiva();if(t===pcta)re
 pcta.addEventListener('change',e=>{const t=e.target,em=empActiva();if(!em||!t.dataset.cc)return;const [j,k]=t.dataset.cc.split('|');em.cuentas[+j][k]=t.value.trim();save()});
 pcta.addEventListener('input',e=>{if(e.target.id==='ctq'){CTQ=e.target.value;const p=e.target.selectionStart;pintaCta();const i=document.getElementById('ctq');i.focus();i.setSelectionRange(p,p)}});
 
+// ================= Resumen contable de cada cuenta (como en Herogra Gestión) =================
+// Catálogo de resúmenes por cuenta y codificación de asientos: copiado de Herogra Gestión.
+const CT=(()=>{
+  const P2 = (a, n) => !!n && a.startsWith(n);
+  // 4720.0 y 4722.0: SIGLA-XXXX (cuatro cifras) al haber es la liquidación del IVA; el resto de asientos con la sigla, al debe, son de factura
+  const tipo472 = (a, d, h, S) => { const sg = String(S || '').toUpperCase(); if (!sg || !a.startsWith(sg + '-')) return d ? 'OD' : 'OH'; const liq = /^\d{4}$/.test(a.slice(sg.length + 1)); return !d && liq ? 'S' : d && !liq ? 'F' : d ? 'OD' : 'OH'; };
+  const COLS_472 = [['c', 'F', '{S} - Asientos de factura (debe)'], ['c', 'OD', 'OD - Otros Mov. Debe'], ['c', 'OH', 'OH - Otros Mov. Haber'], ['c', 'S', '{S}-XXXX - Liquidaciones IVA (haber)'], ['s', 'SC', 'Saldo Cuenta']];
+  // 4722.1: asientos de DUA (empiezan por 01) al debe; SIGLA-XXXX al haber es la liquidación de los DUA
+  const tipo4721 = (a, d, h, S) => { const sg = String(S || '').toUpperCase(); if (!d && sg && a.startsWith(sg + '-') && /^\d{4}$/.test(a.slice(sg.length + 1))) return 'S'; return d && /^(DUA-?)?01\d/.test(sg ? a.replace(sg + '-', '') : a) ? 'DUA' : d ? 'OD' : 'OH'; };
+  // 4770.0: SIGLA y 3 o 4 cifras al debe es la liquidación del IVA; la sigla con más cifras al haber (los abonos, en negativo) son los asientos de factura
+  const tipo477 = (a, d, h, S) => { const sg = String(S || '').toUpperCase(), num = sg && a.startsWith(sg + '-') ? a.slice(sg.length + 1) : ''; return d && /^\d{3,4}$/.test(num) ? 'S' : !d && /^\d{5,}$/.test(num) ? 'F' : d ? 'OD' : 'OH'; };
+  const CTAS_BASE = {
+    c4650: { cta: '4650.01', desc: 'Remuneraciones pendientes de pago', tit: 'RESUMEN MENSUAL REMUNERACIONES PENDIENTES DE PAGO - EXCEL NÓMINAS', per: 'mes',
+      tipo: (a, d) => (P2(a, 'PN') ? 'PN' : P2(a, 'N') ? 'N' : d ? 'OD' : 'OH'), codes: ['PN', 'OD', 'OH', 'N'],
+      cols: [['c', 'PN', 'PN - Pago Nóminas'], ['c', 'OD', 'OD - Otros Mov. Debe'], ['c', 'OH', 'OH - Otros Mov. Haber'], ['c', 'N', 'N - Nóminas Devengadas'],
+        ['f', 'SP', 'Saldo del periodo (PN + OD − OH − N)', (v) => v.PN + v.OD - v.OH - v.N], ['a', 'SC', 'Saldo cuenta', 'SP'],
+        ['x', 'G', 'Nómina Gestoría (líquido de las nóminas)', 'nom:liquido'], ['f', 'D', 'Diferencia (PN − Nómina Gestoría)', (v) => (v.G === null ? null : v.PN - v.G), true], ['a', 'AC', 'Acumulado diferencias', 'D']] },
+    c4700: { cta: '4700.01', desc: 'H.P. deudora por IVA - Modelo 303', tit: 'RESUMEN MENSUAL H.P. DEUDORA POR IVA - MODELO 303', per: 'mes',
+      tipo: (a, d, h, S) => (P2(a, S) ? 'S' : P2(a, 'DEV') ? 'DEV' : P2(a, 'RS') ? 'RS' : 'OD'), codes: ['S', 'OD', 'RS', 'DEV'],
+      cols: [['c', 'S', '{S} - Liquidaciones IVA'], ['c', 'OD', 'OD - Otros Mov. Debe'], ['c', 'RS', 'RS - Reclasificaciones de Saldo'], ['c', 'DEV', 'DEV - Devoluciones de IVA', 'DY'],
+        ['f', 'T', 'Total movimientos ({S} + OD − RS − DEV)', (v) => v.S + v.OD - v.RS - v.DEV], ['a', 'SC', 'Saldo Cuenta', 'T'],
+        ['x', 'M', 'Modelo 303 Presentado', '303neg'], ['f', 'D', 'Diferencia ({S} − Modelo 303; en diciembre a devolver: DEV − Modelo 303)', (v) => (v.M === null ? null : v._devolver ? v.DEV - v.M : v.S - v.M), true], ['a', 'AC', 'Acumulado diferencias', 'D']] },
+    c4709: { cta: '4709.01', desc: 'H.P. deudora por IS - Modelo 200', tit: 'RESUMEN MENSUAL H.P. DEUDORA POR IS - MODELO 200', per: 'ano',
+      tipo: (a, d) => (P2(a, 'DEV') ? 'DEV' : P2(a, 'I-') ? 'I' : d ? 'OD' : 'OH'), codes: ['I', 'OD', 'OH', 'DEV'],
+      cols: [['c', 'I', 'I - Impuesto Devengado'], ['c', 'OD', 'OD - Otros Mov. Debe'], ['c', 'OH', 'OH - Otros Mov. Haber'], ['c', 'DEV', 'DEV - Devoluciones de IS (cobradas ejercicio siguiente)', 'Y'],
+        ['f', 'SE', 'Saldo del ejercicio (I + OD − OH − DEV)', (v) => v.I + v.OD - v.OH - v.DEV], ['a', 'SA', 'Saldo acumulado', 'SE'],
+        ['x', 'M', 'Impuesto Presentado Mod. 200', 'man'], ['f', 'D', 'Diferencia (I − Impuesto Presentado)', (v) => (v.M === null ? null : v.I - v.M), true], ['a', 'AC', 'Acumulado diferencias', 'D']] },
+    c472000: { cta: '4720.0', desc: 'H.P. IVA soportado nacional', tit: 'RESUMEN MENSUAL H.P. IVA SOPORTADO NACIONAL', per: 'mes', tipo: tipo472, codes: ['F', 'S', 'OD', 'OH'], cols: COLS_472 },
+    c472200: { cta: '4722.0', desc: 'H.P. IVA soportado intracomunitario', tit: 'RESUMEN MENSUAL H.P. IVA SOPORTADO INTRACOMUNITARIO', per: 'mes', tipo: tipo472, codes: ['F', 'S', 'OD', 'OH'], cols: COLS_472 },
+    c472201: { cta: '4722.1', desc: 'H.P. IVA soportado importaciones - DUAs', tit: 'RESUMEN MENSUAL H.P. IVA SOPORTADO IMPORTACIONES - DUAS', per: 'mes', tipo: tipo4721, codes: ['DUA', 'OD', 'OH', 'S'],
+      cols: [['c', 'DUA', 'DUA - Asientos DUA (debe)'], ['c', 'OD', 'OD - Otros Mov. Debe'], ['c', 'OH', 'OH - Otros Mov. Haber'], ['c', 'S', '{S}-XXXX - Liquidaciones DUAs (haber)'], ['s', 'SC', 'Saldo Cuenta']] },
+    c4730: { cta: '4730.05', desc: 'H.P. reten. y pagos a cta - Pagos fraccionados IS (Mod. 202)', tit: 'RESUMEN POR PERIODO DE PAGO FRACCIONADO (1P / 2P / 3P) - MOD 202', per: 'p202',
+      tipo: (a, d) => (P2(a, 'PM') ? 'PM' : P2(a, 'I') ? 'I' : d ? 'OD' : 'OH'), codes: ['PM', 'OD', 'OH', 'I'],
+      cols: [['c', 'PM', 'PM - Pago Mod. 202'], ['c', 'OD', 'OD - Otros Mov. Debe'], ['c', 'OH', 'OH - Otros Mov. Haber'], ['c', 'I', 'I - Impto. Devengado'],
+        ['f', 'SP', 'Saldo del periodo (PM + OD − OH − I)', (v) => v.PM + v.OD - v.OH - v.I], ['a', 'SC', 'Saldo Cuenta', 'SP'],
+        ['x', 'M', 'Impuesto Presentado Mod. 202', 'man'], ['f', 'D', 'Diferencia (PM − Impuesto Presentado)', (v) => (v.M === null ? null : v.PM - v.M), true], ['a', 'AC', 'Acumulado diferencias', 'D']] },
+    c4750: { cta: '4750.01', desc: 'H.P. acreedora por IVA - Modelo 303', tit: 'RESUMEN POR PERIODO Y TIPO DE ASIENTO', per: 'mes',
+      tipo: (a, d, h, S) => (P2(a, S) ? 'S' : P2(a, 'PM') ? 'PM' : P2(a, 'RS') ? 'RS' : 'OH'), codes: ['PM', 'RS', 'OH', 'S'],
+      cols: [['c', 'PM', 'PM - Pago Modelo 303', 1], ['c', 'RS', 'RS - Reclasificaciones de Saldo'], ['c', 'OH', 'OH - Otros Mov. Haber'], ['c', 'S', '{S} - Liquidaciones IVA'],
+        ['f', 'T', 'Total movimientos (PM + RS − OH − {S})', (v) => v.PM + v.RS - v.OH - v.S], ['a', 'SC', 'Saldo Cuenta', 'T'],
+        ['x', 'M', 'Modelo 303 Presentado', '303pos'], ['f', 'D', 'Diferencia ({S} − Modelo 303)', (v) => (v.M === null ? null : v.S - v.M), true], ['a', 'AC', 'Acumulado diferencias', 'D']] },
+    c47511: { cta: '4751.01', desc: 'H.P. acreedora por retenciones - modelo 111', tit: 'RESUMEN MENSUAL H.P. ACREEDORA POR RETENCIONES PROFESIONALES Y RDTOS. TRABAJO - MODELO 111', per: 'mes',
+      tipo: (a, d, h, S) => (P2(a, 'PN') ? 'PN' : P2(a, 'PP') ? 'PP' : P2(a, S) ? 'S' : P2(a, 'OD') ? 'OD' : P2(a, 'OH') ? 'OH' : P2(a, 'N') ? 'N' : 'OTROS'), codes: ['PN', 'N', 'PP', 'S', 'OD', 'OH', 'OTROS'],
+      cols: [['c', 'PN', 'PN - Pago nóminas retenciones', 1], ['c', 'N', 'N - Nóminas retenciones'], ['f', 'D1', 'Diferencia (PN − N)', (v) => v.PN - v.N, true],
+        ['c', 'PP', 'PP - Pago retenciones profesionales', 1], ['c', 'S', '{S} - Retenciones profesionales'], ['f', 'D2', 'Diferencia (PP − {S})', (v) => v.PP - v.S, true],
+        ['c', 'OD', 'Otros Mov. Debe (OD)'], ['c', 'OH', 'Otros Mov. Haber (OH)'], ['f', 'D3', 'Diferencia (OD − OH)', (v) => v.OD - v.OH],
+        ['a', 'TS', 'Total Saldo Cuenta', 'TD'], ['f', 'TD', 'Total diferencias (PN−N + PP−{S} + OD−OH)', (v) => v.D1 + v.D2 + v.D3, true], ['a', 'DA', 'Diferencias Acumuladas', 'TD']] },
+    c47512: { cta: '4751.02', desc: 'H.P. acreedora por retenciones - modelo 115', tit: 'RESUMEN MENSUAL H.P. ACREEDORA POR RETENCIONES CAPITAL INMOBILIARIO - MODELO 115', per: 'mes',
+      tipo: (a, d, h, S) => (P2(a, 'PA') ? 'PA' : P2(a, S) ? 'S' : d ? 'OD' : 'OH'), codes: ['PA', 'S', 'OD', 'OH'],
+      cols: [['c', 'PA', 'PA - Pagos Alquiler Retenciones', 1], ['c', 'S', '{S} - Retenciones Alquileres'], ['f', 'D1', 'Diferencia (PA − {S})', (v) => v.PA - v.S, true],
+        ['c', 'OD', 'OD - Otros Mov. Debe'], ['c', 'OH', 'OH - Otros Mov. Haber'], ['f', 'D2', 'Diferencia (OD − OH)', (v) => v.OD - v.OH],
+        ['a', 'TS', 'Total Saldo Cuenta', 'TD'], ['f', 'TD', 'Total diferencias (PA−{S} + OD−OH)', (v) => v.D1 + v.D2, true], ['a', 'AC', 'Acumulado diferencias', 'TD']] },
+    c47514: { cta: '4751.04', desc: 'H.P. acreedora por retenciones - modelo 123', tit: 'RESUMEN MENSUAL H.P. ACREEDORA POR RETENCIONES CAPITAL MOBILIARIO - MODELO 123', per: 'mes',
+      tipo: (a, d, h, S) => (P2(a, 'PI') ? 'PI' : P2(a, S) ? 'S' : d ? 'OD' : 'OH'), codes: ['PI', 'S', 'OD', 'OH'],
+      cols: [['c', 'PI', 'PI - Pago Retenciones Intereses (pagado el mes siguiente)', 1], ['c', 'S', '{S} - Retenciones Intereses Div.'], ['f', 'D1', 'Diferencia (PI − {S})', (v) => v.PI - v.S, true],
+        ['c', 'OD', 'OD - Otros Mov. Debe'], ['c', 'OH', 'OH - Otros Mov. Haber'], ['f', 'D2', 'Diferencia (OD − OH)', (v) => v.OD - v.OH],
+        ['a', 'TS', 'Total Saldo Cuenta', 'TD'], ['f', 'TD', 'Total diferencias (PI−{S} + OD−OH)', (v) => v.D1 + v.D2, true], ['a', 'AC', 'Acumulado diferencias', 'TD']] },
+    c4752: { cta: '4752.01', desc: 'H.P. acreedora por I.S. Mod. 200', tit: 'RESUMEN MENSUAL H.P. ACREEDORA POR IS - MODELO 200', per: 'ano',
+      tipo: (a, d) => (P2(a, 'PM') ? 'PM' : P2(a, 'I') ? 'I' : d ? 'OD' : 'OH'), codes: ['PM', 'OD', 'OH', 'I'],
+      cols: [['c', 'PM', 'PM - Pago I.S. (pagado en el ejercicio siguiente)', 'Y'], ['c', 'OD', 'OD - Otros Mov. Debe'], ['c', 'OH', 'OH - Otros Mov. Haber'], ['c', 'I', 'I - Impuesto Devengado'],
+        ['f', 'SE', 'Saldo del ejercicio (PM + OD − OH − I)', (v) => v.PM + v.OD - v.OH - v.I], ['a', 'SA', 'Saldo acumulado', 'SE'],
+        ['x', 'M', 'Impuesto Presentado Mod. 200', 'man'], ['f', 'D', 'Diferencia (I − Impuesto Presentado)', (v) => (v.M === null ? null : v.I - v.M), true], ['a', 'AC', 'Acumulado diferencias', 'D']] },
+    c4760: { cta: '4760.01', desc: 'Organismos de la Seguridad Social, acreedores', tit: 'RESUMEN MENSUAL ORG SEGURIDAD SOCIAL - TC2 GESTORIA', per: 'mes',
+      tipo: (a, d) => (P2(a, 'PS') ? 'PS' : P2(a, 'IT') ? 'IT' : P2(a, 'CB') ? 'CB' : P2(a, 'N') ? 'N' : d ? 'OD' : 'OH'), codes: ['PS', 'OD', 'OH', 'IT', 'CB', 'N'],
+      cols: [['c', 'PS', 'PS - Pago Seguridad Social', 1], ['c', 'OD', 'OD - Otros Mov. Debe'], ['c', 'OH', 'OH - Otros Mov. Haber'], ['c', 'IT', 'IT - Rectificaciones IT'], ['c', 'CB', 'CB - Rectificaciones cursos Bonif.'], ['c', 'N', 'N - Seguridad Social Devengada'],
+        ['f', 'SP', 'Saldo del periodo (PS + OD) − (OH + IT + CB + N)', (v) => (v.PS + v.OD) - (v.OH + v.IT + v.CB + v.N)], ['a', 'SC', 'Saldo acumulado', 'SP'],
+        ['x', 'G', 'Seguridad Social Gestoría', 'nom:ssTot'], ['f', 'D', 'Diferencia (PS − Seguridad Social Gestoría)', (v) => (v.G === null ? null : v.PS - v.G), true], ['a', 'AC', 'Acumulado diferencias', 'D']] },
+    c477000: { cta: '4770.0', desc: 'H.P. IVA repercutido nacional', tit: 'RESUMEN MENSUAL H.P. IVA REPERCUTIDO NACIONAL', per: 'mes', tipo: tipo477, codes: ['S', 'OD', 'OH', 'F'],
+      cols: [['c', 'S', '{S}-XXXX - Liquidaciones IVA (debe)'], ['c', 'OD', 'OD - Otros Mov. Debe'], ['c', 'OH', 'OH - Otros Mov. Haber'], ['c', 'F', '{S} - Asientos de factura (haber)'], ['s', 'SC', 'Saldo Cuenta']] },
+    c6400: { cta: '6400.01', desc: 'Sueldos y salarios', tit: 'RESUMEN SALARIOS - NÓMINAS', per: 'mes',
+      tipo: (a, d) => { const p = a.split('-')[0]; return p === 'N' || p === 'RTB' ? 'N' : p === 'IT' ? 'IT' : p === 'OD' ? 'OD' : p === 'OH' ? 'OH' : p === 'C' || p[0] === 'I' ? 'C' : d ? 'OD' : 'OH'; }, codes: ['N', 'IT', 'OD', 'OH', 'C'],
+      cols: [['c', 'N', 'N - Salarios Nóminas'], ['c', 'IT', 'IT - Bajas'], ['c', 'OD', 'OD - Otros Mov. Debe'], ['c', 'OH', 'OH - Otros Mov. Haber'], ['c', 'C', 'C - Cierre del Ejercicio'],
+        ['f', 'SP', 'Saldo del mes (N + IT + OD − OH − C)', (v) => v.N + v.IT + v.OD - v.OH - v.C], ['a', 'SC', 'Saldo Cuenta', 'SP']] },
+    c6420: { cta: '6420.01', desc: 'Seguridad Social a cargo de la empresa', tit: 'RESUMEN SEGURIDAD SOCIAL EMPRESA - NÓMINAS', per: 'mes',
+      tipo: (a, d) => { const p = a.split('-')[0]; return ['SS', 'R', 'OD', 'OH', 'C'].includes(p) ? p : d ? 'OD' : 'OH'; }, codes: ['SS', 'R', 'OD', 'OH', 'C'],
+      cols: [['c', 'SS', 'SS - Seguridad Social Empresa Nóminas'], ['c', 'R', 'R - Regularizaciones'], ['c', 'OD', 'OD - Otros Mov. Debe'], ['c', 'OH', 'OH - Otros Mov. Haber'], ['c', 'C', 'C - Cierre del Ejercicio'],
+        ['f', 'SP', 'Saldo del mes (SS + R + OD − OH − C)', (v) => v.SS + v.R + v.OD - v.OH - v.C], ['a', 'SC', 'Saldo Cuenta', 'SP']] },
+    // 6310.00 · Otros tributos: los asientos llevan delante IBI-, IAE-, IVTM-, VADO- (vados; también VADOS-, VD- o V-), OT- (otros impuestos), IP- (impuesto del plástico), IE- (impuesto de la electricidad) y C- (cierre del año).
+    // Se suman todos menos el cierre (C), que lo anula: así el saldo del ejercicio cuadra con el saldo de la cuenta. Un asiento sin prefijo conocido va a OT si es un cargo y a C si es un abono (se puede cambiar en la tabla).
+    // Debajo del resumen, la conciliación con los recibos de la pestaña Impuestos locales (concIlocal).
+    c6310: { cta: '6310.00', desc: 'Otros tributos', tit: 'RESUMEN ANUAL OTROS TRIBUTOS - IMPUESTOS LOCALES', per: 'ano',
+      tipo: (a, d) => { let p = String(a || '').split('-')[0].trim().toUpperCase(); if (['VADOS', 'VD', 'V'].includes(p)) p = 'VADO'; return { IBI: 'IBI', IAE: 'IAE', IVTM: 'IVTM', VADO: 'VADOS', OT: 'OT', IP: 'IP', IE: 'IE', C: 'C' }[p] ?? (d ? 'OT' : 'C'); }, codes: ['IBI', 'IAE', 'IVTM', 'VADOS', 'OT', 'IP', 'IE', 'C'],
+      cols: [['c', 'IBI', 'IBI - Impuesto de Bienes Inmuebles'], ['c', 'IAE', 'IAE - Actividades Económicas'], ['c', 'IVTM', 'IVTM - Vehículos'], ['c', 'VADOS', 'VADOS - Vados'], ['c', 'OT', 'OT - Otros impuestos'],
+        ['c', 'IP', 'IP - Impuesto del plástico'], ['c', 'IE', 'IE - Impuesto de la electricidad'], ['c', 'C', 'C - Cierre del Ejercicio'],
+        ['f', 'SE', 'Saldo del ejercicio (IBI + IAE + IVTM + VADOS + OT + IP + IE − C)', (v) => v.IBI + v.IAE + v.IVTM + v.VADOS + v.OT + v.IP + v.IE - v.C], ['a', 'SC', 'Saldo Cuenta', 'SE']] },
+  };
+
+ return {CTAS_BASE,P2};
+})();
+// qué resúmenes lleva cada cuenta de la ficha de la empresa (prefijo de la cuenta → resúmenes)
+const RES_DE={'4650':['c4650'],'4700':['c4700'],'472':['c472000','c472200','c472201'],'4730':['c4730'],'473':['c4730'],'4750':['c4750'],'4751':['c47511','c47512','c47514'],'4752':['c4752'],'4760':['c4760'],'476':['c4760'],'465':['c4650'],'477':['c477000'],'6400':['c6400'],'640':['c6400'],'6420':['c6420'],'642':['c6420'],'6310':['c6310'],'631':['c6310']};
+const resDeCuenta=c=>{const d=String(c||'').replace(/\D/g,'');let mejor='';for(const k of Object.keys(RES_DE))if(d.startsWith(k)&&k.length>mejor.length)mejor=k;return mejor?RES_DE[mejor]:[]};
+// la cuenta 4751.01 → dígitos «475101»; 4770.0 → «47700»
+const casaCta=(pref,dig)=>{const m=/^(\d+)[.,](\d+)$/.exec(pref);if(m){const sub=m[2].replace(/^0+/,'')||'0';return new RegExp(`^${m[1]}0*${sub}$`).test(dig)||new RegExp(`^${m[1]}${m[2]}0*$`).test(dig)}return dig.startsWith(String(pref).replace(/\D/g,''))};
+// prefijo del asiento deducido del debe/haber y la descripción cuando el ERP no lo trae (PN, N, PM, PS…)
+function prefAsiento(l,sigla){
+ const a=String(l.asiento||'').trim(),s=String(sigla||'').toUpperCase(),d=String(l.digitos||'');
+ if(!a||(s&&a.toUpperCase().startsWith(s))||/^[A-Z]{1,4}-/i.test(a))return a;
+ const t=sinT(l.desc||'').toUpperCase(),D=l.debe>0&&!(l.haber>0),H=l.haber>0&&!(l.debe>0);
+ const cod=`${d.slice(0,4)}.${(d.slice(4).replace(/^0+/,'')||'0').padStart(2,'0')}`;
+ const nom=/NOMINA/.test(t),mod=n=>new RegExp(`MOD\\.?\\s*${n}\\b`).test(t),pago=/\bPAGO\b/.test(t);let p='';
+ switch(cod){case '4650.01':p=D&&nom?'PN':H&&nom?'N':'';break;case '4700.01':p=/RECLASIF/.test(t)?'RS':/DEVOLUC/.test(t)?'DEV':'';break;case '4709.01':p=/DEVOLUC/.test(t)?'DEV':'';break;
+  case '4750.01':p=/RECLASIF/.test(t)?'RS':D&&pago&&mod(303)?'PM':'';break;case '4750.10':p=H&&/\bDUA/.test(t)?'DUA':'';break;
+  case '4751.01':p=D&&mod(111)?(/ACT|ECONOM|PROF/.test(t)&&!/TRABAJO/.test(t)?'PP':'PN'):H&&nom?'N':'';break;case '4722.01':p=D&&/^01\d/.test(a)?'DUA':'';break;
+  case '4751.02':p=D&&pago&&mod(115)?'PA':'';break;case '4751.04':p=D&&pago&&mod(123)?'PI':'';break;case '4730.05':p=D&&pago&&mod(202)?'PM':'';break;case '4752.01':p=D&&pago&&mod(200)?'PM':'';break;
+  case '4760.01':p=D&&/SEGURIDAD/.test(t)?'PS':H&&nom?'N':'';break;case '6400.01':p=nom?'N':'';break;case '6420.01':p=nom?'SS':'';break;default:p=''}
+ return p?`${p}-${a}`:a;
+}
+// periodos
+const perDe=(T,d)=>{const y=d.getUTCFullYear(),m=d.getUTCMonth()+1;return T==='ano'?String(y):T==='p202'?`${y}-${m<=4?'1P':m<=10?'2P':'3P'}`:T==='tri'?`${y}-${Math.ceil(m/3)}T`:`${y}-${String(m).padStart(2,'0')}`};
+const rangoDe=(T,key)=>{if(T==='ano'){const y=+key;return [Date.UTC(y,0,1),Date.UTC(y+1,0,1)]}const y=+key.slice(0,4);
+ if(T==='p202'){const p=key.slice(5);return p==='1P'?[Date.UTC(y,0,1),Date.UTC(y,4,1)]:p==='2P'?[Date.UTC(y,4,1),Date.UTC(y,10,1)]:[Date.UTC(y,10,1),Date.UTC(y+1,0,1)]}
+ if(T==='tri'){const q=+key[5];return [Date.UTC(y,(q-1)*3,1),Date.UTC(y,q*3,1)]}const m=+key.slice(5);return [Date.UTC(y,m-1,1),Date.UTC(y,m,1)]};
+const perAnterior=(T,key)=>{if(T==='ano')return String(+key-1);const y=+key.slice(0,4);
+ if(T==='p202'){const p=key.slice(5);return p==='1P'?`${y-1}-3P`:p==='2P'?`${y}-1P`:`${y}-2P`}
+ if(T==='tri'){const q=+key[5];return q===1?`${y-1}-4T`:`${y}-${q-1}T`}const m=+key.slice(5);return m===1?`${y-1}-12`:`${y}-${String(m-1).padStart(2,'0')}`};
+const etiqPer=(T,key)=>T==='ano'?key:`${key.slice(5)}-${key.slice(0,4)}`;
+// cálculo del resumen de un tipo (cfg) para los movimientos de la cuenta
+function calcResumen(e,k,C,mov){
+ const sigla=(e.siglas||'').toUpperCase(),pref=C.cta;
+ const todos=mov.map(m=>{const dig=String(m[1]).split('-')[0].replace(/\D/g,'');const l={fecha:m[0],cuenta:m[1],digitos:dig,asiento:m[2],desc:m[3],debe:m[4],haber:m[5]};l.asiento=prefAsiento(l,sigla);return {...l,ms:Date.parse(l.fecha)}})
+  .filter(l=>casaCta(pref,l.digitos)&&!isNaN(l.ms)).sort((a,b)=>a.ms-b.ms||String(a.asiento).localeCompare(String(b.asiento)));
+ todos.forEach(l=>{l._tipo=C.tipo(String(l.asiento||'').trim().toUpperCase(),!!l.debe,!!l.haber,sigla)});
+ const T=e.tipo==='PYME'&&C.per==='mes'&&['c4700','c4750','c47511','c47512','c47513','c47514','c472000','c472200','c472201','c477000'].includes(k)?'tri':C.per;
+ const keys=new Set(),shiftCodes=new Set(C.cols.filter(c=>c[0]==='c'&&c[3]).map(c=>c[1]));
+ todos.forEach(l=>{const p=perDe(T,new Date(l.ms));keys.add(p);if(shiftCodes.has(l._tipo))keys.add(perAnterior(T,p))});
+ const suma=(code,t0,t1)=>rr(todos.filter(l=>l._tipo===code&&l.ms>=t0&&l.ms<t1).reduce((s,l)=>s+l.debe+l.haber,0));
+ const man=(e.resMan||{})[k]||{},acum={},filas=[];
+ [...keys].sort().forEach(key=>{const [t0,t1]=rangoDe(T,key),v={};
+  C.cols.forEach(([t,c,lab,x])=>{
+   if(t==='c'){if(!x)v[c]=suma(c,t0,t1);else if(x===1){const d=new Date(T==='tri'?t1-1:t0);v[c]=suma(c,Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,1),Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+2,1))}
+    else if(x==='Y'){const y=new Date(t0).getUTCFullYear();v[c]=suma(c,Date.UTC(y+1,0,1),Date.UTC(y+2,0,1))}
+    else if(x==='DY'){const d=new Date(t0);v[c]=d.getUTCMonth()===11?suma(c,Date.UTC(d.getUTCFullYear()+1,0,1),Date.UTC(d.getUTCFullYear()+2,0,1)):0}}
+   else if(t==='s')v[c]=rr(todos.filter(l=>l.ms<t1).reduce((s,l)=>s+l.debe-l.haber,0));
+   else if(t==='x'){const z=man[key]?.[c];v[c]=z===undefined||z===''?null:parseES(z)}});
+  C.cols.forEach(([t,c,lab,f])=>{if(t==='f'){const r=f(v);v[c]=r===null?null:rr(r)}});
+  C.cols.forEach(([t,c,lab,de])=>{if(t==='a'){if(v[de]!==null&&v[de]!==undefined)acum[c]=rr((acum[c]||0)+v[de]);v[c]=v[de]===null?null:(acum[c]||0)}});
+  filas.push({key,lbl:etiqPer(T,key),v})});
+ return {todos,filas,T,sigla};
+}
+
 // ================= Extracto contable de cada cuenta (fecha, asiento, concepto, debe, haber y saldo) =================
 const pext=document.getElementById('pext');
 let EXT={j:-1,desde:'',hasta:'',q:'',msg:['',0],lim:600};
@@ -1144,6 +1290,20 @@ function movDeLibros(d){
  if(d.startsWith('472'))for(const l of LIBS.R||[]){if(/^I\./.test(l.codigo)||!l.cuota)continue;out.push([l.fecha,'472000',l.asiento||'',`Factura ${l.factura} ${l.nombre||''}`.trim(),l.cuota>0?rr(l.cuota):0,l.cuota<0?rr(-l.cuota):0,1,'libro'])}
  return out;
 }
+function resumenHTML(e,x,movTodos){
+ const keys=resDeCuenta(x.c),sigla=(e.siglas||'').toUpperCase();
+ const aviso=!sigla&&keys.length?'<p class="msg err">Falta la sigla de la empresa (Empresa → Siglas): es la que usan los asientos de liquidación.</p>':'';
+ if(!keys.length){ // cuentas sin resumen propio: movimientos del mes
+  const mp=new Map();for(const m of movTodos){const k=m[0].slice(0,7),o=mp.get(k)??mp.set(k,{d:0,h:0}).get(k);o.d+=m[4];o.h+=m[5]}
+  let ac=0;const f=[...mp.entries()].sort().map(([k,o])=>{const sp=rr(o.d-o.h);ac=rr(ac+sp);return `<tr><td>${k.slice(5)}-${k.slice(0,4)}</td><td class="n">${fnum(o.d)}</td><td class="n">${fnum(o.h)}</td><td class="n">${fnum(sp)}</td><td class="n"><b>${fnum(ac)}</b></td></tr>`}).join('');
+  return `<h3 class="rt">RESUMEN MENSUAL ${esc(x.t).toUpperCase()}</h3>${f?`<div class="tw rw"><table class="dl"><thead><tr><th>Periodo</th><th class="n">Debe</th><th class="n">Haber</th><th class="n">Saldo del periodo</th><th class="n">Saldo cuenta</th></tr></thead><tbody>${f}</tbody></table></div>`:'<p class="msg">Sin movimientos.</p>'}`}
+ return aviso+keys.map(k=>{const C=CT.CTAS_BASE[k];if(!C)return '';const R=calcResumen(e,k,C,movTodos),sg=sigla||'SIGLA';
+  const head=C.cols.map(([t,c,lab])=>`<th class="n">${esc(lab.replace(/\{S\}/g,sg))}</th>`).join('');
+  const body=R.filas.map(fl=>`<tr><td><b>${esc(fl.lbl)}</b></td>${C.cols.map(([t,c,lab,f4])=>{const v=fl.v[c];
+   if(t==='x')return `<td class="n"><input class="rx" data-rx="${k}|${fl.key}|${c}" value="${v===null||v===undefined?'':esc(fnum(v))}" placeholder="a mano"></td>`;
+   const dif=t==='f'&&f4===true&&v!==null&&v!==undefined&&Math.abs(v)>0.005;return `<td class="n${dif?' dif':''}">${v===null||v===undefined?'':v===0?'':fnum(v)}</td>`}).join('')}</tr>`).join('');
+  return `<h3 class="rt">${esc(C.tit)}</h3><p class="msg" style="margin:0 0 4px">Cuenta ${esc(C.cta)} · ${esc(C.desc)} · ${R.todos.length} movimientos${R.T==='tri'?' · trimestral (PYME)':R.T==='ano'?' · anual':R.T==='p202'?' · por pago fraccionado':' · mensual'}</p>${R.filas.length?`<div class="tw rw"><table class="dl"><thead><tr><th>Periodo</th>${head}</tr></thead><tbody>${body}</tbody></table></div>`:'<p class="msg">Esta cuenta aún no tiene movimientos en este resumen.</p>'}`}).join('');
+}
 function pintaExt(){
  const e=empActiva(),el=document.getElementById('extc');if(!e)return;
  const x=e.cuentas[EXT.j];if(!x){el.innerHTML='';return}
@@ -1151,20 +1311,25 @@ function pintaExt(){
  const q=sinAc(EXT.q),previos=EXT.desde?todos.filter(m=>m[0]<EXT.desde):[];
  const saldoIni=rr(previos.reduce((a,m)=>a+m[4]-m[5],0));
  const mov=todos.filter(m=>(!EXT.desde||m[0]>=EXT.desde)&&(!EXT.hasta||m[0]<=EXT.hasta)&&(!q||sinAc(m[1]+' '+m[2]+' '+m[3]).includes(q)));
- let acc=EXT.q?0:saldoIni;const filas=mov.slice(0,EXT.lim).map(m=>{acc=rr(acc+m[4]-m[5]);return `<tr><td>${fmt(m[0])}</td><td>${esc(m[2])}</td><td>${esc(m[3])}${String(m[1]).replace(/\D/g,'')!==String(x.c).replace(/\D/g,'')?` <span class="msg">(${esc(m[1])})</span>`:''}</td><td class="n">${m[4]?fnum(m[4]):''}</td><td class="n">${m[5]?fnum(m[5]):''}</td><td class="n"><b>${fnum(acc)}</b></td></tr>`}).join('');
+ // código de cada asiento según el resumen de la cuenta (PN, N, OD, OH…)
+ const cfgs=resDeCuenta(x.c).map(k=>[k,CT.CTAS_BASE[k]]).filter(([,C])=>C),sigla=(e.siglas||'').toUpperCase();
+ const codigo=m=>{const dig=String(m[1]).split('-')[0].replace(/\D/g,'');for(const [,C] of cfgs)if(casaCta(C.cta,dig)){const l={asiento:m[2],desc:m[3],digitos:dig,debe:m[4],haber:m[5]};return C.tipo(String(prefAsiento(l,sigla)||'').trim().toUpperCase(),!!m[4],!!m[5],sigla)}return m[4]&&!m[5]?'OD':'OH'};
+ let acc=EXT.q?0:saldoIni;const filas=mov.slice(0,EXT.lim).map(m=>{acc=rr(acc+m[4]-m[5]);return `<tr><td>${fmt(m[0])}</td><td>${esc(m[2])}</td><td>${esc(m[3])}${String(m[1]).replace(/\D/g,'')!==String(x.c).replace(/\D/g,'')?` <span class="msg">(${esc(m[1])})</span>`:''}</td><td><span class="cod">${esc(codigo(m))}</span></td><td class="n">${m[4]?fnum(m[4]):''}</td><td class="n">${m[5]?fnum(m[5]):''}</td><td class="n"><b>${fnum(acc)}</b></td></tr>`}).join('');
  const D=rr(mov.reduce((a,m)=>a+m[4],0)),H=rr(mov.reduce((a,m)=>a+m[5],0));
  const d3=String(x.c).replace(/\D/g,'').slice(0,3),sacable=d3==='477'||d3==='472';
  el.innerHTML=`<h2>${esc(x.c)} · ${esc(x.t)}</h2>
- <p class="msg ${EXT.msg[1]?'err':''}">${esc(EXT.msg[0])||esc(e.nombre)+' · extracto contable de la cuenta '+esc(x.c)+(x.u?' ('+esc(x.u)+')':'')}</p>
+ <p class="msg ${EXT.msg[1]?'err':''}">${esc(EXT.msg[0])||esc(e.nombre)+' · cuenta '+esc(x.c)+(x.u?' ('+esc(x.u)+')':'')}</p>
+ <div class="ext2"><section class="exl"><h3 class="rt">EXTRACTO CONTABLE</h3>
  <div class="drop" id="extdrop">Suelta aquí el extracto contable (mayor) del ERP, en Excel o CSV, o haz clic para elegirlo<input type="file" id="extfile" accept=".xlsx,.xls,.csv,.txt" hidden></div>
  <div class="bar"><label style="flex-direction:row;align-items:center;gap:6px">Desde<input type="date" id="exd" value="${esc(EXT.desde)}"></label><label style="flex-direction:row;align-items:center;gap:6px">Hasta<input type="date" id="exh" value="${esc(EXT.hasta)}"></label>
-  <input type="search" id="exq" placeholder="Buscar asiento o concepto" value="${esc(EXT.q)}" style="width:220px"><span style="flex:1"></span>
-  ${sacable?`<button class="ghost" id="exlib">Sacar de los libros de IVA</button>`:''}${todos.length?`<button class="ghost" id="exdel">Borrar los movimientos de esta cuenta</button>`:''}</div>
- ${todos.length?`<div class="tw"><table class="dl"><thead><tr><th>Fecha</th><th>Asiento</th><th>Concepto</th><th class="n">Debe</th><th class="n">Haber</th><th class="n">Saldo</th></tr></thead><tbody>
-  ${EXT.desde&&!EXT.q?`<tr class="gr"><td colspan="5">Saldo anterior al ${fmt(EXT.desde)}</td><td class="n"><b>${fnum(saldoIni)}</b></td></tr>`:''}${filas}
-  <tr class="tot"><td colspan="3">Totales del periodo (${mov.length} movimientos)</td><td class="n">${fnum(D)}</td><td class="n">${fnum(H)}</td><td class="n">${fnum(rr((EXT.q?0:saldoIni)+D-H))}</td></tr>
-  ${mov.length>EXT.lim?`<tr><td colspan="6" style="text-align:center;padding:8px">Se muestran ${EXT.lim} de ${mov.length}. <button class="pill" data-exmas="1">Mostrar 600 más</button></td></tr>`:''}</tbody></table></div>`
- :'<p class="msg">Esta cuenta aún no tiene movimientos. Carga el extracto contable de la empresa'+(sacable?' o sácalo de los libros de IVA':'')+'.</p>'}`;
+  <input type="search" id="exq" placeholder="Buscar asiento o concepto" value="${esc(EXT.q)}" style="width:190px">
+  ${sacable?`<button class="ghost" id="exlib">Sacar de los libros de IVA</button>`:''}${todos.length?`<button class="ghost" id="exdel">Borrar movimientos</button>`:''}</div>
+ ${todos.length?`<div class="tw exw"><table class="dl"><thead><tr><th>Fecha</th><th>Asiento</th><th>Concepto</th><th>Cód.</th><th class="n">Debe</th><th class="n">Haber</th><th class="n">Saldo</th></tr></thead><tbody>
+  ${EXT.desde&&!EXT.q?`<tr class="gr"><td colspan="6">Saldo anterior al ${fmt(EXT.desde)}</td><td class="n"><b>${fnum(saldoIni)}</b></td></tr>`:''}${filas}
+  <tr class="tot"><td colspan="4">Totales (${mov.length} movimientos)</td><td class="n">${fnum(D)}</td><td class="n">${fnum(H)}</td><td class="n">${fnum(rr((EXT.q?0:saldoIni)+D-H))}</td></tr>
+  ${mov.length>EXT.lim?`<tr><td colspan="7" style="text-align:center;padding:8px">Se muestran ${EXT.lim} de ${mov.length}. <button class="pill" data-exmas="1">Mostrar 600 más</button></td></tr>`:''}</tbody></table></div>`
+ :'<p class="msg">Esta cuenta aún no tiene movimientos. Carga el extracto contable de la empresa'+(sacable?' o sácalo de los libros de IVA':'')+'.</p>'}</section>
+ <section class="exr"><h3 class="rt">RESUMEN CONTABLE</h3>${resumenHTML(e,x,todos)}</section></div>`;
 }
 function abrirExt(j){EXT={j,desde:'',hasta:'',q:'',msg:['',0],lim:600};pintaExt();pext.classList.add('show');document.getElementById('back').style.opacity=1}
 function cerrarExt(){pext.classList.remove('show');document.getElementById('back').style.opacity=VISTA<0?.3:1}
@@ -1181,7 +1346,8 @@ pext.addEventListener('click',ev=>{const t=ev.target,e=empActiva();if(t===pext)r
  const x=e.cuentas[EXT.j];if(!x)return;const d=String(x.c).replace(/\D/g,'');
  if(t.id==='exlib'){const nuevos=movDeLibros(d);LIBS.MAY=(LIBS.MAY||[]).filter(m=>!(m[7]==='libro'&&String(m[1]).startsWith(d.slice(0,3)))).concat(nuevos);save();EXT.msg=[`${nuevos.length} movimientos sacados de los libros.`,0];return pintaExt()}
  if(t.id==='exdel'){if(!confirm('¿Borrar los movimientos de la cuenta '+x.c+'?'))return;const dd=new Set(movCuenta(e,x));LIBS.MAY=(LIBS.MAY||[]).filter(m=>!dd.has(m));save();EXT.msg=['Movimientos borrados.',0];pintaExt()}});
-pext.addEventListener('change',ev=>{const t=ev.target;if(t.id==='extfile'&&t.files[0])return cargaMayor(t.files[0]);
+pext.addEventListener('change',ev=>{const t=ev.target;
+ if(t.dataset.rx){const em=empActiva();if(em){const [k,key,c]=t.dataset.rx.split('|');((em.resMan??={})[k]??={});(em.resMan[k][key]??={})[c]=t.value;save();pintaExt()}return}if(t.id==='extfile'&&t.files[0])return cargaMayor(t.files[0]);
  if(t.id==='exd'){EXT.desde=t.value;pintaExt()}if(t.id==='exh'){EXT.hasta=t.value;pintaExt()}});
 pext.addEventListener('input',ev=>{if(ev.target.id==='exq'){EXT.q=ev.target.value;const p=ev.target.selectionStart;pintaExt();const i=document.getElementById('exq');i.focus();i.setSelectionRange(p,p)}});
 pext.addEventListener('dragover',ev=>ev.preventDefault());pext.addEventListener('drop',ev=>{ev.preventDefault();if(ev.dataTransfer.files[0])cargaMayor(ev.dataTransfer.files[0])});
