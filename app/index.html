@@ -1541,34 +1541,54 @@ function exportaInf(){const e=empActiva();if(!e)return;const reg=modReg(e),ej=+A
 const NOMS=[['Nómina mes','Resumen contable de nómina','NOM'],['Nómina anual','Cuadrante por mes y concepto','NAN']];
 const MESES_ES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 const normEmp=t=>String(t||'').toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\b(S\.?\s?A\.?|S\.?\s?L\.?\s?U?\.?|SOCIEDAD|LIMITADA|ANONIMA)\b/g,' ').replace(/[^A-Z0-9 ]/g,' ').replace(/\b(DE|DEL|LA|LOS|LAS|Y)\b/g,' ').replace(/\s+/g,' ').trim();
+const NOMK=[[/^KILOM/,'km'],[/^DIETAS/,'dietas'],[/^INDEMN/,'indem'],[/^T\.?\s?DEVENG/,'dev'],[/^DTO\.?\s?S\.?\s?S/,'dtoss'],[/^I\.?R\.?P\.?F\.?$/,'irpf'],[/^SEG\.?\s?MEDICO/,'segmed'],[/^ANTICIPOS/,'anticipos'],[/^EMBARGO/,'embargo'],[/^LIQUIDO/,'liq'],[/^BASE IRPF/,'base'],[/^TOTAL S\.?\s?S/,'ss']];
+const nomClave=lab=>{const t=String(lab||'').trim().toUpperCase();for(const [re,k] of NOMK)if(re.test(t))return k;return ''};
 function leeHojaNomina(rows){const t=(rows[0]||[]).concat(rows[1]||[]).filter(c=>typeof c==='string'&&c.trim()&&!/RESUMEN/i.test(c));const titulo=(t[0]||'').trim();
  let mes=0,anio=0;for(const r of rows.slice(0,6))for(const c of r){if(typeof c==='string'){const m=MESES_ES.indexOf(c.replace(/\s+/g,'').toLowerCase());if(m>=0&&!mes)mes=m+1}else if(typeof c==='number'&&c>=2000&&c<=2100&&!anio)anio=c}
+ // centros de coste: columnas con «CENTRO nn» y su nombre en la fila de debajo
+ const cen=[];let rc=-1;for(let ri=0;ri<rows.length&&rc<0;ri++)(rows[ri]||[]).forEach((c,i)=>{if(typeof c==='string'&&/^CENTRO\b/i.test(c.trim())){if(rc<0)rc=ri;cen.push({i,c:c.trim().replace(/^CENTRO\s*/i,'').trim()})}});
+ if(rc>=0){const nx=rows[rc+1]||[];cen.forEach(x=>{x.n=typeof nx[x.i]==='string'?nx[x.i].trim():''})}
  let ct=-1;for(const r of rows){const i=r.findIndex(c=>typeof c==='string'&&c.trim().toUpperCase()==='TOTALES');if(i>=0){ct=i;break}}
- const K={'T.DEVENGADO':'dev','I.R.P.F.':'irpf','BASE IRPF':'base','DTO. S.S.':'dtoss','TOTAL S.S.':'ss','LIQUIDO':'liq'},out={};
- for(const r of rows){const lab=r.find(c=>typeof c==='string'&&c.trim());if(!lab)continue;const k=K[lab.trim().toUpperCase().replace(/\.$/,'')]||K[lab.trim().toUpperCase()];if(!k||out[k]!==undefined)continue;
-  const nums=r.map((c,i)=>[c,i]).filter(([c,i])=>typeof c==='number');out[k]=rr(ct>=0?(typeof r[ct]==='number'?r[ct]:0):nums.reduce((a,[c])=>a+c,0))}
- return titulo&&mes&&anio&&out.base!==undefined?{titulo,mes,anio,...out}:null}
+ const filas=[],out={};
+ for(const r of rows){const lab=r.find(c=>typeof c==='string'&&c.trim());if(!lab)continue;const k=nomClave(lab);if(!k||out[k]!==undefined)continue;
+  const v=cen.map(x=>typeof r[x.i]==='number'?rr(r[x.i]):0),tot=ct>=0?(typeof r[ct]==='number'?rr(r[ct]):0):rr(v.length?v.reduce((a,b)=>a+b,0):r.filter(c=>typeof c==='number').reduce((a,b)=>a+b,0));
+  out[k]=tot;filas.push({k,lab:lab.trim(),v,t:tot})}
+ for(const k of['km','dietas','indem'])out[k]??=0;
+ out.neto=rr((out.dev||0)-out.km-out.dietas-out.indem);
+ return titulo&&mes&&anio&&out.base!==undefined?{titulo,mes,anio,...out,centros:cen.map(x=>({c:x.c,n:x.n})),filas}:null}
+const codCC=c=>String(c||'').replace(/\D/g,'').replace(/^0+/,'')||String(c||'').trim().toUpperCase();
+function enlazaCentros(em,cen){em.centros??=[];let nuevos=0;for(const x of cen||[]){if(!em.centros.some(c=>codCC(c.c)===codCC(x.c))){em.centros.push({c:x.c,n:x.n});nuevos++}}return nuevos}
 async function cargaNomina(f){const buf=await f.arrayBuffer(),wb=XLSX.read(buf),res=[];let ok=0;
  for(const n of wb.SheetNames){const h=leeHojaNomina(XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,defval:null,raw:true}));if(!h){res.push(`${n.trim()}: no reconocida`);continue}
   const em=EMP.find(x=>{const a=normEmp(x.nombre),b=normEmp(h.titulo);return a&&b&&(a===b||a.includes(b)||b.includes(a))});
   if(!em){res.push(`${n.trim()} (${h.titulo}): no hay empresa dada de alta con ese nombre`);continue}
-  (em.nom??={})[`${h.anio}-${String(h.mes).padStart(2,'0')}`]={dev:h.dev,base:h.base,irpf:h.irpf,dtoss:h.dtoss,ss:h.ss,liq:h.liq,hoja:n.trim()};ok++;res.push(`${n.trim()} → ${em.nombre}: ${MESES_ES[h.mes-1]} ${h.anio}`)}
+  (em.nom??={})[`${h.anio}-${String(h.mes).padStart(2,'0')}`]={dev:h.dev,base:h.base,irpf:h.irpf,dtoss:h.dtoss,ss:h.ss,liq:h.liq,km:h.km,dietas:h.dietas,indem:h.indem,neto:h.neto,centros:h.centros,filas:h.filas,hoja:n.trim()};ok++;
+  const nuevos=enlazaCentros(em,h.centros);res.push(`${n.trim()} → ${em.nombre}: ${MESES_ES[h.mes-1]} ${h.anio}${nuevos?` (${nuevos} centro${nuevos===1?'':'s'} de coste añadido${nuevos===1?'':'s'} a la empresa)`:''}`)}
  save();NOM.msg=[`${ok} hoja${ok===1?'':'s'} cargada${ok===1?'':'s'} de ${f.name}. `+res.join(' · '),ok?0:1];pintaNom()}
-let NOM={msg:['',0]};
+let NOM={msg:['',0],mes:''};
+function nomDesglose(e,k){const x=(e.nom||{})[k];if(!x)return '';if(!x.filas)return '<p class="msg">Este mes se cargó con una versión anterior: vuelve a cargar el Excel para ver el desglose por centros.</p>';
+ const cc=x.centros||[],nombre=c=>{const m=(e.centros||[]).find(y=>codCC(y.c)===codCC(c.c));return (m&&m.n)||c.n||''},F=Object.fromEntries(x.filas.map(f=>[f.k,f])),g=(k,i)=>F[k]?(i<0?F[k].t:F[k].v[i]||0):0,z=v=>v?fnum(v):'';
+ const neto=i=>rr(g('dev',i)-g('km',i)-g('dietas',i)-g('indem',i)),cols=[...cc.map((_,i)=>i),-1];
+ const fila=f=>`<tr><td>${esc(f.lab)}</td>${cols.map(i=>`<td class="n">${i<0?`<b>${z(f.t)}</b>`:z(f.v[i])}</td>`).join('')}</tr>`;
+ const filaNeto=`<tr class="ttot"><td><b>TOTAL DEVENGADO SIN KILOMETRAJE, INDEMNIZACIONES NI DIETAS</b></td>${cols.map(i=>`<td class="n"><b>${z(neto(i))}</b></td>`).join('')}</tr>`;
+ let h='',puesto=false;for(const f of x.filas){h+=fila(f);if(f.k==='dev'){h+=filaNeto;puesto=true}}if(!puesto)h+=filaNeto;
+ const dif=rr(neto(-1)-(x.base||0));
+ return `<table class="dl"><thead><tr><th>${MESES_ES[+k.slice(5)-1].toUpperCase()} ${k.slice(0,4)}</th>${cc.map(c=>`<th class="n">CENTRO ${esc(c.c)}<br><span style="font-weight:400">${esc(nombre(c))}</span></th>`).join('')}<th class="n">TOTALES</th></tr></thead><tbody>${h}</tbody></table>${Math.abs(dif)>.011?`<p class="msg err">El devengado sin exentos (${fnum(neto(-1))}) no coincide con la BASE IRPF del Excel (${fnum(x.base)}): diferencia de ${fnum(dif)}. Revisa si hay otros conceptos exentos.</p>`:`<p class="msg">El devengado sin exentos coincide con la BASE IRPF del Excel.</p>`}`}
 function nomPeriodo(e,ej,per){const ms=(()=>{if(/^\d\d$/.test(per))return[+per];if(/^[1-4]T$/.test(per))return[1,2,3].map(i=>(+per[0]-1)*3+i);return[]})(),L=ms.map(m=>(e.nom||{})[`${ej}-${String(m).padStart(2,'0')}`]).filter(Boolean);
- return{n:L.length,de:ms.length,base:rr(L.reduce((s,x)=>s+x.base,0)),irpf:rr(L.reduce((s,x)=>s+x.irpf,0)),dev:rr(L.reduce((s,x)=>s+x.dev,0))}}
+ return{n:L.length,de:ms.length,base:rr(L.reduce((s,x)=>s+(x.neto??x.base),0)),irpf:rr(L.reduce((s,x)=>s+x.irpf,0)),dev:rr(L.reduce((s,x)=>s+x.dev,0))}}
 function pintaNomAnual(){const e=empActiva(),el=document.getElementById('pmodc'),ej=+A.ejercicio;
  if(!e){el.innerHTML='<h2>Nómina anual</h2><p class="msg">Crea y activa una empresa en Configuración → Crear empresa.</p>';return}
- const C=[['dev','Total devengado'],['base','Base IRPF (percepciones)'],['irpf','IRPF (retenciones)'],['dtoss','Dto. Seguridad Social del trabajador'],['ss','Total Seguridad Social'],['liq','Líquido']],ms=Array.from({length:12},(_,i)=>(e.nom||{})[`${ej}-${String(i+1).padStart(2,'0')}`]),n=ms.filter(Boolean).length,z=v=>v===undefined?'':fnum(v);
+ const C=[['km','Kilometraje exento'],['dietas','Dietas y manutención'],['indem','Indemnizaciones'],['dev','Total devengado (Excel, incluye lo anterior)'],['neto','Total devengado sin kilometraje, indemnizaciones ni dietas'],['base','Base IRPF (percepciones)'],['irpf','IRPF (retenciones)'],['dtoss','Dto. Seguridad Social del trabajador'],['ss','Total Seguridad Social'],['liq','Líquido']],ms=Array.from({length:12},(_,i)=>(e.nom||{})[`${ej}-${String(i+1).padStart(2,'0')}`]),n=ms.filter(Boolean).length,z=v=>v===undefined?'':fnum(v);
  el.innerHTML=`<h2>Nómina anual · ${esc(e.nombre)}</h2><p class="msg">Cuadrante del ejercicio ${ej} con los meses cargados desde el Excel de la gestoría (${n} de 12). Los meses vacíos no están cargados: se cargan en Nómina mes.</p>
  <div class="f303 ancho"><section class="s3"><h3><span>Cuadrante por mes y concepto</span><em>Ejercicio ${ej}</em></h3><div class="tw"><table class="dl"><thead><tr><th>Concepto</th>${MESES_ES.map(m=>`<th class="n">${m.slice(0,3).toUpperCase()}</th>`).join('')}<th class="n">TOTAL</th></tr></thead><tbody>
- ${C.map(([k,t])=>`<tr><td>${t}</td>${ms.map(x=>`<td class="n">${x?z(x[k]):''}</td>`).join('')}<td class="n"><b>${n?fnum(rr(ms.reduce((s,x)=>s+(x?x[k]:0),0))):''}</b></td></tr>`).join('')}</tbody></table></div></section></div>`}
+ ${C.map(([k,t])=>`<tr><td>${t}</td>${ms.map(x=>`<td class="n">${x&&x[k]!==undefined?z(x[k]):''}</td>`).join('')}<td class="n"><b>${n?fnum(rr(ms.reduce((s,x)=>s+(x?x[k]:0),0))):''}</b></td></tr>`).join('')}</tbody></table></div></section></div>`}
 function pintaNom(){const e=empActiva(),el=document.getElementById('pmodc'),ej=+A.ejercicio;
  if(!e){el.innerHTML='<h2>Nóminas</h2><p class="msg">Crea y activa una empresa en Configuración → Crear empresa.</p>';return}
  const ms=Object.keys(e.nom||{}).sort(),f=v=>fnum(v);
  el.innerHTML=`<h2>Nómina mes · Resumen contable de nómina</h2><p class="msg ${NOM.msg[1]?'err':''}">${esc(NOM.msg[0])||'Carga el Excel de la gestoría (una hoja por empresa). Cada hoja se asigna a la empresa dada de alta con el mismo nombre. Con él se rellenan el 111 (casillas 02 y 03) y el 190.'}</p>
  <div class="f303 ancho"><section class="s3"><h3><span>Excel de la gestoría</span><em>${esc(e.nombre)}</em></h3><div class="drop" id="nomdrop">Suelta aquí el Excel de costes salariales (resumen contable de nómina), o haz clic para elegirlo<input type="file" id="nomfile" accept=".xlsx,.xls" hidden></div></section>
- <section class="s3"><h3><span>Meses cargados</span><em>${ms.length}</em></h3>${ms.length?`<div class="tw"><table class="dl"><thead><tr><th>Mes</th><th class="n">Total devengado</th><th class="n">Base IRPF (percepciones)</th><th class="n">IRPF (retenciones)</th><th class="n">Dto. Seguridad Social</th><th class="n">Total Seguridad Social</th><th class="n">Líquido</th><th>Hoja</th><th></th></tr></thead><tbody>${ms.map(k=>{const x=e.nom[k];return `<tr><td>${MESES_ES[+k.slice(5)-1]} ${k.slice(0,4)}</td><td class="n">${f(x.dev)}</td><td class="n">${f(x.base)}</td><td class="n">${f(x.irpf)}</td><td class="n">${f(x.dtoss)}</td><td class="n">${f(x.ss)}</td><td class="n">${f(x.liq)}</td><td>${esc(x.hoja||'')}</td><td><button class="pill" data-nomdel="${k}">✕</button></td></tr>`}).join('')}</tbody></table></div>`:'<p class="msg">Esta empresa aún no tiene nóminas cargadas.</p>'}</section></div>`}
+ <section class="s3"><h3><span>Meses cargados</span><em>${ms.length}</em></h3>${ms.length?`<div class="tw"><table class="dl"><thead><tr><th>Mes</th><th class="n">Total devengado</th><th class="n">Base IRPF (percepciones)</th><th class="n">IRPF (retenciones)</th><th class="n">Dto. Seguridad Social</th><th class="n">Total Seguridad Social</th><th class="n">Líquido</th><th>Hoja</th><th></th></tr></thead><tbody>${ms.map(k=>{const x=e.nom[k];return `<tr><td>${MESES_ES[+k.slice(5)-1]} ${k.slice(0,4)}</td><td class="n">${f(x.dev)}</td><td class="n">${f(x.base)}</td><td class="n">${f(x.irpf)}</td><td class="n">${f(x.dtoss)}</td><td class="n">${f(x.ss)}</td><td class="n">${f(x.liq)}</td><td>${esc(x.hoja||'')}</td><td><button class="pill" data-nomdel="${k}">✕</button></td></tr>`}).join('')}</tbody></table></div>`:'<p class="msg">Esta empresa aún no tiene nóminas cargadas.</p>'}</section>
+ ${ms.length?`<section class="s3"><h3><span>Desglose por centros de coste</span><em>como en el Excel</em></h3><div class="bar"><label style="flex-direction:row;align-items:center;gap:6px">Mes <select id="nommes">${ms.map(k=>`<option value="${k}"${k===(NOM.mes&&ms.includes(NOM.mes)?NOM.mes:ms[ms.length-1])?' selected':''}>${MESES_ES[+k.slice(5)-1]} ${k.slice(0,4)}</option>`).join('')}</select></label></div><div class="tw">${nomDesglose(e,NOM.mes&&ms.includes(NOM.mes)?NOM.mes:ms[ms.length-1])}</div></section>`:''}</div>`}
 
 
 // ¿Dónde se está ejecutando la app? Web, local (archivo) o programa de Windows
@@ -1637,7 +1657,7 @@ pmod.addEventListener('click',ev=>{if(ev.target===pmod)return cerrarMod();const 
  const a=t.closest('[data-a349]');if(a){if(a.dataset.a349==='auto'){reg.ops=[]}else if(a.dataset.a349==='o'){if(!(reg.ops&&reg.ops.length))reg.ops=op349Auto(em,ej,MOD.per);reg.ops.push({pais:'',nif:'',nombre:'',clave:'E',base:0})}else{(reg.rec??=[]).push({pais:'',nif:'',nombre:'',clave:'E',ej:ej,per:MOD.per,rect:0,ant:0})}save();return pintaMod()}
  const d=t.closest('[data-d349]');if(d){const[l,i]=d.dataset.d349.split('§');if(l==='o'){if(!(reg.ops&&reg.ops.length))reg.ops=op349Auto(em,ej,MOD.per);reg.ops.splice(+i,1);if(!reg.ops.length)reg.ops=[{pais:'',nif:'',nombre:'',clave:'E',base:0}].slice(1)}else reg.rec.splice(+i,1);save();return pintaMod()}});
 pmod.addEventListener('change',ev=>{const t=ev.target,em=empActiva();
- if(MOD.id==='NOM'){if(t.id==='nomfile'&&t.files[0])return cargaNomina(t.files[0]);return}
+ if(MOD.id==='NOM'){if(t.id==='nomfile'&&t.files[0])return cargaNomina(t.files[0]);if(t.id==='nommes'){NOM.mes=t.value;return pintaNom()}return}
  if(MOD.id==='INT'){if(t.dataset&&t.dataset.intop&&em){(em.intr??={})[t.dataset.intop]=t.value.trim();save();return}if(t.id==='intfile'&&t.files[0])return cargaInt(t.files[0]);if(t.id==='sint'){INT.per=t.value;INT.lim=300;return pintaInt()}return}
  if(em&&INFOS.some(m=>m[2]===MOD.id)){const reg=modReg(em),ej=+A.ejercicio,d=INFDEF[MOD.id];
   if(t.dataset.ni){INMN[t.dataset.ni]=t.value.trim();return}
