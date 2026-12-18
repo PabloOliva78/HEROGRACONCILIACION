@@ -123,6 +123,7 @@ table.sii{width:max-content;min-width:100%;font-size:12px}table.sii td,table.sii
 .f303{display:flex;flex-direction:column;gap:12px;max-width:980px;margin:0 auto}
 .gh{font-weight:700;color:var(--ac);margin:8px 0 2px;font-size:15px}.lb{display:flex;align-items:baseline;gap:6px}.lb::after{content:'';flex:1;border-bottom:1px dotted #9db6e0;min-width:12px;transform:translateY(-3px)}
 .r1:hover,.r2:hover,.tot3:hover{background:#eef4ff;border-radius:6px}.r2.r3l .cs:nth-child(3){grid-column:3}.r2.r3l .cs:nth-child(4){grid-column:4}
+.r3m{display:grid;grid-template-columns:1fr 170px 170px 170px;gap:8px;margin:2px 0;align-items:center}.cab3{display:grid;grid-template-columns:1fr 170px 170px 170px;gap:8px;font-size:11px;color:var(--mu);text-align:right;margin-top:6px;align-items:end}h4.sb{margin:12px 0 4px;font:400 17px 'Pathway',sans-serif;color:var(--ac)}.r3m .cs:nth-child(n){grid-column:auto}@media(max-width:1100px){.r3m,.cab3{grid-template-columns:1fr}}
 .s3{border:1px solid var(--line);border-radius:10px;padding:10px 14px;background:#fbfdff}.s3 h3{margin:-10px -14px 10px;padding:6px 14px;background:linear-gradient(90deg,#dce9ff,#f1f6ff);border-radius:10px 10px 0 0;font:400 20px 'Pathway',sans-serif;display:flex;gap:16px;align-items:baseline}.s3 h3 em{font-style:normal;color:var(--mu);font-size:16px}
 .idf{display:grid;grid-template-columns:150px 1fr 90px 180px;gap:10px}.idf label,.idl{display:flex;flex-direction:column;font-size:12px;color:var(--mu);gap:3px}.idf input,.idf select,.idl input{background:#f6f9ff;border:1px solid var(--line);border-radius:6px;padding:6px 8px;color:var(--tx);font:inherit}
 .opc{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:4px 16px;margin-top:8px}.ck3{display:flex !important;flex-direction:row !important;gap:8px;align-items:center;font-size:13px !important;color:var(--tx) !important}.ck3 input{width:auto}
@@ -176,6 +177,7 @@ table.mov td:first-child input{min-width:92px}table.mov td:nth-child(2) input{mi
 <div class="panel" id="pext"><div class="box big"><div id="extc"></div></div></div>
 <div class="panel" id="pcta"><div class="box big"><div id="ctac"></div></div></div>
 <div class="panel" id="p303"><div class="box big"><div id="p303c"></div></div></div>
+<div class="panel" id="pmod"><div class="box big"><div id="pmodc"></div></div></div>
 <div class="panel" id="psii"><div class="box big"><h2 id="siit"></h2><div id="siic"></div></div></div>
 <div class="panel" id="pver"><div class="box big"><div id="verc"></div></div></div>
 <div class="panel" id="pemp"><div class="box big"><div id="empc"></div></div></div>
@@ -201,7 +203,7 @@ const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({ajustes:A,libs:(LIB
 // Bloques principales; al abrir uno salen sus módulos. [nombre, descripción, siglas, activo]
 const BLOQUES=[
  {n:'Contabilidad',d:'Libros y cuentas',ic:'CO',h:[['Cuentas contables','Cuentas de la empresa','CC',1],['Libro facturas cliente','Facturas emitidas','FC',1],['Libro facturas proveedor','Facturas recibidas','FP',1]]},
- {n:'Fiscal',d:'IVA y modelos',ic:'FI',h:[['Libro SII emitidas','Suministro inmediato','SE',1],['Libro SII recibidas','Suministro inmediato','SR',1],['Modelo 303','IVA desde el SII','M3',1],['Calendario fiscal','Plazos y estado','CF',1]]},
+ {n:'Fiscal',d:'IVA y modelos',ic:'FI',h:[['Libro SII emitidas','Suministro inmediato','SE',1],['Libro SII recibidas','Suministro inmediato','SR',1],['Autoliquidaciones','303, 111, 115, 123, 202, 349','AU',1],['Calendario fiscal','Plazos y estado','CF',1]]},
  {n:'Laboral',d:'Nóminas y personal',ic:'LA',h:[]},
  {n:'Conciliación',d:'Cruces y control',ic:'CN',h:[]},
  {n:'Configuración',d:'Empresa y accesos',ic:'CF',h:[['Empresa','Empresas dadas de alta','EM',1],['Crear empresa','Alta de empresa','CE',1],['Ajustes','Ejercicio y moneda','AJ',1]]}
@@ -231,11 +233,11 @@ addEventListener('resize',apply);
 let VISTA=-1;
 const empActiva=()=>EMP.find(e=>e.id===EMPA)||null;
 let SUBV='';
-function pintaMid(){const e=empActiva();document.getElementById('mid').innerHTML=(e?`${e.logo?`<img class="hlogo" src="${e.logo}" alt=""> `:''}<b>${esc(e.nombre)}</b>`:'')+(VISTA>=0?`${e?' · ':''}${BLOQUES[VISTA].n}${SUBV==='cuentas'?' · Cuentas contables':''}`:'');}
+function pintaMid(){const e=empActiva();document.getElementById('mid').innerHTML=(e?`${e.logo?`<img class="hlogo" src="${e.logo}" alt=""> `:''}<b>${esc(e.nombre)}</b>`:'')+(VISTA>=0?`${e?' · ':''}${BLOQUES[VISTA].n}${SUBV==='cuentas'?' · Cuentas contables':''}${SUBV==='auto'?' · Autoliquidaciones':''}`:'');}
 const cardC=(c,j)=>`<div class="c on" data-cta="${j}"><h3>${esc(c.c||'—')}</h3><div class="f"><i>${esc(String(c.c||'').slice(0,2))}</i><span><b>${esc(c.t||'')}</b></span></div></div>`;
 function pintaMuro(){
  const e=empActiva();
- const items=VISTA<0?BLOQUES.map(cardB):SUBV==='cuentas'?(e?[...(e.cuentas||[]).map(cardC),`<div class="c on" data-cta-edit="1"><h3>Editar cuentas</h3><div class="f"><i>＋</i><span><b>Añadir, quitar o cambiar</b></span></div></div>`]:[`<div class="c off"><h3>Sin empresa activa</h3><div class="f"><i>!</i><span><b>Crea una en Configuración</b></span></div></div>`]):BLOQUES[VISTA].h.map(card);
+ const items=VISTA<0?BLOQUES.map(cardB):SUBV==='auto'?AUTOS.map(cardM):SUBV==='cuentas'?(e?[...(e.cuentas||[]).map(cardC),`<div class="c on" data-cta-edit="1"><h3>Editar cuentas</h3><div class="f"><i>＋</i><span><b>Añadir, quitar o cambiar</b></span></div></div>`]:[`<div class="c off"><h3>Sin empresa activa</h3><div class="f"><i>!</i><span><b>Crea una en Configuración</b></span></div></div>`]):BLOQUES[VISTA].h.map(card);
  wall.classList.add('few');wall.classList.toggle('compact',items.length>6);
  // varias filas centradas, de hasta 6 tarjetas, repartidas por igual
  const nf=Math.ceil(items.length/6),per=Math.ceil(items.length/nf);
@@ -246,8 +248,8 @@ function pintaMuro(){
  pintaMid();
  apply();
 }
-const hayPanel=()=>['panel','plib','pdet','pemp','pobl','pver','psii','p303','pcta','pext'].some(id=>document.getElementById(id).classList.contains('show'));
-function volver(){if(document.getElementById('pdet').classList.contains('show'))cerrarDet();else if(document.getElementById('pemp').classList.contains('show'))cerrarEmp();else if(document.getElementById('pobl').classList.contains('show'))cerrarObl();else if(document.getElementById('pver').classList.contains('show'))cerrarVer();else if(document.getElementById('psii').classList.contains('show'))cerrarSii();else if(document.getElementById('p303').classList.contains('show'))cerrar303();else if(document.getElementById('pcta').classList.contains('show'))cerrarCta();else if(document.getElementById('pext').classList.contains('show'))cerrarExt();else if(hayPanel()){cerrar();cerrarLib()}else if(SUBV){SUBV=''}else if(VISTA>=0){VISTA=-1}pintaMuro();document.getElementById('back').style.opacity=VISTA<0?.3:1}
+const hayPanel=()=>['panel','plib','pdet','pemp','pobl','pver','psii','p303','pmod','pcta','pext'].some(id=>document.getElementById(id).classList.contains('show'));
+function volver(){if(document.getElementById('pdet').classList.contains('show'))cerrarDet();else if(document.getElementById('pemp').classList.contains('show'))cerrarEmp();else if(document.getElementById('pobl').classList.contains('show'))cerrarObl();else if(document.getElementById('pver').classList.contains('show'))cerrarVer();else if(document.getElementById('psii').classList.contains('show'))cerrarSii();else if(document.getElementById('p303').classList.contains('show'))cerrar303();else if(document.getElementById('pmod').classList.contains('show'))cerrarMod();else if(document.getElementById('pcta').classList.contains('show'))cerrarCta();else if(document.getElementById('pext').classList.contains('show'))cerrarExt();else if(hayPanel()){cerrar();cerrarLib()}else if(SUBV){SUBV=''}else if(VISTA>=0){VISTA=-1}pintaMuro();document.getElementById('back').style.opacity=VISTA<0?.3:1}
 document.getElementById('back').onclick=volver;
 addEventListener('keydown',e=>{if(e.key==='Escape')volver();});
 pintaMuro();
@@ -259,9 +261,10 @@ function abrir(){document.getElementById('back').style.opacity=1;for(const k in 
 function cerrar(){panel.classList.remove('show');document.getElementById('back').style.opacity=VISTA<0?.3:1}
 wall.addEventListener('click',e=>{if(moved>=6)return;
  const b=e.target.closest('[data-b]');if(b){VISTA=+b.dataset.b;SUBV='';return pintaMuro()}
+ const mo=e.target.closest('[data-mod]');if(mo)return abrirMod(mo.dataset.mod);
  const ca=e.target.closest('[data-cta]');if(ca)return abrirExt(+ca.dataset.cta);
  if(e.target.closest('[data-cta-edit]'))return abrirCta();
- const c=e.target.closest('[data-open]');if(c)c.dataset.open==='Ajustes'?abrir():c.dataset.open==='Crear empresa'?abrirEmp():c.dataset.open==='Empresa'?abrirVer():c.dataset.open==='Calendario fiscal'?abrirObl():c.dataset.open==='Cuentas contables'?(SUBV='cuentas',pintaMuro()):/^Libro SII/.test(c.dataset.open)?abrirSii(c.dataset.open):c.dataset.open==='Modelo 303'?abrir303():abrirLib(c.dataset.open)});
+ const c=e.target.closest('[data-open]');if(c)c.dataset.open==='Ajustes'?abrir():c.dataset.open==='Crear empresa'?abrirEmp():c.dataset.open==='Empresa'?abrirVer():c.dataset.open==='Calendario fiscal'?abrirObl():c.dataset.open==='Cuentas contables'?(SUBV='cuentas',pintaMuro()):c.dataset.open==='Autoliquidaciones'?(SUBV='auto',pintaMuro()):/^Libro SII/.test(c.dataset.open)?abrirSii(c.dataset.open):c.dataset.open==='Modelo 303'?abrir303():abrirLib(c.dataset.open)});
 document.getElementById('cerrar').onclick=cerrar;
 panel.addEventListener('click',e=>{if(e.target===panel)cerrar()});
 form.addEventListener('submit',e=>{e.preventDefault();const d=Object.fromEntries(new FormData(form));A=Object.assign(A,d,{ejercicio:+d.ejercicio});save();pintaCab();document.getElementById('ok').textContent='Guardado'});
@@ -1095,6 +1098,164 @@ p303.addEventListener('change',e=>{const t=e.target,em=empActiva();
  if(!em)return;
  if(t.dataset.v303){m303Reg(em).v[t.dataset.v303]=t.value;save();return pinta303()}
  if(t.dataset.o303){m303Reg(em).o[t.dataset.o303]=t.checked;save()}});
+
+// ================= Autoliquidaciones: 111, 115, 123, 202 y 349 (estructura de los modelos oficiales) =================
+const pmod=document.getElementById('pmod');
+let MOD={id:'',per:'',msg:''};
+const AUTOS=[['Modelo 303','IVA','303'],['Modelo 111','Retenciones IRPF','111'],['Modelo 115','Alquileres','115'],['Modelo 123','Capital mobiliario','123'],['Modelo 202','Pago fraccionado IS','202'],['Modelo 349','Operaciones intracomunitarias','349']];
+const cardM=m=>`<div class="c on" data-mod="${m[2]}"><h3>${m[0]}</h3><div class="f"><i>${m[2]}</i><span><b>${m[1]}</b></span></div></div>`;
+const modReg=e=>{e.mods??={};return e.mods[`${A.ejercicio}|${MOD.id}|${MOD.per}`]??={v:{},o:{},ops:[],rec:[]}};
+const fFecha=f=>{f=String(f||'');let m=f.match(/^(\d{4})-(\d{2})/);if(m)return[+m[1],+m[2]];m=f.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})/);return m?[+m[3],+m[2]]:[0,0]};
+const lineasPer=(arr,ej,per)=>(arr||[]).filter(l=>{const[y,m]=fFecha(l.fecha);return y===ej&&meses303(per).includes(m)});
+const pais2=n=>{const m=String(n||'').toUpperCase().replace(/[^A-Z0-9]/g,'').match(/^([A-Z]{2,3})/);if(!m)return'';const c=m[1];return c==='PRT'||c==='PR'?'PT':c.slice(0,2)};
+const nifSin=n=>{const x=String(n||'').toUpperCase().replace(/[^A-Z0-9]/g,'');return /^[A-Z]{2,3}\d/.test(x)?x.replace(/^[A-Z]+/,''):x};
+function retenDe(e,ej,per,pref){const L=lineasPer(LIBS.R,ej,per).filter(l=>pref.test(String(l.codigo||'')));const nifs=new Set(L.map(l=>l.nif).filter(Boolean));
+ return{n:nifs.size,base:rr(Math.abs(L.reduce((s,l)=>s+(+l.base||0),0))),ret:rr(Math.abs(L.reduce((s,l)=>s+(+l.cuota||0),0))),lineas:L.length}}
+function op349Auto(e,ej,per){const mp=new Map();
+ const add=(l,clave)=>{const ps=pais2(l.nif),nf=nifSin(l.nif),k=ps+'|'+nf+'|'+clave,o=mp.get(k)||{pais:ps,nif:nf,nombre:l.nombre||'',clave,base:0};o.base+=(+l.base||0);mp.set(k,o)};
+ for(const l of lineasPer(LIBS.E,ej,per)){const c=String(l.codigo||'');if(c==='R.UE')add(l,'E');else if(c==='R.UE.S')add(l,'S')}
+ for(const l of lineasPer(LIBS.R,ej,per)){const c=String(l.codigo||'');if(/^S\.UE/.test(c))add(l,/\.(SR|S)$/.test(c)?'I':'A')}
+ return [...mp.values()].filter(o=>o.base>0).map(o=>({...o,base:rr(o.base)}))}
+const fnumM=v=>v===0||v===null||v===undefined||v===''||isNaN(v)?'':fnum(v);
+function pintaMod(){
+ const e=empActiva(),el=document.getElementById('pmodc'),ej=+A.ejercicio,M=AUTOS.find(m=>m[2]===MOD.id);
+ if(!e){el.innerHTML=`<h2>${M[0]}</h2><p class="msg">Crea y activa una empresa en Configuración → Crear empresa.</p>`;return}
+ const esIS=MOD.id==='202';
+ if(!MOD.per)MOD.per=esIS?'1P':(MOD.id==='115'||e.iva!=='M')?'1T':String(Math.max(1,new Date().getMonth())).padStart(2,'0');
+ const reg=modReg(e),V=reg.v,O=reg.o,P=x=>parseES(x)||0;
+ const hay=k=>V[k]!==undefined&&V[k]!==''&&V[k]!==null;
+ const val=(k,auto)=>hay(k)?P(V[k]):(auto||0);
+ const box=(n,v,o={})=>{const ed=o.ed,am=ed&&o.auto!==undefined&&hay('c'+n);return `<span class="cs${o.vd?' vd':''}${am?' am':''}${o.rj?' rj':''}${o.mo?' mo':''}${o.bg?' bg':''}"><i>${n}</i>${ed?`<input data-vm="c${n}" value="${esc(hay('c'+n)?V['c'+n]:(v?(o.ent?String(v):fnum(v)):''))}" inputmode="decimal"${am?` title="Escrito a mano. Vacío = vuelve al valor calculado (${o.ent?o.auto:fnum(o.auto||0)})"`:''}>`:`<b>${o.ent?(v||''):fnumM(v)}</b>`}</span>`};
+ const r1=(lab,...b)=>`<div class="r1"><span class="lb">${lab}</span>${b.join('')}</div>`;
+ const r2=(lab,...b)=>`<div class="r2"><span class="lb">${lab}</span>${b.join('')}</div>`;
+ const tot=(lab,b)=>`<div class="tot3"><span><b>${lab}</b></span>${b}</div>`;
+ const chk=(k,t)=>`<label class="ck3"><input type="checkbox" data-om="${k}"${O[k]?' checked':''}> ${t}</label>`;
+ const meses=['01','02','03','04','05','06','07','08','09','10','11','12'].map(m=>[m,`Mes ${m} (${MESES[+m-1]})`]).concat([['1T','1T · 1.er trimestre'],['2T','2T · 2.º trimestre'],['3T','3T · 3.er trimestre'],['4T','4T · 4.º trimestre']]);
+ const ops=esIS?[['1P','1P · abril'],['2P','2P · octubre'],['3P','3P · diciembre']]:meses;
+ const ident=`<section class="s3"><h3><span>Identificación (1)</span><em>Devengo (2)</em></h3><div class="idf"><label>NIF<input value="${esc(e.nif||'')}" readonly></label><label class="w">Apellidos y nombre o razón social<input value="${esc(e.nombre)}" readonly></label><label>Ejercicio<input value="${ej}" readonly></label><label>Período<select id="smod">${ops.map(([v,t])=>`<option value="${v}"${v===MOD.per?' selected':''}>${t}</option>`).join('')}</select></label></div>${esIS?`<div class="idf"><label>CNAE actividad principal<input value="${esc(e.cnae09||'')}" readonly></label><label>Fecha inicio período impositivo<input value="01/01/${ej}" readonly></label></div>`:''}</section>`;
+ const compl=n=>`<section class="s3"><h3><span>Complementaria (${n})</span></h3><div class="opc">${chk('compl','Autoliquidación complementaria')}</div><label class="idl">Nº de justificante de la autoliquidación anterior<input data-vm="just" value="${esc(V.just||'')}"></label></section>`;
+ const ingreso=(n,imp,neg)=>`<section class="s3"><h3><span>Ingreso (${n})</span></h3>${r1('Ingreso a favor del Tesoro Público. Importe',box('I',imp>0?imp:0,{}))}<label class="idl">IBAN<input id="ibanm" value="${esc(e.iban||'')}" placeholder="ES00 0000 0000 0000 0000 0000"></label>${neg?`<div class="opc">${chk('neg','Autoliquidación negativa')}</div>`:''}</section>`;
+ let body='',nota='';
+ if(MOD.id==='111'){
+  const act=retenDe(e,ej,MOD.per,/^I\.PR\./);
+  const c1=val('c01'),c2=val('c02'),c3=val('c03'),c7=val('c07',act.n),c8=val('c08',act.base),c9=val('c09',act.ret);
+  const sumRet=rr(c3+val('c06')+c9+val('c12')+val('c15')+val('c18')+val('c21')+val('c24')+val('c27')),c29=val('c29'),c30=rr(sumRet-c29);
+  const fila=(l,a,b,c,ex,au)=>`<div class="r3m"><span class="lb">${l}</span>${box(a,ex?.n,{ed:1,ent:1,auto:au?.n})}${box(b,ex?.b,{ed:1,auto:au?.b})}${box(c,ex?.r,{ed:1,auto:au?.r})}</div>`;
+  const filaE=(l,a,b,c)=>`<div class="r3m"><span class="lb">${l}</span>${box(a,val('c'+a),{ed:1,ent:1})}${box(b,val('c'+b),{ed:1})}${box(c,val('c'+c),{ed:1})}</div>`;
+  body=`<section class="s3"><h3><span>Liquidación (3)</span></h3>
+   <h4 class="sb">I. Rendimientos del trabajo</h4><div class="cab3"><span></span><em>N.º de perceptores</em><em>Importe de las percepciones</em><em>Importe de las retenciones</em></div>
+   ${filaE('Rendimientos dinerarios','01','02','03')}<div class="cab3"><span></span><em>N.º de perceptores</em><em>Valor percepciones en especie</em><em>Importe de los ingresos a cuenta</em></div>${filaE('Rendimientos en especie','04','05','06')}
+   <h4 class="sb">II. Rendimientos de actividades económicas</h4><div class="cab3"><span></span><em>N.º de perceptores</em><em>Importe de las percepciones</em><em>Importe de las retenciones</em></div>
+   <div class="r3m"><span class="lb">Rendimientos dinerarios</span>${box('07',c7,{ed:1,ent:1,auto:act.n})}${box('08',c8,{ed:1,auto:act.base})}${box('09',c9,{ed:1,auto:act.ret})}</div>
+   ${filaE('Rendimientos en especie','10','11','12')}
+   <h4 class="sb">III. Premios por la participación en juegos, concursos, rifas o combinaciones aleatorias</h4>${filaE('Premios en metálico','13','14','15')}${filaE('Premios en especie','16','17','18')}
+   <h4 class="sb">IV. Ganancias patrimoniales derivadas de los aprovechamientos forestales de los vecinos en montes públicos</h4>${filaE('Percepciones dinerarias','19','20','21')}${filaE('Percepciones en especie','22','23','24')}
+   <h4 class="sb">V. Contraprestaciones por la cesión de derechos de imagen: ingresos a cuenta previstos en el artículo 92.8</h4>${filaE('Contraprestaciones dinerarias o en especie','25','26','27')}
+   ${tot('Suma de retenciones e ingresos a cuenta (03 + 06 + 09 + 12 + 15 + 18 + 21 + 24 + 27)',box('28',sumRet,{cero:1,mo:1}))}
+   ${r1('A deducir (exclusivamente en caso de autoliquidación complementaria): resultados a ingresar de anteriores autoliquidaciones',box('29',c29,{ed:1}))}
+   ${tot('Resultado a ingresar (28 − 29)',box('30',c30,{cero:1,bg:1}))}</section>${compl(6)}${ingreso(4,c30,1)}`;
+  nota=`Las casillas 07, 08 y 09 se calculan con las líneas de retención profesional (I.PR.*) del Libro soportado (${act.lineas} línea${act.lineas===1?'':'s'}). Los rendimientos del trabajo (01 a 03) se escriben a mano: no hay nóminas cargadas.`;
+  MOD.res=c30;
+ }
+ if(MOD.id==='115'){
+  const a=retenDe(e,ej,MOD.per,/^I\.ALQ/),c1=val('c1',a.n),c2=val('c2',a.base),c3=val('c3',a.ret),c4=val('c4'),c5=rr(c3-c4);
+  body=`<section class="s3"><h3><span>Liquidación (3)</span></h3><div class="cab3"><span></span><em></em><em></em><em></em></div>
+   ${r1('Retenciones e ingresos a cuenta · Nº de perceptores',box('1',c1,{ed:1,ent:1,auto:a.n}))}
+   ${r1('Base de las retenciones e ingresos a cuenta',box('2',c2,{ed:1,auto:a.base}))}
+   ${r1('Retenciones e ingresos a cuenta',box('3',c3,{ed:1,auto:a.ret}))}
+   ${r1('A deducir (exclusivamente en caso de declaración complementaria): resultado a ingresar de la anterior o anteriores declaraciones del mismo concepto, ejercicio y período',box('4',c4,{ed:1}))}
+   ${tot('Resultado a ingresar (3 − 4)',box('5',c5,{cero:1,bg:1}))}</section>${compl(4)}${ingreso(5,c5,0)}`;
+  nota=`Las casillas 1 a 3 se calculan con las líneas I.ALQ del Libro soportado (${a.lineas} línea${a.lineas===1?'':'s'} del periodo). Si el modelo es trimestral, elige 1T, 2T, 3T o 4T.`;
+  MOD.res=c5;
+ }
+ if(MOD.id==='123'){
+  const a=retenDe(e,ej,MOD.per,/^I\.INT/),n2=val('c02',a.n),b5=val('c05',a.base),r8=val('c08',a.ret),n1=val('c01'),b4=val('c04'),r7=val('c07'),n3=rr(n1+n2),b6=rr(b4+b5),r9=rr(r7+r8),c11=val('c11'),c10=val('c10'),c12=rr(r9+c11),c13=val('c13'),c14=rr(c12-c13);
+  body=`<section class="s3"><h3><span>Liquidación (3)</span></h3><div class="cab3 c4"><span></span><em>Dividendos y otras rentas de participación en fondos propios de entidades</em><em>Resto de rentas</em><em>Totales</em></div>
+   <div class="r3m"><span class="lb">Número de rentas</span>${box('01',n1,{ed:1,ent:1})}${box('02',n2,{ed:1,ent:1,auto:a.n})}${box('03',n3,{ent:1})}</div>
+   <div class="r3m"><span class="lb">Base de retenciones e ingresos a cuenta</span>${box('04',b4,{ed:1})}${box('05',b5,{ed:1,auto:a.base})}${box('06',b6,{})}</div>
+   <div class="r3m"><span class="lb">Retenciones e ingresos a cuenta</span>${box('07',r7,{ed:1})}${box('08',r8,{ed:1,auto:a.ret})}${box('09',r9,{})}</div>
+   <div class="cab3"><span></span><em>Ingresos ejercicios anteriores</em><em>Regularización</em><em></em></div>
+   <div class="r3m"><span class="lb">Periodificación</span>${box('10',c10,{ed:1})}${box('11',c11,{ed:1})}<span></span></div>
+   ${tot('Suma de retenciones e ingresos a cuenta y regularización, en su caso (09 + 11)',box('12',c12,{cero:1,mo:1}))}
+   ${r1('A deducir (exclusivamente en caso de autoliquidación complementaria): resultados a ingresar de anteriores autoliquidaciones',box('13',c13,{ed:1}))}
+   ${tot('Resultado a ingresar (12 − 13)',box('14',c14,{cero:1,bg:1}))}</section>${compl(6)}${ingreso(4,c14,1)}`;
+  nota=`«Resto de rentas» (02, 05 y 08) sale de las líneas I.INT del Libro soportado (${a.lineas} línea${a.lineas===1?'':'s'}). Los dividendos (01, 04 y 07) se escriben a mano.`;
+  MOD.res=c14;
+ }
+ if(MOD.id==='202'){
+  const m402=O.mod402===true,g=k=>val('c'+k);
+  const c04=g('04'),c05=g('05'),c06=g('06'),c67=g('67'),c37=g('37'),c07=g('07'),c08=g('08'),c38=hay('c38')?g('38'):rr(c05+c67+c07),c39=hay('c39')?g('39'):rr(c06+c37+c08);
+  const c13=hay('c13')?g('13'):rr(c04+c38-c39),c44=g('44'),c14=g('14'),c45=g('45'),c46=g('46');
+  const c16=hay('c16')?g('16'):rr(c13+c44-c14+c45-c46),c17=hay('c17')?g('17'):24,c47=g('47'),c40=g('40'),c48=g('48'),c49=g('49');
+  const c18=hay('c18')?g('18'):rr(c16*c17/100+c47-c40+c48-c49);
+  const c22=g('22'),c25=g('25'),c63=g('63'),c66=g('66'),c50=g('50'),c42=g('42'),c51=g('51'),c52=g('52');
+  const c26=hay('c26')?g('26'):rr(c22+c25+c63+c66+c50-c42+c51-c52),prev=O.espec===true?c26:c18;
+  const c27=g('27'),c28=g('28'),c29=hay('c29')?g('29'):100,c30=g('30'),c31=g('31');
+  const c32=hay('c32')?g('32'):rr((prev-c27-c28)*c29/100-c30-c31),c33=hay('c33')?g('33'):(O.cn10!==false?rr(c04*0.23):0),c34=hay('c34')?g('34'):Math.max(c32,c33);
+  const c01=g('01'),c02=g('02'),c03=hay('c03')?g('03'):rr(c01-c02),imp=m402?c03:c34;
+  const e0=(n,o={})=>box(n,g(n),{ed:1,...o});
+  body=`<section class="s3"><h3><span>Datos adicionales (3)</span></h3><div class="opc">${chk('cn10','Importe neto de la cifra de negocios ≥ 6.000.000 € en los doce meses anteriores (mínimo a ingresar)')}${chk('cn60','Cifra de negocios ≥ 60 millones de euros')}${chk('coop','Cooperativa fiscalmente protegida')}</div></section>
+   <section class="s3"><h3><span>Liquidación (4)</span></h3><div class="opc">${chk('mod402','Liquidación modalidad artículo 40.2 LIS')}<label class="ck3"><input type="checkbox" disabled${!m402?' checked':''}> Liquidación modalidad artículo 40.3 LIS (por defecto)</label></div>
+   <h4 class="sb">A) Cálculo del pago fraccionado: modalidad artículo 40.2 LIS</h4>
+   ${r1('Base del pago fraccionado',e0('01'))}${r1('Resultado de la declaración anterior (exclusivamente si ésta es complementaria)',e0('02'))}${r1('A ingresar',box('03',c03,{ed:1,auto:c03}))}
+   <h4 class="sb">B) Cálculo del pago fraccionado: modalidad artículo 40.3 LIS</h4>
+   ${r1('Resultado contable (después del IS e IC)',e0('04'))}
+   <div class="cab3"><span>Correcciones al resultado contable</span><em>Aumentos</em><em>Disminuciones</em><em></em></div>
+   <div class="r3m"><span class="lb">Corrección por Impuesto sobre Sociedades (IS)</span>${e0('05')}${e0('06')}<span></span></div>
+   ${r1('Corrección por Impuesto Complementario (IC)',e0('67'))}${r1('Reversión del 30 % del importe de los gastos de amortización contable (art. 7 Ley 16/2012)',e0('37'))}
+   <div class="r3m"><span class="lb">Resto correcciones al resultado contable, excepto compensación BI negativa ejercicio anterior</span>${e0('07')}${e0('08')}<span></span></div>
+   <div class="r3m"><span class="lb"><b>TOTAL</b></span>${box('38',c38,{ed:1,auto:c38})}${box('39',c39,{ed:1,auto:c39})}<span></span></div>
+   ${r1('Base imponible previa (04 + 38 − 39)',box('13',c13,{ed:1,auto:c13,mo:1}))}
+   ${r1('Remanente reserva de capitalización no aplicada por insuficiencia de base',e0('44'))}${r1('Compensación de bases imponibles negativas de períodos anteriores',e0('14'))}
+   <div class="r3m"><span class="lb">Reserva de nivelación (art. 105 LIS) · Aumentos / Disminuciones</span>${e0('45')}${e0('46')}<span></span></div>
+   <h4 class="sb">B.1) Caso general (entidades con porcentaje único)</h4>
+   ${r1('Base del pago fraccionado (13 + 44 − 14 + 45 − 46)',box('16',c16,{ed:1,auto:c16}))}${r1('Porcentaje',box('17',c17,{ed:1,auto:24}))}
+   ${r1('Dotaciones del art. 11.12 LIS (sólo cooperativas)',e0('47'))}${r1('Compensación de cuotas negativas de períodos anteriores (sólo cooperativas)',e0('40'))}
+   <div class="r3m"><span class="lb">Reserva de nivelación convertida en cuotas · Aumentos / Disminuciones</span>${e0('48')}${e0('49')}<span></span></div>
+   ${r1('Resultado previo (16 × 17 + 47 − 40 + 48 − 49)',box('18',c18,{ed:1,auto:c18}))}
+   <h4 class="sb">B.2) Casos específicos (entidades con más de un porcentaje)</h4>${chk('espec','Usar el resultado previo de B.2 (casilla 26)')}
+   ${r1('Importe del pago fraccionado · tipo 1 (22)',e0('22'))}${r1('Tipo 2 (25)',e0('25'))}${r1('Tipo 3 (63)',e0('63'))}${r1('Tipo 4 (66)',e0('66'))}${r1('Dotaciones del art. 11.12 LIS (50)',e0('50'))}${r1('Compensación de cuotas negativas (42)',e0('42'))}
+   <div class="r3m"><span class="lb">Reserva de nivelación · Aumentos / Disminuciones</span>${e0('51')}${e0('52')}<span></span></div>
+   ${r1('Resultado previo (22 + 25 + 63 + 66 + 50 − 42 + 51 − 52)',box('26',c26,{ed:1,auto:c26}))}
+   ${r1('Bonificaciones correspondientes al período computado (total)',e0('27'))}${r1('Retenciones e ingresos a cuenta practicados sobre ingresos del período computado (total)',e0('28'))}
+   ${r1('Volumen de operaciones en Territorio Común (%)',box('29',c29,{ed:1,auto:100}))}${r1('Pagos fraccionados anteriores correspondientes al período computado en Territorio Común (total)',e0('30'))}${r1('Resultado de la declaración anterior (exclusivamente si ésta es complementaria)',e0('31'))}
+   ${r1('Resultado ((prev. − 27 − 28) × 29 % − 30 − 31)',box('32',c32,{ed:1,auto:c32,mo:1}))}${r1('Mínimo a ingresar (sólo para empresas con CN igual o superior a 10 millones de euros): 23 % de la casilla 04',box('33',c33,{ed:1,auto:c33}))}
+   ${tot('Cantidad a ingresar (mayor de las casillas 32 y 33)',box('34',c34,{ed:1,auto:c34,bg:1}))}</section>${compl(6)}${ingreso(8,imp,1)}`;
+  nota='Los importes del 202 se escriben a mano, porque el programa no tiene la contabilidad ni el Impuesto sobre Sociedades. Se calculan solos el total de correcciones (38, 39), la base imponible previa (13), la base (16), el resultado previo (18 y 26), el resultado (32), el mínimo (33 = 23 % de la 04) y la cantidad a ingresar (34). Escribe encima de cualquiera para corregirla; vacío vuelve al cálculo.';
+  MOD.res=imp;
+ }
+ if(MOD.id==='349'){
+  const auto=op349Auto(e,ej,MOD.per),ops=(reg.ops&&reg.ops.length)?reg.ops:null,L=ops||auto,rec=reg.rec||[];
+  const n=new Set(L.map(o=>o.pais+o.nif)).size,imp=rr(L.reduce((s,o)=>s+(+o.base||0),0)),nr=new Set(rec.map(o=>o.pais+o.nif)).size,ir=rr(rec.reduce((s,o)=>s+((+o.rect||0)-(+o.ant||0)),0));
+  const cl=['E','M','H','A','T','S','I','R','D','C'],inp=(l,i,c,w,tipo)=>`<td class="in"><input data-o349="${l}§${i}§${c}" value="${esc(tipo==='n'?fnumM(o349v(l,i,c)):o349v(l,i,c))}" style="width:${w||'100%'}"></td>`;
+  const o349v=(l,i,c)=>{const o=(l==='r'?rec:L)[i];return o?o[c]??'':''};
+  body=`<section class="s3"><h3><span>Declarante · Ejercicio</span></h3><div class="opc">${chk('dosm','Declaración mensual con operaciones correspondientes a los dos primeros meses del trimestre')}</div></section>
+   <section class="s3"><h3><span>Resumen de los datos incluidos en la declaración</span></h3>
+   ${r1('Número total de operadores intracomunitarios',box('01',n,{ent:1,cero:1}))}${r1('Importe de las operaciones intracomunitarias',box('02',imp,{cero:1}))}${r1('Número total de operadores intracomunitarios con rectificaciones',box('03',nr,{ent:1,cero:1}))}${r1('Importe de las rectificaciones',box('04',ir,{cero:1}))}</section>
+   <section class="s3"><h3><span>Relación de operaciones intracomunitarias (hoja interior)</span></h3>
+   <div class="tw"><table class="dl"><thead><tr><th>Op.</th><th>Código país</th><th>NIF comunitario</th><th>Apellidos y nombre, denominación o razón social</th><th>Clave</th><th class="n">Base imponible</th><th></th></tr></thead><tbody>
+   ${L.map((o,i)=>`<tr><td>${i+1}</td>${inp('o',i,'pais','46px')}${inp('o',i,'nif','130px')}${inp('o',i,'nombre','100%')}<td class="in"><select data-o349="o§${i}§clave">${cl.map(c=>`<option${o.clave===c?' selected':''}>${c}</option>`).join('')}</select></td>${inp('o',i,'base','110px','n')}<td><button class="pill" data-d349="o§${i}">✕</button></td></tr>`).join('')||'<tr><td colspan="7" class="msg">Sin operaciones en el periodo.</td></tr>'}</tbody></table></div>
+   <div class="bar" style="margin-top:6px"><button class="ghost" data-a349="o">＋ Añadir operador</button>${ops?'<button class="ghost" data-a349="auto">↻ Volver al cálculo con los libros</button>':''}</div></section>
+   <section class="s3"><h3><span>Rectificaciones</span></h3><div class="tw"><table class="dl"><thead><tr><th>Op.</th><th>Código país</th><th>NIF comunitario</th><th>Nombre</th><th>Clave</th><th>Ejercicio</th><th>Período</th><th class="n">Base rectificada</th><th class="n">Base declarada anteriormente</th><th></th></tr></thead><tbody>
+   ${rec.map((o,i)=>`<tr><td>${i+1}</td>${inp('r',i,'pais','46px')}${inp('r',i,'nif','130px')}${inp('r',i,'nombre','160px')}${inp('r',i,'clave','40px')}${inp('r',i,'ej','60px')}${inp('r',i,'per','50px')}${inp('r',i,'rect','100px','n')}${inp('r',i,'ant','100px','n')}<td><button class="pill" data-d349="r§${i}">✕</button></td></tr>`).join('')||'<tr><td colspan="10" class="msg">Sin rectificaciones.</td></tr>'}</tbody></table></div><div class="bar" style="margin-top:6px"><button class="ghost" data-a349="r">＋ Añadir rectificación</button></div></section>`;
+  nota=`Las operaciones se calculan con los libros cargados: entregas (R.UE → clave E), prestaciones no sujetas (R.UE.S → S) y adquisiciones (S.UE* → A, y las .SR → I). El país sale del prefijo del NIF. Se agrupan por operador y clave, y solo van las que tienen base positiva: los abonos se declaran como rectificaciones. Cualquier celda se puede corregir y el cálculo no se pierde.`;
+  MOD.res=0;
+ }
+ el.innerHTML=`<h2>${M[0]} · ${{111:'Retenciones e ingresos a cuenta del IRPF',115:'Retenciones sobre arrendamientos de inmuebles urbanos',123:'Retenciones sobre rendimientos del capital mobiliario',202:'Pago fraccionado del Impuesto sobre Sociedades',349:'Declaración recapitulativa de operaciones intracomunitarias'}[MOD.id]}</h2>
+ <p class="msg">${esc(nota)}</p><div class="f303">${ident}${body}</div>`;
+}
+function abrirMod(id){if(id==='303')return abrir303();MOD={id,per:'',msg:''};pintaMod();pmod.classList.add('show');document.getElementById('back').style.opacity=1}
+function cerrarMod(){pmod.classList.remove('show');document.getElementById('back').style.opacity=VISTA<0?.3:1}
+pmod.addEventListener('click',ev=>{if(ev.target===pmod)return cerrarMod();const t=ev.target,em=empActiva();if(!em)return;const reg=modReg(em),ej=+A.ejercicio;
+ const a=t.closest('[data-a349]');if(a){if(a.dataset.a349==='auto'){reg.ops=[]}else if(a.dataset.a349==='o'){if(!(reg.ops&&reg.ops.length))reg.ops=op349Auto(em,ej,MOD.per);reg.ops.push({pais:'',nif:'',nombre:'',clave:'E',base:0})}else{(reg.rec??=[]).push({pais:'',nif:'',nombre:'',clave:'E',ej:ej,per:MOD.per,rect:0,ant:0})}save();return pintaMod()}
+ const d=t.closest('[data-d349]');if(d){const[l,i]=d.dataset.d349.split('§');if(l==='o'){if(!(reg.ops&&reg.ops.length))reg.ops=op349Auto(em,ej,MOD.per);reg.ops.splice(+i,1);if(!reg.ops.length)reg.ops=[{pais:'',nif:'',nombre:'',clave:'E',base:0}].slice(1)}else reg.rec.splice(+i,1);save();return pintaMod()}});
+pmod.addEventListener('change',ev=>{const t=ev.target,em=empActiva();
+ if(t.id==='smod'){MOD.per=t.value;return pintaMod()}
+ if(t.id==='ibanm'&&em){em.iban=t.value.trim().toUpperCase();save();return}
+ if(!em)return;const reg=modReg(em),ej=+A.ejercicio;
+ if(t.dataset.vm){const k=t.dataset.vm;if(t.value.trim()==='')delete reg.v[k];else reg.v[k]=t.value;save();return pintaMod()}
+ if(t.dataset.om){reg.o[t.dataset.om]=t.checked;save();return pintaMod()}
+ if(t.dataset.o349){const[l,i,c]=t.dataset.o349.split('§');let arr;if(l==='o'){if(!(reg.ops&&reg.ops.length))reg.ops=op349Auto(em,ej,MOD.per);arr=reg.ops}else arr=reg.rec;const o=arr[+i];if(!o)return;let v=t.value;if(['base','rect','ant'].includes(c))v=parseES(v)||0;else if(c==='pais'||c==='clave')v=v.toUpperCase().trim();o[c]=v;save();return pintaMod()}});
 
 // ================= Cuentas contables de la empresa activa =================
 const pcta=document.getElementById('pcta');
