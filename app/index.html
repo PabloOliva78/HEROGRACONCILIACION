@@ -1651,17 +1651,21 @@ function leeNominaGestion(wb){
  for(const k of['km','dietas','indem'])out[k]??=0;out.neto=rr((out.dev||0)-out.km-out.dietas-out.indem);
  return titulo&&mes&&anio&&out.base!==undefined?{titulo,mes,anio,...out,centros:cen.map(x=>({c:x.c,n:x.n})),filas}:null}
 const codCC=c=>String(c||'').replace(/\D/g,'').replace(/^0+/,'')||String(c||'').trim().toUpperCase();
-function enlazaCentros(em,cen){em.centros??=[];let nuevos=0;for(const x of cen||[]){if(!em.centros.some(c=>codCC(c.c)===codCC(x.c))){em.centros.push({c:x.c,n:x.n});nuevos++}}return nuevos}
+const nomCC=t=>String(t||'').toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Z0-9]/g,'');
+const ccCfg=(e,x)=>{const L=e.centros||[],cod=String(x.c||'').trim().toUpperCase();
+ return L.find(y=>String(y.c||'').trim().toUpperCase()===cod&&cod)||L.find(y=>codCC(y.c)===codCC(x.c)&&codCC(x.c))||L.find(y=>nomCC(y.n)&&nomCC(y.n)===nomCC(x.n))||null};
+// centros del archivo que NO están configurados en la empresa (no se añaden solos)
+const centrosSinConfig=(em,cen)=>(cen||[]).filter(x=>!ccCfg(em,x));
 async function cargaNomina(f){progIni(2);await progPaso(0);try{const buf=await f.arrayBuffer();await progPaso(0);const wb=XLSX.read(buf),res=[];let ok=0;if(!PROG.lote)PROG.total=2+wb.SheetNames.length;await progPaso();
  const gest=leeNominaGestion(wb);for(const n of (gest?[(f.name||'').replace(/\.xlsx?$/i,'')]:wb.SheetNames)){await progPaso();const h=gest||leeHojaNomina(XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,defval:null,raw:true}));if(!h){res.push(`${n.trim()}: no reconocida`);continue}
   const em=EMP.find(x=>{const a=normEmp(x.nombre),b=normEmp(h.titulo);return a&&b&&(a===b||a.includes(b)||b.includes(a))});
   if(!em){res.push(`${n.trim()} (${h.titulo}): no hay empresa dada de alta con ese nombre`);continue}
   (em.nom??={})[`${h.anio}-${String(h.mes).padStart(2,'0')}`]={dev:h.dev,base:h.base,irpf:h.irpf,dtoss:h.dtoss,ss:h.ss,liq:h.liq,km:h.km,dietas:h.dietas,indem:h.indem,neto:h.neto,centros:h.centros,filas:h.filas,hoja:n.trim()};ok++;
-  const nuevos=enlazaCentros(em,h.centros);res.push(`${n.trim()} → ${em.nombre}: ${MESES_ES[h.mes-1]} ${h.anio}${nuevos?` (${nuevos} centro${nuevos===1?'':'s'} de coste añadido${nuevos===1?'':'s'} a la empresa)`:''}`)}
+  const sin=centrosSinConfig(em,h.centros);res.push(`${n.trim()} → ${em.nombre}: ${MESES_ES[h.mes-1]} ${h.anio}${sin.length?` (centro${sin.length===1?'':'s'} que no ${sin.length===1?'está':'están'} configurado${sin.length===1?'':'s'} en la empresa: ${sin.map(x=>x.c+(x.n?' '+x.n:'')).join(', ')})`:''}`)}
  save();NOM.msg=[(ok?`${ok} hoja${ok===1?'':'s'} cargada${ok===1?'':'s'}. `:'')+res.join(' · '),ok?0:1];pintaNom()}finally{progFin()}}
 let NOM={msg:['',0],mes:''};
 function nomDesglose(e,k){const x=(e.nom||{})[k];if(!x)return '';if(!x.filas)return '<p class="msg">Este mes se cargó con una versión anterior: vuelve a cargar el Excel para ver el desglose por centros.</p>';
- const cc=x.centros||[],nombre=c=>{const m=(e.centros||[]).find(y=>codCC(y.c)===codCC(c.c));return (m&&m.n)||c.n||''},F=Object.fromEntries(x.filas.map(f=>[f.k,f])),g=(k,i)=>F[k]?(i<0?F[k].t:F[k].v[i]||0):0,z=v=>v?fnum(v):'';
+ const cc=x.centros||[],nombre=c=>{const m=ccCfg(e,c);return (m&&m.n)||c.n||''},F=Object.fromEntries(x.filas.map(f=>[f.k,f])),g=(k,i)=>F[k]?(i<0?F[k].t:F[k].v[i]||0):0,z=v=>v?fnum(v):'';
  const neto=i=>rr(g('dev',i)-g('km',i)-g('dietas',i)-g('indem',i)),cols=[...cc.map((_,i)=>i),-1];
  const fila=f=>`<tr><td>${esc(f.lab)}</td>${cols.map(i=>`<td class="n">${i<0?`<b>${z(f.t)}</b>`:z(f.v[i])}</td>`).join('')}</tr>`;
  const filaNeto=`<tr class="ttot"><td><b>TOTAL DEVENGADO SIN KILOMETRAJE, INDEMNIZACIONES NI DIETAS</b></td>${cols.map(i=>`<td class="n"><b>${z(neto(i))}</b></td>`).join('')}</tr>`;
@@ -1686,10 +1690,10 @@ const CTAS_NOM_DEF={sueldos:['640000001','Sueldos y salarios'],km:['640000002','
 const ctaNom=(e,k)=>((e.ctasNom||{})[k])||CTAS_NOM_DEF[k][0];
 // asiento propuesto de la nómina de un mes: gastos por centro de coste y deudas en total
 function nomAsiento(e,k){const x=(e.nom||{})[k];if(!x||!x.filas)return null;
- const cc=x.centros||[],F=Object.fromEntries(x.filas.map(f=>[f.k,f])),g=(c,i)=>F[c]?(i<0?F[c].t:F[c].v[i]||0):0,nombreCC=c=>{const m=(e.centros||[]).find(y=>codCC(y.c)===codCC(c.c));return (m&&m.n)||c.n||''},L=[],con=('NOMINAS '+MESES_ES[+k.slice(5)-1]+' '+k.slice(0,4)).toUpperCase();
+ const cc=x.centros||[],F=Object.fromEntries(x.filas.map(f=>[f.k,f])),g=(c,i)=>F[c]?(i<0?F[c].t:F[c].v[i]||0):0,nombreCC=c=>{const m=ccCfg(e,c);return (m&&m.n)||c.n||''},L=[],con=('NOMINAS '+MESES_ES[+k.slice(5)-1]+' '+k.slice(0,4)).toUpperCase();
  const debe=(cta,nom,cen,v)=>{v=rr(v);if(Math.abs(v)>=.005)L.push({cta,nom,cc:cen,debe:v,haber:0})},haber=(cta,nom,v)=>{v=rr(v);if(Math.abs(v)>=.005)L.push({cta,nom,cc:'',debe:0,haber:v})};
  const idx=cc.length?cc.map((_,i)=>i):[-1];
- for(const i of idx){const cen=i<0?'':String(cc[i].c).trim(),ex=g('km',i)+g('dietas',i)+g('indem',i);
+ for(const i of idx){const cen=i<0?'':String((ccCfg(e,cc[i])||cc[i]).c).trim(),ex=g('km',i)+g('dietas',i)+g('indem',i);
   debe(ctaNom(e,'sueldos'),CTAS_NOM_DEF.sueldos[1],cen,g('dev',i)-ex);debe(ctaNom(e,'km'),CTAS_NOM_DEF.km[1],cen,g('km',i));debe(ctaNom(e,'indem'),CTAS_NOM_DEF.indem[1],cen,g('indem',i)+g('dietas',i));debe(ctaNom(e,'ssemp'),CTAS_NOM_DEF.ssemp[1],cen,g('ss',i))}
  haber(ctaNom(e,'ss476'),CTAS_NOM_DEF.ss476[1],g('ss',-1)+g('dtoss',-1));haber(ctaNom(e,'irpf'),CTAS_NOM_DEF.irpf[1],g('irpf',-1));haber(ctaNom(e,'antic'),CTAS_NOM_DEF.antic[1],g('anticipos',-1));haber(ctaNom(e,'embargo'),CTAS_NOM_DEF.embargo[1],g('embargo',-1));haber(ctaNom(e,'liq'),CTAS_NOM_DEF.liq[1],g('liq',-1));
  const D=rr(L.reduce((s,l)=>s+l.debe,0)),H=rr(L.reduce((s,l)=>s+l.haber,0)),fin=new Date(+k.slice(0,4),+k.slice(5),0),fecha=`${String(fin.getDate()).padStart(2,'0')}/${k.slice(5)}/${k.slice(0,4)}`;
