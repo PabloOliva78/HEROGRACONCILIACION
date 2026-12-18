@@ -107,6 +107,7 @@ table.ajus tbody tr[data-r]{cursor:pointer}table.ajus tbody tr[data-r]:hover td{
 </head>
 <body>
 <div class="glow"></div>
+<div id="toast" style="display:none;position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:50;background:#d63b3b;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px"></div>
 <header><div class="logo"><b>/</b>conta</div><div class="mid" id="mid"></div><div class="lang">ESP ⌄</div></header>
 <button class="back" id="back" title="Volver" aria-label="Volver">←</button>
 <div class="stage" id="stage"><div class="wall" id="wall"></div></div>
@@ -125,11 +126,17 @@ const KEY='conta-v1';
 let LIB=[],LIBS={E:[],R:[]},SEN='E',EMP=[],EMPA='';
 const esRetC=c=>/^(R\.)?I\./.test(c);
 let A={empresa:'',nif:'',ejercicio:new Date().getFullYear(),moneda:'EUR'};
-try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&d.ajustes)A=Object.assign(A,d.ajustes);if(d&&Array.isArray(d.lib))LIBS.E=d.lib;if(d&&Array.isArray(d.libR))LIBS.R=d.libR;if(d&&Array.isArray(d.emp))EMP=d.emp;if(d&&d.empa)EMPA=d.empa}catch(e){}
+let LIBALL={}; // libros de cada empresa: {idEmpresa:{E:[],R:[]}}; '_' = sin empresa
+let _d=null;
+try{const d=_d=JSON.parse(localStorage.getItem(KEY));if(d&&d.ajustes)A=Object.assign(A,d.ajustes);if(d&&Array.isArray(d.emp))EMP=d.emp;if(d&&d.empa)EMPA=d.empa;if(d&&d.libs&&typeof d.libs==='object')LIBALL=d.libs}catch(e){}
 if(!EMP.length&&A.empresa){EMP.push({id:'e'+Date.now(),nombre:A.empresa,nif:A.nif||''});EMPA=EMP[0].id}
+// versión anterior: un solo par de libros → pasan a la empresa activa (o a «sin empresa»)
+if(_d&&!_d.libs&&(Array.isArray(_d.lib)||Array.isArray(_d.libR)))LIBALL[EMPA||'_']={E:Array.isArray(_d.lib)?_d.lib:[],R:Array.isArray(_d.libR)?_d.libR:[]};
+const claveEmp=()=>EMPA||'_';
+LIBS=LIBALL[claveEmp()]||(LIBALL[claveEmp()]={E:[],R:[]});LIBS.E??=[];LIBS.R??=[];
 // datos guardados antes: las retenciones se pasan una sola vez al signo cambiado (marca sc)
-for(const L of [LIBS.E,LIBS.R])for(const l of L)if(esRetC(l.codigo)&&!l.sc){l.cuota=l.cuota?-l.cuota:0;l.sc=1}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({ajustes:A,lib:LIBS.E,libR:LIBS.R,emp:EMP,empa:EMPA}))}catch(e){}};
+for(const B of Object.values(LIBALL))for(const L of [B.E||[],B.R||[]])for(const l of L)if(esRetC(l.codigo)&&!l.sc){l.cuota=l.cuota?-l.cuota:0;l.sc=1}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({ajustes:A,libs:(LIBALL[claveEmp()]=LIBS,LIBALL),emp:EMP,empa:EMPA}))}catch(e){const t=document.getElementById('toast');if(t){t.textContent='No se pudo guardar: el almacenamiento del navegador está lleno. Quita libros que no uses.';t.style.display='block';setTimeout(()=>t.style.display='none',8000)}}};
 // Módulos: los que tengan on:true son funcionales. Añadir aquí cada módulo nuevo.
 // Bloques principales; al abrir uno salen sus módulos. [nombre, descripción, siglas, activo]
 const BLOQUES=[
@@ -424,7 +431,8 @@ const TITULO={E:'Libro facturas cliente',R:'Libro facturas proveedor'};
 function abrirLib(nombre){document.getElementById('back').style.opacity=1;
  SEN=/proveedor|soportado/i.test(nombre||'')?'R':'E';LIB=LIBS[SEN];
  P='';F={factura:'',nif:'',nombre:'',fecha:'',codigo:'',base:'',cuota:''};LIM=5000;NV=null;MSG=['',0];RSEL='';CTRL=false;
- document.getElementById('libt').textContent=/cliente|proveedor/i.test(nombre||'')?TITULO[SEN]:(SEN==='E'?'Libro repercutido':'Libro soportado');
+ document.getElementById('libt').textContent=(/cliente|proveedor/i.test(nombre||'')?TITULO[SEN]:(SEN==='E'?'Libro repercutido':'Libro soportado'))+(empActiva()?' · '+empActiva().nombre:'');
+ if(!empActiva())MSG=['Sin empresa activa: crea una en Configuración → Crear empresa para que cada empresa tenga sus propios libros.',0];
  pintaLib();document.getElementById('plib').classList.add('show')}
 function cerrarLib(){document.getElementById('plib').classList.remove('show');document.getElementById('back').style.opacity=VISTA<0?.3:1}
 async function cargar(f){
@@ -528,6 +536,8 @@ const IMPUESTOS=[['m303','Modelo 303 · IVA (trimestral)'],['m111','Modelo 111 �
 const ERPS=['Dynamics 365 Finance','Business Central','SAP','Sage','A3','Otro'];
 const ficha0=()=>({cuentas:Object.fromEntries(PLANTILLA_CUENTAS.map(([c])=>[c,c])),impuestos:IMPUESTOS.map(([k])=>k),centros:[],iva:'T',sii:'N',tipo:''});
 const pemp=document.getElementById('pemp');
+// cada empresa tiene sus propios libros: al cambiar de empresa se cambia de libros
+function cambiarEmpresa(id){LIBALL[claveEmp()]=LIBS;EMPA=id;LIBS=LIBALL[claveEmp()]||(LIBALL[claveEmp()]={E:[],R:[]});LIBS.E??=[];LIBS.R??=[];LIB=LIBS[SEN];save()}
 let EDI=null; // empresa que se está editando (nueva o existente)
 const comprimeLogo=(file)=>new Promise((ok,ko)=>{const r=new FileReader();r.onerror=ko;r.onload=()=>{const im=new Image();im.onerror=ko;im.onload=()=>{const k=Math.min(1,320/im.width,160/im.height),cv=document.createElement('canvas');cv.width=Math.round(im.width*k);cv.height=Math.round(im.height*k);const c=cv.getContext('2d');c.drawImage(im,0,0,cv.width,cv.height);ok(cv.toDataURL('image/png'))};im.src=r.result};r.readAsDataURL(file)});
 function pintaEmp(){
@@ -572,14 +582,14 @@ pemp.addEventListener('submit',e=>{e.preventDefault();leeForm();
  const ms=document.getElementById('oke');
  if(!EDI.nombre){ms.textContent='Falta la razón social';return}
  EDI.nif=(EDI.nif||'').toUpperCase();EDI.siglas=(EDI.siglas||'').toUpperCase();EDI.centros=(EDI.centros||[]).filter(c=>c.c||c.n);
- if(EDI.id){EMP=EMP.map(x=>x.id===EDI.id?{...EDI}:x)}else{EDI.id='e'+Date.now();EMP.push({...EDI});EMPA=EDI.id}
+ if(EDI.id){EMP=EMP.map(x=>x.id===EDI.id?{...EDI}:x)}else{EDI.id='e'+Date.now();EMP.push({...EDI});if(!EMPA&&(LIBS.E.length||LIBS.R.length)){LIBALL[EDI.id]=LIBS;delete LIBALL['_'];EMPA=EDI.id}else cambiarEmpresa(EDI.id)}
  save();pintaMid();const id=EDI.id;EDI=JSON.parse(JSON.stringify(EMP.find(x=>x.id===id)));pintaEmp();document.getElementById('oke').textContent='Guardado'});
 pemp.addEventListener('click',e=>{const t=e.target;
  if(t===pemp||t.id==='cerrare')return cerrarEmp();
  if(t.id==='enueva'){EDI=ficha0();return pintaEmp()}
- if(t.dataset.act){EMPA=t.dataset.act;save();pintaMid();leeForm();return pintaEmp()}
+ if(t.dataset.act){leeForm();cambiarEmpresa(t.dataset.act);pintaMid();return pintaEmp()}
  if(t.dataset.ed){EDI=JSON.parse(JSON.stringify(EMP.find(x=>x.id===t.dataset.ed)));return pintaEmp()}
- if(t.dataset.borrar){if(!confirm('¿Quitar esta empresa?'))return;EMP=EMP.filter(x=>x.id!==t.dataset.borrar);if(EMPA===t.dataset.borrar)EMPA=EMP[0]?.id||'';if(EDI.id===t.dataset.borrar)EDI=ficha0();save();pintaMid();return pintaEmp()}
+ if(t.dataset.borrar){if(!confirm('¿Quitar esta empresa y sus libros?'))return;const id=t.dataset.borrar,era=EMPA===id;EMP=EMP.filter(x=>x.id!==id);if(era)cambiarEmpresa(EMP[0]?.id||'');delete LIBALL[id];if(EDI.id===t.dataset.borrar)EDI=ficha0();save();pintaMid();return pintaEmp()}
  if(t.id==='ccadd'){leeForm();EDI.centros.push({c:'',n:''});return pintaEmp()}
  if(t.dataset.ccx!==undefined){leeForm();EDI.centros.splice(+t.dataset.ccx,1);return pintaEmp()}
  if(t.id==='elogox'){leeForm();delete EDI.logo;return pintaEmp()}
