@@ -176,7 +176,7 @@ table.mov td:first-child input{min-width:92px}table.mov td:nth-child(2) input{mi
 <label>Ejercicio<input type="number" name="ejercicio"></label>
 <label>Moneda<select name="moneda"><option>EUR</option><option>USD</option><option>GBP</option></select></label>
 <div class="acts"><button class="btn">Guardar</button><button type="button" class="ghost" id="cerrar">Cerrar</button><span class="ok" id="ok"></span></div>
-</form><div class="entorno" id="entorno"></div></div></div>
+</form><div class="entorno" id="entorno"></div><div class="entorno" id="copia"></div><input type="file" id="bkfile" accept=".json" hidden></div></div>
 <div class="panel" id="pobl"><div class="box big"><div id="oblc"></div></div></div>
 <div class="panel" id="pext"><div class="box big"><div id="extc"></div></div></div>
 <div class="panel" id="pcta"><div class="box big"><div id="ctac"></div></div></div>
@@ -202,7 +202,7 @@ const claveEmp=()=>EMPA||'_';
 LIBS=LIBALL[claveEmp()]||(LIBALL[claveEmp()]={E:[],R:[]});LIBS.E??=[];LIBS.R??=[];
 // datos guardados antes: las retenciones se pasan una sola vez al signo cambiado (marca sc)
 for(const B of Object.values(LIBALL))for(const L of [B.E||[],B.R||[]])for(const l of L)if(esRetC(l.codigo)&&!l.sc){l.cuota=l.cuota?-l.cuota:0;l.sc=1}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({ajustes:A,libs:(LIBALL[claveEmp()]=LIBS,LIBALL),emp:EMP,empa:EMPA}))}catch(e){const t=document.getElementById('toast');if(t){t.textContent='No se pudo guardar: el almacenamiento del navegador está lleno. Quita libros que no uses.';t.style.display='block';setTimeout(()=>t.style.display='none',8000)}}};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({ajustes:A,libs:(LIBALL[claveEmp()]=LIBS,LIBALL),emp:EMP,empa:EMPA}));bkTick()}catch(e){const t=document.getElementById('toast');if(t){t.textContent='No se pudo guardar: el almacenamiento del navegador está lleno. Quita libros que no uses.';t.style.display='block';setTimeout(()=>t.style.display='none',8000)}}};
 // Módulos: los que tengan on:true son funcionales. Añadir aquí cada módulo nuevo.
 // Bloques principales; al abrir uno salen sus módulos. [nombre, descripción, siglas, activo]
 const BLOQUES=[
@@ -261,7 +261,7 @@ pintaMuro();
 // Ajustes
 const panel=document.getElementById('panel'),form=document.getElementById('aj');
 function pintaCab(){}
-function abrir(){pintaEntorno();document.getElementById('back').style.opacity=1;for(const k in A)if(form.elements[k])form.elements[k].value=A[k];document.getElementById('ok').textContent='';panel.classList.add('show')}
+function abrir(){pintaEntorno();pintaCopia();document.getElementById('back').style.opacity=1;for(const k in A)if(form.elements[k])form.elements[k].value=A[k];document.getElementById('ok').textContent='';panel.classList.add('show')}
 function cerrar(){panel.classList.remove('show');document.getElementById('back').style.opacity=VISTA<0?.3:1}
 wall.addEventListener('click',e=>{if(moved>=6)return;
  const b=e.target.closest('[data-b]');if(b){VISTA=+b.dataset.b;SUBV='';return pintaMuro()}
@@ -1580,6 +1580,52 @@ function entornoApp(){const pr=location.protocol,h=location.hostname,ua=navigato
  return{t:'Web · '+h,d:'Los datos se guardan en este navegador.',web:true}}
 function pintaEntorno(){const n=document.getElementById('entorno');if(!n)return;const e=entornoApp();n.innerHTML=`<b>${esc(e.t)}</b><span>${esc(e.d)}</span><span>Conexión: ${navigator.onLine?'con internet':'sin internet'}</span>`}
 addEventListener('online',pintaEntorno);addEventListener('offline',pintaEntorno);
+
+
+// ================= Copia de seguridad (un solo archivo que se sustituye cada día) y guardado automático =================
+const BKK='conta-bk';let BK={};try{BK=JSON.parse(localStorage.getItem(BKK)||'{}')}catch(_){}BK.auto??=true;BK.cambios??=false;
+const bkGuarda=()=>{try{localStorage.setItem(BKK,JSON.stringify(BK))}catch(_){}};
+const idbBk=(modo,fn)=>new Promise((ok,ko)=>{try{const r=indexedDB.open('conta-bk',1);r.onupgradeneeded=()=>r.result.createObjectStore('h');r.onerror=()=>ko(r.error);r.onsuccess=()=>{const t=r.result.transaction('h',modo),o=fn(t.objectStore('h'));t.oncomplete=()=>ok(o.result);t.onerror=()=>ko(t.error)}}catch(e){ko(e)}});
+let BKH=null,BKT=0;
+const bkDia=iso=>iso?new Date(iso).toLocaleDateString('sv-SE'):'',bkHoy=()=>new Date().toLocaleDateString('sv-SE'),bkFmt=iso=>iso?new Date(iso).toLocaleString('es-ES',{dateStyle:'short',timeStyle:'short'}):'nunca';
+const bkTexto=()=>JSON.stringify({app:'Conta',version:1,fecha:new Date().toISOString(),datos:localStorage.getItem(KEY)});
+function bkTick(){try{localStorage.setItem('conta-lastsave',new Date().toISOString());if(BK.cambios){clearTimeout(BKT);BKT=setTimeout(()=>bkEscribe(false),4000)}}catch(_){}}
+async function bkEscribe(manual){const txt=bkTexto();
+ try{
+  if(window.contaCopia){const r=await contaCopia.guardar(txt);BK.donde=r.ruta}
+  else if(BKH){let p=await BKH.queryPermission({mode:'readwrite'});if(p!=='granted'&&manual)p=await BKH.requestPermission({mode:'readwrite'});
+   if(p!=='granted'){BK.estado='Pendiente: el navegador pide permiso para escribir en el archivo. Pulsa «Guardar copia ahora».';bkGuarda();pintaCopia();return false}
+   const w=await BKH.createWritable();await w.write(txt);await w.close();BK.donde=BKH.name+' (archivo que elegiste)'}
+  else if(manual){const nombre='conta-copia-seguridad.json';let hecho=false;
+   if(typeof claude!=='undefined'&&claude&&claude.use){try{const dl=await claude.use('downloads');if(dl){await dl.save({filename:nombre,data:txt});hecho=true}}catch(_){}}
+   if(!hecho){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download=nombre;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
+   BK.donde='Carpeta de descargas del navegador (conta-copia-seguridad.json)'}
+  else{BK.estado='Sin ubicación elegida: elige dónde guardar la copia para que se haga sola.';bkGuarda();pintaCopia();return false}
+  BK.ult=new Date().toISOString();BK.estado='Correcta';bkGuarda();pintaCopia();return true
+ }catch(e){BK.estado='Error al guardar: '+(e&&e.message||e);bkGuarda();pintaCopia();return false}}
+function bkDiaria(){if(BK.auto===false||bkDia(BK.ult)===bkHoy())return;bkEscribe(false).then(ok=>{if(!ok&&BKH&&!window.contaCopia){document.addEventListener('click',()=>{if(bkDia(BK.ult)!==bkHoy())bkEscribe(true)},{once:true})}})}
+async function pintaCopia(){const n=document.getElementById('copia');if(!n)return;
+ if(window.contaCopia&&!BK.donde){try{BK.donde=await contaCopia.ruta()}catch(_){}}
+ const nav=!window.contaCopia,puede=nav&&typeof showSaveFilePicker==='function',ult=localStorage.getItem('conta-lastsave');
+ n.innerHTML=`<b>Copia de seguridad y guardado</b>
+ <span>Guardado automático: los datos se guardan solos ${window.contaCopia?'en el programa':'en este navegador'} tras cada cambio. Último guardado: <b style="font-size:13px">${bkFmt(ult)}</b></span>
+ <span>Dónde se guarda la copia: <b style="font-size:13px">${esc(BK.donde||(window.contaCopia?'(cargando…)':'sin elegir'))}</b>${window.contaCopia?'':''}</span>
+ <span>Es una sola copia: cada día sustituye a la anterior. Última copia: <b style="font-size:13px">${bkFmt(BK.ult)}</b> · Estado: ${esc(BK.estado||'sin hacer')}</span>
+ <label class="ck3" style="margin-top:6px"><input type="checkbox" id="bkauto"${BK.auto!==false?' checked':''}> Copia diaria automática</label>
+ <label class="ck3"><input type="checkbox" id="bkcambios"${BK.cambios?' checked':''}> Guardar también la copia tras cada cambio (guardado automático en el archivo)</label>
+ <div class="acts" style="margin-top:8px;flex-wrap:wrap">${puede?'<button type="button" class="ghost" id="bkelegir">Elegir dónde guardarla</button>':''}<button type="button" class="ghost" id="bkahora">Guardar copia ahora</button><button type="button" class="ghost" id="bkrestaurar">Restaurar desde una copia…</button></div>
+ ${nav&&!puede?'<span>Este navegador no deja elegir un archivo: la copia se descarga cada vez a la carpeta de descargas. Para que sea automática, usa Chrome o Edge, o el programa de Windows.</span>':''}`}
+document.getElementById('panel').addEventListener('click',async ev=>{const id=ev.target.id;
+ if(id==='bkahora')return void await bkEscribe(true);
+ if(id==='bkelegir'){try{const h=await showSaveFilePicker({suggestedName:'conta-copia-seguridad.json',types:[{description:'Copia de Conta',accept:{'application/json':['.json']}}]});BKH=h;await idbBk('readwrite',s=>s.put(h,'h'));await bkEscribe(true)}catch(e){if(e&&e.name!=='AbortError'){BK.estado='No se pudo elegir el archivo: '+e.message;bkGuarda();pintaCopia()}}return}
+ if(id==='bkrestaurar')return document.getElementById('bkfile').click()});
+document.getElementById('panel').addEventListener('change',async ev=>{const t=ev.target;
+ if(t.id==='bkauto'){BK.auto=t.checked;bkGuarda();if(BK.auto)bkDiaria();return}
+ if(t.id==='bkcambios'){BK.cambios=t.checked;bkGuarda();if(BK.cambios)bkEscribe(false);return}
+ if(t.id==='bkfile'&&t.files[0]){try{const c=JSON.parse(await t.files[0].text());if(c.app!=='Conta'||typeof c.datos!=='string')throw new Error('No es una copia de Conta');JSON.parse(c.datos);
+   if(!confirm(`Esto sustituye TODOS los datos actuales por los de la copia del ${bkFmt(c.fecha)}. ¿Continuar?`))return;
+   localStorage.setItem(KEY,c.datos);location.reload()}catch(e){alert('No se pudo restaurar: '+e.message)}t.value=''}});
+idbBk('readonly',s=>s.get('h')).then(h=>{BKH=h||null;pintaCopia();bkDiaria()}).catch(()=>{bkDiaria()});setInterval(bkDiaria,3600000);
 
 function abrirMod(id){if(id==='303')return abrir303();MOD={id,per:'',msg:''};if(id==='INT')INT={per:'',msg:['',0],lim:300};pintaMod();pmod.classList.add('show');document.getElementById('back').style.opacity=1}
 function cerrarMod(){pmod.classList.remove('show');document.getElementById('back').style.opacity=VISTA<0?.3:1}

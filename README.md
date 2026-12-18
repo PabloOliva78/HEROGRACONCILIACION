@@ -29,3 +29,13 @@ Cada modelo (salvo el 303) tiene un botón **Exportar fichero para la AEAT**:
 | Intrastat | `INTRASTAT_*.txt` (EDIFACT CUSDEC/INSTAT) | Guía de usuario EDIFACT de Intrastat v3.0 |
 
 Los ficheros se generan en ANSI (ISO-8859-1). **No están validados contra la AEAT**: importa cada fichero en el formulario de la sede antes de presentar.
+
+## Copia de seguridad
+
+En **Ajustes** se ve dónde se ejecuta la app (web o local) y dónde se guarda la copia. Es **una sola copia** (`copia-seguridad.json`) que cada día sustituye a la anterior.
+
+- **Programa de Windows (.exe):** `Documentos\Conta\copia-seguridad.json`, automática (necesita `main.js` y `preload.js` de este repositorio).
+- **Chrome o Edge:** eliges el archivo una vez con «Elegir dónde guardarla»; el navegador puede pedir permiso de escritura al empezar cada sesión.
+- **Otros navegadores:** «Guardar copia ahora» descarga el archivo.
+
+Opciones: copia diaria automática y guardado de la copia tras cada cambio. «Restaurar desde una copia…» sustituye todos los datos por los del archivo.
