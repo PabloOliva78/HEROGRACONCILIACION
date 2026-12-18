@@ -870,7 +870,7 @@ pver.addEventListener('click',e=>{const t=e.target.closest('button')||e.target;
 // ================= Libros SII (emitidas / recibidas) y Modelo 303 desde el SII =================
 // Reglas de casillas: documentos «Bloques funcionales» de la AEAT (IVA devengado, IVA deducible, Información adicional).
 const psii=document.getElementById('psii');
-let SIIQ={tipo:'E',q:'',est:'',cmp:''},SIIMSG=['',0];
+let SIIQ={tipo:'E',q:'',est:'',cmp:'',ej:'',mes:''},SIIMSG=['',0];
 const siiK=()=>SIIQ.tipo==='E'?'SE':'SR';
 const sg=x=>x<0?-1:1;
 const eF=v=>String(v??'').trim();
@@ -929,12 +929,15 @@ function cruzaSii(){
  return {res,soloLibro,lib};
 }
 // ---------- pantalla del libro SII ----------
-function abrirSii(n){SIIQ.tipo=/emitidas/i.test(n)?'E':'R';SIIQ.q='';SIIQ.est='';SIIQ.cmp='';SIIMSG=['',0];
+function abrirSii(n){SIIQ.tipo=/emitidas/i.test(n)?'E':'R';SIIQ.q='';SIIQ.est='';SIIQ.cmp='';SIIQ.ej='';SIIQ.mes='';SIIMSG=['',0];
  document.getElementById('siit').textContent=n+(empActiva()?' · '+empActiva().nombre:'');pintaSii();psii.classList.add('show');document.getElementById('back').style.opacity=1}
 function cerrarSii(){psii.classList.remove('show');document.getElementById('back').style.opacity=VISTA<0?.3:1}
 function pintaSii(){
- const K=siiK(),S=(LIBS[K]??=[]),E=SIIQ.tipo==='E',{res,soloLibro}=cruzaSii();
- const cnt=t=>[...res.values()].filter(r=>r.tipo===t).length,cu={};for(const e of S)cu[e.cu]=(cu[e.cu]||0)+1;
+ const K=siiK(),S0=(LIBS[K]??=[]),E=SIIQ.tipo==='E',{res,soloLibro}=cruzaSii();
+ const S=S0.filter(e=>(!SIIQ.ej||String(e.ej)===SIIQ.ej)&&(!SIIQ.mes||+e.per===+SIIQ.mes)); // ejercicio y mes elegidos
+ const ejs=[...new Set(S0.map(e=>e.ej))].filter(Boolean).sort((a,b)=>b-a),MN=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+ const selSii=(t,id,ops,val)=>`<label style="border:1px solid #9ec1f0;background:#e8f0fe;border-radius:10px;padding:4px 10px;display:inline-flex;flex-direction:row;align-items:center;gap:8px"><span class="msg" style="margin:0">${t}</span><select id="${id}" style="border:1px solid #9ec1f0;background:#fff;border-radius:8px;padding:2px 8px">${ops.map(([a,b])=>`<option value="${a}"${String(a)===String(val)?' selected':''}>${b}</option>`).join('')}</select></label>`;
+ const cnt=t=>S.filter(e=>res.get(e)?.tipo===t).length,cu={};for(const e of S)cu[e.cu]=(cu[e.cu]||0)+1;
  const q=sinAc(SIIQ.q);
  let f=S.filter(e=>(!SIIQ.est||e.cu===SIIQ.est)&&(!SIIQ.cmp||res.get(e)?.tipo===SIIQ.cmp)&&(!q||sinAc(e.n+' '+e.nif+' '+e.nom).includes(q)));
  const chip=(k,v,t,n)=>`<button class="pill${SIIQ[k]===v?' on':''}" data-sq="${k}|${v}">${t}: ${n}</button>`;
@@ -951,10 +954,10 @@ function pintaSii(){
  document.getElementById('siic').innerHTML=`
  <div class="drop" id="siidrop">Suelta aquí el CSV del libro SII de la AEAT (${E?'facturas emitidas':'facturas recibidas'}) o haz clic para elegirlo<input type="file" id="siifile" accept=".csv,.txt" hidden></div>
  <p class="msg ${SIIMSG[1]?'err':''}">${esc(SIIMSG[0])}</p>
- ${S.length?`<div class="bar"><input type="search" id="siiq" placeholder="Buscar factura, NIF o nombre" value="${esc(SIIQ.q)}" style="width:240px">
-  <span class="msg" style="margin:0">${f.length} de ${S.length} facturas · ${cols.length} columnas con datos</span></div>
+ ${S0.length?`<div class="bar">${selSii('Ejercicio','siiej',[['','Todos'],...ejs.map(y=>[y,y])],SIIQ.ej)}${selSii('Mes','siimes',[['','Todos los meses'],...MN.map((m,i)=>[i+1,m])],SIIQ.mes)}<input type="search" id="siiq" placeholder="Buscar factura, NIF o nombre" value="${esc(SIIQ.q)}" style="width:240px">
+  <span class="msg" style="margin:0">${f.length} de ${S0.length} facturas · ${cols.length} columnas con datos</span></div>
  <div class="bar">${chip('cmp','coincide','Coinciden con el libro',cnt('coincide'))}${chip('cmp','difiere','Con diferencias',cnt('difiere'))}${chip('cmp','solo SII','Solo en el SII',cnt('solo SII'))}<span class="msg" style="margin:0">Solo en el libro: ${soloLibro.length}</span></div>
- <div class="bar">${Object.entries(cu).map(([k,n])=>chip('est',k,k||'(sin estado)',n)).join('')}${SIIQ.cmp||SIIQ.est?' <button class="pill" data-sq="x|">✕ Quitar filtros</button>':''}</div>
+ <div class="bar">${Object.entries(cu).map(([k,n])=>chip('est',k,k||'(sin estado)',n)).join('')}${SIIQ.cmp||SIIQ.est||SIIQ.ej||SIIQ.mes?' <button class="pill" data-sq="x|">✕ Quitar filtros</button>':''}</div>
  ${cols.length?`<div class="tw siiw"><table class="dl sii"><thead><tr>${cols.map((n,k)=>`<th class="${esNum[k]?'n':''}">${esc(n)}</th>`).join('')}<th>Libro</th></tr></thead><tbody>${filas}
  <tr class="tot">${cols.map((n,k)=>`<td class="n">${k===0?'Total ('+f.length+')':sumas[k]!==null?fnum(sumas[k]):''}</td>`).join('')}<td></td></tr>${f.length>vis.length?`<tr><td colspan="${cols.length+1}" style="text-align:center;padding:10px">Se muestran ${vis.length} de ${f.length}. <button class="pill" data-sq="mas|">Mostrar 1000 más</button></td></tr>`:''}</tbody></table></div>`:'<p class="msg">Vuelve a cargar el CSV para ver todas las columnas.</p>'}`:'<p class="msg">Aún no hay datos del SII para esta empresa.</p>'}`;
 }
@@ -975,8 +978,8 @@ async function cargaSii(file){
 }
 psii.addEventListener('click',e=>{const t=e.target;if(t===psii)return cerrarSii();
  if(t.closest('#siidrop'))return document.getElementById('siifile').click();
- if(t.dataset.sq){const [k,v]=t.dataset.sq.split('|');if(k==='x'){SIIQ.cmp='';SIIQ.est=''}else if(k==='mas')SIIQ.lim=(SIIQ.lim||800)+1000;else{SIIQ[k]=SIIQ[k]===v?'':v;SIIQ.lim=800}pintaSii()}});
-psii.addEventListener('change',e=>{if(e.target.id==='siifile'&&e.target.files[0])cargaSii(e.target.files[0])});
+ if(t.dataset.sq){const [k,v]=t.dataset.sq.split('|');if(k==='x'){SIIQ.cmp='';SIIQ.est='';SIIQ.ej='';SIIQ.mes=''}else if(k==='mas')SIIQ.lim=(SIIQ.lim||800)+1000;else{SIIQ[k]=SIIQ[k]===v?'':v;SIIQ.lim=800}pintaSii()}});
+psii.addEventListener('change',e=>{if(e.target.id==='siiej'||e.target.id==='siimes'){SIIQ[e.target.id==='siiej'?'ej':'mes']=e.target.value;SIIQ.lim=800;return pintaSii()}if(e.target.id==='siifile'&&e.target.files[0])cargaSii(e.target.files[0])});
 psii.addEventListener('input',e=>{if(e.target.id==='siiq'){SIIQ.q=e.target.value;const p=e.target.selectionStart;pintaSii();const i=document.getElementById('siiq');i.focus();i.setSelectionRange(p,p)}});
 psii.addEventListener('dragover',e=>e.preventDefault());psii.addEventListener('drop',e=>{e.preventDefault();if(e.dataTransfer.files[0])cargaSii(e.dataTransfer.files[0])});
 
