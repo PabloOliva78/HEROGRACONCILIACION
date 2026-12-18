@@ -84,3 +84,9 @@ Origen: CSV de la sede de la AEAT (emitidas y recibidas) y los documentos «Bloq
 - Emitidas: fecha de operación (o de expedición) dentro del periodo; solo líneas con cuota > 0 en 01-09; líneas con cuota negativa a 14-15.
 - Recibidas: periodo de la factura = periodo del modelo; si la cuota deducible es 0, la base es 0; facturas a deducir en periodo posterior solo en ese periodo; DUA (F5) a 32-35 y clave 09 a 10-11 y 36-39.
 - Comprobación con la muestra de marzo 2026: el total a deducir (casilla 45) coincide con la suma de «Cuota Deducible» del SII (1.915.703,76 €).
+
+## Contraste con el 303 presentado (HEROGRA FERTILIZANTES, 2026-03)
+Con la fecha de presentación (15-04-2026) como corte de registro, las 30 casillas comprobadas coinciden al céntimo con el modelo oficial: 04/06, 07/09, 10 a 15, 19/21, 27, 28/29, 32/33, 36/37, 40/41, 45, 46, 59, 60, 64, 66, 69 y 71.
+- Una factura recibida del periodo 03 (registrada el 16-04, después de presentar) no entró en el modelo: por eso existe el filtro «Excluir las recibidas registradas después del…».
+- Las AIB e ISP con cuota negativa, no rectificativas, van a las casillas 14/15 del devengado.
+- IVA a la importación liquidado por la Aduana (77) = cuota de las casillas 33 y 35; el resultado (69) es 66 + 77 − 78 + 68 + 108.
