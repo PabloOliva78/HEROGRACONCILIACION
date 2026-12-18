@@ -93,6 +93,7 @@ table.dl td.n input,table.dl th.n{text-align:right}
 #pdet{z-index:12}
 #pdet h4{margin:14px 0 6px;font:400 18px 'Pathway',sans-serif}
 table.ajus tbody tr[data-r]{cursor:pointer}table.ajus tbody tr[data-r]:hover td{background:#e6efff}
+.pill.on{background:var(--ac);color:#fff;border-color:var(--ac)}
 </style>
 </head>
 <body>
@@ -240,7 +241,7 @@ function rango(ej,p){
 const sinAc=s=>sinT(s).replace(/\s+/g,' ');
 let P='',F={factura:'',nif:'',nombre:'',fecha:'',codigo:'',base:'',cuota:''},LIM=300,NV=null,MSG=['',0];
 function buscaNum(v,q){q=String(q).trim();if(!/^[-+]?[\d.,\s€]+$/.test(q)||!/\d/.test(q))return false;const n=parseES(q);if(isNaN(n))return false;return/^[-+]/.test(q)?Math.abs(v-n)<.006:Math.abs(Math.abs(v)-Math.abs(n))<.006}
-function lineas(){
+function lineas(sinRegla){
  const r=rango(A.ejercicio,P);let f=LIB.map((l,i)=>[l,i]).filter(([l])=>l.fecha>=r.d&&l.fecha<=r.h);
  const U=s=>String(s??'').toUpperCase().replace(/\s/g,'');
  if(F.factura.trim()){const q=sinAc(F.factura).replace(/\s/g,'');f=f.filter(([l])=>sinAc(l.factura).replace(/\s/g,'').includes(q))}
@@ -250,6 +251,7 @@ function lineas(){
  if(F.fecha.trim()){const q=F.fecha.trim();f=f.filter(([l])=>l.fecha.includes(q)||fmt(l.fecha).includes(q))}
  if(F.base.trim())f=f.filter(([l])=>buscaNum(l.base,F.base));
  if(F.cuota.trim())f=f.filter(([l])=>buscaNum(l.cuota,F.cuota));
+ if(RSEL&&!sinRegla){const q=new Set(ALLISS.filter(x=>x.r===RSEL).map(x=>x.i));f=f.filter(([,k])=>q.has(k))}
  return f;
 }
 const COLS=[['fecha','Fecha'],['asiento','Asiento'],['ff','Fecha factura'],['factura','Nº factura'],['nif','NIF'],['nombre','Nombre'],['codigo','Código'],['base','Base','n'],['pct','% IVA','n'],['cuota','Cuota','n']];
@@ -352,7 +354,7 @@ function resumenCodigos(lib,ids){
  for(const i of ids){const l=lib[i],k=l.codigo||'(vacío)';const o=m.get(k)??m.set(k,{n:0,b:0,c:0}).get(k);o.n++;o.b+=l.base||0;o.c+=l.cuota||0}
  return m;
 }
-let CTRL=false,ISS=new Map();
+let CTRL=false,ISS=new Map(),RSEL='',ALLISS=[];
 function corregirSignos(){
  const sg=x=>x<0?-1:1;let n=0;
  for(const x of controlLibro(LIB,SEN))if(x.fix?.tw){const l=LIB[x.i],t=x.fix.tw;l.base=sg(t.base)*Math.abs(l.base);l.cuota=sg(t.cuota)*Math.abs(l.cuota);l.pct=sg(t.cuota)*Math.abs(l.pct);n++}
@@ -361,7 +363,7 @@ function corregirSignos(){
 function pintaCtl(f){
  const el=document.getElementById('ctl');if(!el)return;
  const CAT=catDe(SEN),GRP=grpDe(SEN);
- const all=controlLibro(LIB,SEN);ISS=new Map();
+ const all=ALLISS;ISS=new Map();
  for(const x of all){const p=ISS.get(x.i);if(!p||x.sev==='e')ISS.set(x.i,x.sev)}
  const ids=new Set(f.map(([,i])=>i)),iss=all.filter(x=>ids.has(x.i));
  const ne=iss.filter(x=>x.sev==='e').length,na=iss.length-ne;
@@ -376,12 +378,12 @@ function pintaCtl(f){
   filas+=`<tr class="tt"><td>Total</td><td></td><td class="n">${fnum(tb)}</td><td class="n">${fnum(tc)}</td></tr>`}
  const des=[...res.keys()].filter(k=>!CAT[k]);
  if(des.length){filas+=`<tr class="gr"><td colspan="4">Códigos desconocidos</td></tr>`+des.map(k=>{const o=res.get(k);return`<tr><td>${esc(k)}</td><td class="n">${o.n}</td><td class="n">${fnum(o.b)}</td><td class="n">${fnum(o.c)}</td></tr>`}).join('')}
- const lis=iss.slice(0,200).map(x=>{const l=LIB[x.i];return`<tr class="${x.sev==='e'?'er':'av'}"><td>${x.sev==='e'?'Error':'Aviso'}</td><td>${x.r}</td><td>${esc(l.factura)}</td><td>${esc(l.nif)}</td><td>${esc(x.t)}</td></tr>`}).join('');
+ const vis=RSEL?iss.filter(x=>x.r===RSEL):iss,lis=vis.slice(0,1000).map(x=>{const l=LIB[x.i];return`<tr data-ri="${x.i}" class="${x.sev==='e'?'er':'av'}" style="cursor:pointer"><td>${x.sev==='e'?'Error':'Aviso'}</td><td>${x.r}</td><td>${esc(l.factura)}</td><td>${esc(l.nif)}</td><td>${esc(x.t)}</td></tr>`}).join('');
  const nfix=iss.filter(x=>x.fix?.tw).length;
- el.innerHTML=`<div class="ctlbox"><div><h4>Incidencias por regla</h4>${[...porRegla].sort().map(([r,n])=>`<span class="pill">${r}: ${n}</span>`).join(' ')||'<span class="msg">Sin incidencias</span>'}
+ el.innerHTML=`<div class="ctlbox"><div><h4>Incidencias por regla</h4>${[...porRegla].sort().map(([r,n])=>`<button class="pill${RSEL===r?' on':''}" data-rs="${esc(r)}" title="Ver solo las líneas que incumplen esta regla">${r}: ${n}</button>`).join(' ')||'<span class="msg">Sin incidencias</span>'}${RSEL?` <button class="pill" data-rs="">✕ Quitar filtro</button>`:''}
  ${nfix?` <button class="ghost" id="fixs">Corregir signos de ${nfix} autorrepercutidas como su homónimo</button>`:''}</div>
  <div class="ctlg"><div class="tw2"><table><thead><tr><th>Código</th><th class="n">Líneas</th><th class="n">Base</th><th class="n">Cuota</th></tr></thead><tbody>${filas}</tbody></table></div>
- <div class="tw2"><table><thead><tr><th></th><th>Regla</th><th>Factura</th><th>NIF</th><th>Detalle</th></tr></thead><tbody>${lis||'<tr><td colspan="5">Todo correcto</td></tr>'}${iss.length>200?`<tr><td colspan="5">… y ${iss.length-200} más</td></tr>`:''}</tbody></table></div></div></div>`;
+ <div class="tw2"><table><thead><tr><th></th><th>Regla</th><th>Factura</th><th>NIF</th><th>Detalle</th></tr></thead><tbody>${lis||'<tr><td colspan="5">Todo correcto</td></tr>'}${vis.length>1000?`<tr><td colspan="5">… y ${vis.length-1000} más</td></tr>`:''}</tbody></table></div></div></div>`;
 }
 function tabla(){
  const f=lineas(),ej=A.ejercicio;
@@ -406,11 +408,11 @@ function pintaLib(){
  <div id="ctl"></div><div class="tw" id="tw"></div>`;
  pintaTabla();
 }
-function pintaTabla(){pintaCtl(lineas());const t=tabla();document.getElementById('tw').innerHTML=LIB.length||NV?t.html:`<p style="padding:18px;color:var(--mu)">Sin datos: carga el libro de IVA ${SEN==='E'?'repercutido':'soportado'}.</p>`;document.getElementById('cuenta').textContent=t.n+' facturas'}
+function pintaTabla(){ALLISS=controlLibro(LIB,SEN);pintaCtl(lineas(true));const t=tabla();document.getElementById('tw').innerHTML=LIB.length||NV?t.html:`<p style="padding:18px;color:var(--mu)">Sin datos: carga el libro de IVA ${SEN==='E'?'repercutido':'soportado'}.</p>`;document.getElementById('cuenta').textContent=t.n+' facturas'}
 const TITULO={E:'Libro facturas cliente',R:'Libro facturas proveedor'};
 function abrirLib(nombre){document.getElementById('back').style.opacity=1;
  SEN=/proveedor|soportado/i.test(nombre||'')?'R':'E';LIB=LIBS[SEN];
- P='';F={factura:'',nif:'',nombre:'',fecha:'',codigo:'',base:'',cuota:''};LIM=300;NV=null;MSG=['',0];
+ P='';F={factura:'',nif:'',nombre:'',fecha:'',codigo:'',base:'',cuota:''};LIM=300;NV=null;MSG=['',0];RSEL='';
  document.getElementById('libt').textContent=/cliente|proveedor/i.test(nombre||'')?TITULO[SEN]:(SEN==='E'?'Libro repercutido':'Libro soportado');
  pintaLib();document.getElementById('plib').classList.add('show')}
 function cerrarLib(){document.getElementById('plib').classList.remove('show');document.getElementById('back').style.opacity=VISTA<0?.3:1}
@@ -433,6 +435,7 @@ pl.addEventListener('click',e=>{const t=e.target;
  if(t===pl||t.id==='cerrarlib')return cerrarLib();
  if(t.closest('#drop'))return document.getElementById('file').click();
  if(t.id==='ctrl'){CTRL=!CTRL;return pintaTabla()}
+ if(t.dataset.rs!==undefined){RSEL=RSEL===t.dataset.rs?'':t.dataset.rs;LIM=300;return pintaTabla()}
  if(t.id==='fixs'){const n=corregirSignos();MSG=[`${n} líneas con los signos corregidos.`,0];return pintaLib()}
  if(t.id==='nvb'){NV={fecha:'',factura:'',nif:'',nombre:'',codigo:'',base:'',pct:'21',cuota:''};return pintaTabla()}
  if(t.dataset.nvx!==undefined){NV=null;return pintaTabla()}
@@ -506,7 +509,7 @@ pdet.addEventListener('click',e=>{const t=e.target;if(!DET)return;
  if(t.id==='dmove'){const o=SEN==='E'?'R':'E';if(!confirm('¿Pasar la factura al libro '+(o==='E'?'cliente':'proveedor')+'?'))return;for(const l of DET.lines){LIB.splice(LIB.indexOf(l),1);LIBS[o].push(l)}save();return cerrarDet()}
 });
 // clic en una fila del libro → ficha de la factura
-document.getElementById('plib').addEventListener('click',e=>{const t=e.target;if(t.closest('button')||t.closest('a'))return;const tr=t.closest('tr[data-r]');if(tr)abrirDet(+tr.dataset.r)});
+document.getElementById('plib').addEventListener('click',e=>{const t=e.target;if(t.closest('button')||t.closest('a'))return;const tr=t.closest('tr[data-r],tr[data-ri]');if(tr)abrirDet(+(tr.dataset.r??tr.dataset.ri))});
 document.fonts.load("12.5px Pathway").then(()=>{if(document.getElementById('plib').classList.contains('show'))pintaTabla()});
 pintaCab();
 </script>
