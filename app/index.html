@@ -105,23 +105,23 @@ table.ajus tbody tr[data-r]{cursor:pointer}table.ajus tbody tr[data-r]:hover td{
 
 <div class="panel" id="panel"><div class="box"><h2>Ajustes</h2>
 <form id="aj">
-<label class="full">Empresa<input name="empresa"></label>
-<label>NIF / CIF<input name="nif"></label>
 <label>Ejercicio<input type="number" name="ejercicio"></label>
 <label>Moneda<select name="moneda"><option>EUR</option><option>USD</option><option>GBP</option></select></label>
 <div class="acts"><button class="btn">Guardar</button><button type="button" class="ghost" id="cerrar">Cerrar</button><span class="ok" id="ok"></span></div>
 </form></div></div>
+<div class="panel" id="pemp"><div class="box"><h2>Crear empresa</h2><form id="fe"></form><div id="lemp"></div></div></div>
 <div class="panel" id="pdet"><div class="box big"><div id="detc"></div></div></div>
 <div class="panel" id="plib"><div class="box big"><h2 id="libt">Libro repercutido</h2><div id="libc"></div></div></div>
 <script>
 const KEY='conta-v1';
-let LIB=[],LIBS={E:[],R:[]},SEN='E';
+let LIB=[],LIBS={E:[],R:[]},SEN='E',EMP=[],EMPA='';
 const esRetC=c=>/^(R\.)?I\./.test(c);
 let A={empresa:'',nif:'',ejercicio:new Date().getFullYear(),moneda:'EUR'};
-try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&d.ajustes)A=Object.assign(A,d.ajustes);if(d&&Array.isArray(d.lib))LIBS.E=d.lib;if(d&&Array.isArray(d.libR))LIBS.R=d.libR}catch(e){}
+try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&d.ajustes)A=Object.assign(A,d.ajustes);if(d&&Array.isArray(d.lib))LIBS.E=d.lib;if(d&&Array.isArray(d.libR))LIBS.R=d.libR;if(d&&Array.isArray(d.emp))EMP=d.emp;if(d&&d.empa)EMPA=d.empa}catch(e){}
+if(!EMP.length&&A.empresa){EMP.push({id:'e'+Date.now(),nombre:A.empresa,nif:A.nif||''});EMPA=EMP[0].id}
 // datos guardados antes: las retenciones se pasan una sola vez al signo cambiado (marca sc)
 for(const L of [LIBS.E,LIBS.R])for(const l of L)if(esRetC(l.codigo)&&!l.sc){l.cuota=l.cuota?-l.cuota:0;l.sc=1}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({ajustes:A,lib:LIBS.E,libR:LIBS.R}))}catch(e){}};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({ajustes:A,lib:LIBS.E,libR:LIBS.R,emp:EMP,empa:EMPA}))}catch(e){}};
 // Módulos: los que tengan on:true son funcionales. Añadir aquí cada módulo nuevo.
 // Bloques principales; al abrir uno salen sus módulos. [nombre, descripción, siglas, activo]
 const BLOQUES=[
@@ -129,7 +129,7 @@ const BLOQUES=[
  {n:'Fiscal',d:'IVA y modelos',ic:'FI',h:[['Libro repercutido','Facturas emitidas','LR',1],['Libro soportado','Facturas recibidas','LS',1]]},
  {n:'Laboral',d:'Nóminas y personal',ic:'LA',h:[]},
  {n:'Conciliación',d:'Cruces y control',ic:'CN',h:[]},
- {n:'Configuración',d:'Empresa y accesos',ic:'CF',h:[['Ajustes','Datos de la empresa','AJ',1]]}
+ {n:'Configuración',d:'Empresa y accesos',ic:'CF',h:[['Crear empresa','Alta de empresa','CE',1],['Ajustes','Ejercicio y moneda','AJ',1]]}
 ];
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const card=m=>`<div class="c ${m[3]?'on':'off'}" ${m[3]?`data-open="${m[0]}"`:'title="Próximamente"'}><h3>${m[0]}</h3><div class="f"><i>${m[2]}</i><span><b>${m[1]}</b></span></div></div>`;
@@ -154,6 +154,8 @@ function apply(){
 addEventListener('resize',apply);
 // Navegación: inicio (5 bloques) → módulos del bloque
 let VISTA=-1;
+const empActiva=()=>EMP.find(e=>e.id===EMPA)||null;
+function pintaMid(){const e=empActiva();document.getElementById('mid').innerHTML=(e?`<b>${esc(e.nombre)}</b>`:'')+(VISTA>=0?`${e?' · ':''}${BLOQUES[VISTA].n}`:'');}
 function pintaMuro(){
  const items=VISTA<0?BLOQUES.map(cardB):BLOQUES[VISTA].h.map(card);
  const pocas=items.length<=6;
@@ -162,11 +164,11 @@ function pintaMuro(){
  cards=[...wall.querySelectorAll('.c')];
  T=x=pocas?0:60;TY=Y=0;
  document.getElementById('back').style.opacity=VISTA<0&&!hayPanel()?.3:1;
- document.getElementById('mid').innerHTML=VISTA<0?'':`<b>${BLOQUES[VISTA].n}</b>`;
+ pintaMid();
  apply();
 }
-const hayPanel=()=>['panel','plib','pdet'].some(id=>document.getElementById(id).classList.contains('show'));
-function volver(){if(document.getElementById('pdet').classList.contains('show'))cerrarDet();else if(hayPanel()){cerrar();cerrarLib()}else if(VISTA>=0){VISTA=-1}pintaMuro();document.getElementById('back').style.opacity=VISTA<0?.3:1}
+const hayPanel=()=>['panel','plib','pdet','pemp'].some(id=>document.getElementById(id).classList.contains('show'));
+function volver(){if(document.getElementById('pdet').classList.contains('show'))cerrarDet();else if(document.getElementById('pemp').classList.contains('show'))cerrarEmp();else if(hayPanel()){cerrar();cerrarLib()}else if(VISTA>=0){VISTA=-1}pintaMuro();document.getElementById('back').style.opacity=VISTA<0?.3:1}
 document.getElementById('back').onclick=volver;
 addEventListener('keydown',e=>{if(e.key==='Escape')volver();});
 pintaMuro();
@@ -178,7 +180,7 @@ function abrir(){document.getElementById('back').style.opacity=1;for(const k in 
 function cerrar(){panel.classList.remove('show');document.getElementById('back').style.opacity=VISTA<0?.3:1}
 wall.addEventListener('click',e=>{if(moved>=6)return;
  const b=e.target.closest('[data-b]');if(b){VISTA=+b.dataset.b;return pintaMuro()}
- const c=e.target.closest('[data-open]');if(c)c.dataset.open==='Ajustes'?abrir():abrirLib(c.dataset.open)});
+ const c=e.target.closest('[data-open]');if(c)c.dataset.open==='Ajustes'?abrir():c.dataset.open==='Crear empresa'?abrirEmp():abrirLib(c.dataset.open)});
 document.getElementById('cerrar').onclick=cerrar;
 panel.addEventListener('click',e=>{if(e.target===panel)cerrar()});
 form.addEventListener('submit',e=>{e.preventDefault();const d=Object.fromEntries(new FormData(form));A=Object.assign(A,d,{ejercicio:+d.ejercicio});save();pintaCab();document.getElementById('ok').textContent='Guardado'});
@@ -511,8 +513,28 @@ pdet.addEventListener('click',e=>{const t=e.target;if(!DET)return;
 });
 // clic en una fila del libro → ficha de la factura
 document.getElementById('plib').addEventListener('click',e=>{const t=e.target;if(t.closest('button')||t.closest('a'))return;const tr=t.closest('tr[data-r],tr[data-ri]');if(tr)abrirDet(+(tr.dataset.r??tr.dataset.ri))});
+
+// ================= Empresas =================
+// Campos de la ficha de empresa. [clave, etiqueta, ancho completo?]
+const CAMPOS_EMP=[['nombre','Nombre de la empresa',1],['nif','NIF / CIF']];
+const pemp=document.getElementById('pemp');
+function pintaEmp(){
+ document.getElementById('fe').innerHTML=CAMPOS_EMP.map(([k,t,f])=>`<label${f?' class="full"':''}>${t}<input name="${k}" autocomplete="off"></label>`).join('')+'<div class="acts"><button class="btn">Crear empresa</button><button type="button" class="ghost" id="cerrare">Cerrar</button><span class="ok" id="oke"></span></div>';
+ document.getElementById('lemp').innerHTML=EMP.length?`<h4 style="margin:16px 0 6px;font:400 18px 'Pathway',sans-serif">Empresas dadas de alta</h4><table class="dl"><tbody>${EMP.map(e=>`<tr><td>${esc(e.nombre)}</td><td>${esc(e.nif||'')}</td><td style="text-align:right">${e.id===EMPA?'<span class="ok">Activa</span>':`<button class="pill" data-act="${e.id}">Usar esta</button>`} <button class="pill" data-borrar="${e.id}">✕</button></td></tr>`).join('')}</tbody></table>`:'';
+}
+function abrirEmp(){pintaEmp();pemp.classList.add('show');document.getElementById('back').style.opacity=1}
+function cerrarEmp(){pemp.classList.remove('show');pintaMid();document.getElementById('back').style.opacity=VISTA<0?.3:1}
+pemp.addEventListener('submit',e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.target));
+ if(!(d.nombre||'').trim()){document.getElementById('oke').textContent='Falta el nombre';return}
+ const n={id:'e'+Date.now(),...Object.fromEntries(Object.entries(d).map(([k,v])=>[k,String(v).trim()]))};n.nif=(n.nif||'').toUpperCase();
+ EMP.push(n);EMPA=n.id;save();pintaMid();pintaEmp();document.getElementById('oke').textContent='Empresa creada y activa'});
+pemp.addEventListener('click',e=>{const t=e.target;
+ if(t===pemp||t.id==='cerrare')return cerrarEmp();
+ if(t.dataset.act){EMPA=t.dataset.act;save();pintaMid();return pintaEmp()}
+ if(t.dataset.borrar){if(!confirm('¿Quitar esta empresa?'))return;EMP=EMP.filter(x=>x.id!==t.dataset.borrar);if(EMPA===t.dataset.borrar)EMPA=EMP[0]?.id||'';save();pintaMid();pintaEmp()}
+});
 document.fonts.load("12.5px Pathway").then(()=>{if(document.getElementById('plib').classList.contains('show'))pintaTabla()});
-pintaCab();
+pintaCab();pintaMid();
 </script>
 </body>
 </html>
