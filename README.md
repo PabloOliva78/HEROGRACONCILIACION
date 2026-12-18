@@ -14,5 +14,5 @@ Genera `dist/Conta-win32-x64/Conta.exe`. Para actualizar, sustituye esa carpeta 
 
 ## Módulos
 - Contabilidad: Cuentas contables, Libro facturas cliente, Libro facturas proveedor
-- Fiscal: Libro SII emitidas, Libro SII recibidas, Autoliquidaciones (111, 115, 123, 202, 303, 349), Informativas (180, 190, 193, 232 e Intrastat), Calendario fiscal
+- Fiscal: Libro SII emitidas, Libro SII recibidas, Autoliquidaciones (111, 115, 123, 202, 303, 349), Informativas (180, 190, 193, 232 e Intrastat, este con carga del fichero del ERP), Calendario fiscal
 - Configuración: Ajustes

@@ -1313,6 +1313,7 @@ function inmSec(e,ej){const L=(e.inmuebles||[]),lin=lineasAnio(LIBS.R,ej).filter
   ${L.length?`<div class="tw"><table class="dl"><thead><tr><th>N.º</th>${INM_CAMPOS.map(c=>`<th>${esc(c[1])}</th>`).join('')}<th class="n">Líneas</th><th class="n">Base</th><th></th></tr></thead><tbody>${L.map((x,i)=>{const c=cnt(x);return `<tr><td>${i+1}</td>${INM_CAMPOS.map(k=>`<td class="in"><input data-im="${i}§${k[0]}" value="${esc(x[k[0]]||'')}" style="width:${k[2]}px"></td>`).join('')}<td class="n">${c.length}</td><td class="n">${fnum(rr(c.reduce((s,l)=>s+Math.abs(+l.base||0),0)))}</td><td><button class="pill" data-imd="${i}">✕</button></td></tr>`}).join('')}</tbody></table></div>`:'<p class="msg">Aún no hay inmuebles dados de alta.</p>'}
   ${sin.length?`<p class="msg err">${sin.length} línea${sin.length===1?'':'s'} I.ALQ del ejercicio no coincide${sin.length===1?'':'n'} con ningún inmueble (NIF y serie). Salen en una fila aparte por NIF: ${esc([...new Set(sin.map(l=>l.factura))].slice(0,8).join(', '))}${new Set(sin.map(l=>l.factura)).size>8?'…':''}</p>`:''}</section>`}
 function pintaInf(){
+ if(MOD.id==='INT')return pintaInt();
  const e=empActiva(),el=document.getElementById('pmodc'),ej=+A.ejercicio,M=INFOS.find(m=>m[2]===MOD.id),d=INFDEF[MOD.id];
  if(!e){el.innerHTML=`<h2>${M[0]}</h2><p class="msg">Crea y activa una empresa en Configuración → Crear empresa.</p>`;return}
  const reg=modReg(e),V=reg.v,O=reg.o,P=x=>parseES(x)||0,hay=k=>V[k]!==undefined&&V[k]!==''&&V[k]!==null;
@@ -1339,9 +1340,63 @@ function pintaInf(){
   <div class="bar" style="margin-top:6px"><button class="ghost" data-ai="1">＋ Añadir fila</button>${manual?'<button class="ghost" data-ai="auto">↻ Volver al cálculo con los libros</button>':''}</div></section></div>`;
 }
 
-function abrirMod(id){if(id==='303')return abrir303();MOD={id,per:'',msg:''};pintaMod();pmod.classList.add('show');document.getElementById('back').style.opacity=1}
+// ================= Intrastat (fichero del ERP: expediciones = «Distribuciones», introducciones = «Llegadas») =================
+const ISO3={PRT:'PT',FRA:'FR',BEL:'BE',LVA:'LV',DEU:'DE',ITA:'IT',NLD:'NL',POL:'PL',AUT:'AT',BGR:'BG',CYP:'CY',CZE:'CZ',DNK:'DK',EST:'EE',GRC:'EL',FIN:'FI',HRV:'HR',HUN:'HU',IRL:'IE',LTU:'LT',LUX:'LU',MLT:'MT',ROU:'RO',SWE:'SE',SVN:'SI',SVK:'SK',GBR:'XI'};
+let INT={per:'',msg:['',0],lim:300};
+function leerIntrastat(filas){
+ const h=filas.findIndex(f=>f&&Array.from(f,sinT).some(c=>/^codigo intrastat/.test(c))&&Array.from(f,sinT).some(c=>/^factura$/.test(c)));if(h<0)return null;
+ const cab=Array.from(filas[h],sinT),ix=re=>cab.findIndex(c=>re.test(c));
+ const c={fe:ix(/^fecha$/),di:ix(/^direccion/),pa:ix(/^pais/),pr:ix(/^provincia/),tr:ix(/^codigo de transaccion/),tp:ix(/^transporte/),nc:ix(/^codigo intrastat/),pe:ix(/^peso/),im:ix(/^importe de la factura/),es:ix(/^importe estadistico/),ni:ix(/^nif/),ar:ix(/^codigo de articulo/),ca:ix(/^categoria/),fa:ix(/^factura$/)};
+ if(c.fe<0||c.nc<0)return null;const out=[];
+ for(const f of filas.slice(h+1)){if(!f||f[c.fe]==null||f[c.fa]==null&&f[c.nc]==null)continue;const fecha=fechaIso(f[c.fe]);if(!fecha)continue;
+  out.push({fecha,dir:/lleg/i.test(String(f[c.di]||''))?'L':'D',pais:String(f[c.pa]??'').trim().toUpperCase(),prov:String(f[c.pr]??'').trim(),trans:String(f[c.tr]??'').trim(),transp:String(f[c.tp]??'').trim(),nc8:String(f[c.nc]??'').trim(),peso:numero(f[c.pe]),imp:numero(f[c.im]),est:numero(f[c.es]),nif:String(f[c.ni]??'').trim().toUpperCase(),art:String(f[c.ar]??'').trim(),cat:String(f[c.ca]??'').trim(),factura:String(f[c.fa]??'').trim()})}
+ return out}
+async function cargaInt(f){
+ try{const L=leerIntrastat(await filasExcel(f));if(!L){INT.msg=['No reconozco el fichero: faltan las columnas Fecha, Código Intrastat de la mercancía y Factura.',1];return pintaInt()}
+  const e=empActiva();if(!e)return;const k=l=>[l.fecha,l.dir,l.factura,l.nc8,l.imp,l.peso,l.art].join('|'),ya=new Set((LIBS.INT||[]).map(k)),nuevas=L.filter(l=>!ya.has(k(l)));
+  LIBS.INT=(LIBS.INT||[]).concat(nuevas);save();INT.msg=[`${nuevas.length} líneas cargadas de ${f.name} (${L.length-nuevas.length} ya estaban).`,0];
+  const ms=[...new Set(LIBS.INT.map(l=>l.fecha.slice(0,7)))].sort();if(!INT.per&&ms.length)INT.per=ms[ms.length-1];
+ }catch(x){INT.msg=['No se pudo leer el fichero: '+x.message,1]}pintaInt()}
+function pintaInt(){
+ const e=empActiva(),el=document.getElementById('pmodc'),ej=+A.ejercicio;
+ if(!e){el.innerHTML='<h2>Intrastat</h2><p class="msg">Crea y activa una empresa en Configuración → Crear empresa.</p>';return}
+ const todas=LIBS.INT||[],meses=[...new Set(todas.map(l=>l.fecha.slice(0,7)))].sort();if(!INT.per&&meses.length)INT.per=meses[meses.length-1];
+ const L=todas.filter(l=>!INT.per||INT.per==='todo'||l.fecha.slice(0,7)===INT.per);
+ const suma=(a,k)=>rr(a.reduce((s,l)=>s+(+l[k]||0),0));
+ const dirs=[['D','Expediciones (Distribuciones)'],['L','Introducciones (Llegadas)']];
+ const iso2=p=>ISO3[p]||p;
+ // agrupado como en la declaración: país + provincia + naturaleza + transporte + código NC8
+ const agr=a=>{const mp=new Map();for(const l of a){const k=[iso2(l.pais),l.prov,l.trans,l.transp,l.nc8].join('|'),o=mp.get(k)||{pais:iso2(l.pais),prov:l.prov,trans:l.trans,transp:l.transp,nc8:l.nc8,peso:0,imp:0,est:0,n:0};o.peso+=l.peso;o.imp+=l.imp;o.est+=l.est;o.n++;mp.set(k,o)}return[...mp.values()].sort((a,b)=>(a.pais+a.nc8).localeCompare(b.pais+b.nc8))};
+ // cuadre con los libros: expediciones frente a R.UE (repercutido) e introducciones frente a S.UE de bienes (soportado)
+ const baseDoc=(arr,ok,mp=new Map(),sg=0)=>{for(const l of arr){if(!ok(String(l.codigo||''),+l.base||0))continue;if(INT.per&&INT.per!=='todo'&&String(l.fecha).slice(0,7)!==INT.per)continue;mp.set(l.factura,rr((mp.get(l.factura)||0)+(sg?Math.abs(+l.base||0):(+l.base||0))))}return mp};
+ const cuadre=(a,mp)=>{const ia=new Map();for(const l of a)ia.set(l.factura,rr((ia.get(l.factura)||0)+l.imp));const sinLib=[...ia].filter(([f])=>!mp.has(f)),sinInt=[...mp].filter(([f,v])=>!ia.has(f)&&Math.abs(v)>=.005),dif=[...ia].filter(([f,v])=>mp.has(f)&&Math.abs(v-mp.get(f))>.011).map(([f,v])=>[f,v,mp.get(f)]);return{sinLib,sinInt,dif,n:ia.size}};
+ const cuad={D:cuadre(L.filter(l=>l.dir==='D'),baseDoc(LIBS.E||[],(c,b)=>c==='R.UE'&&b>0)),L:cuadre(L.filter(l=>l.dir==='L'),baseDoc(LIBS.E||[],(c,b)=>c==='R.UE'&&b<0,baseDoc(LIBS.R||[],c=>/^S\.UE\.(NR|RD|SR)$/.test(c)),1))};
+ const banner=d=>{const c=cuad[d];if(!(LIBS[d==='D'?'E':'R']||[]).length)return '<p class="msg" style="margin:4px 0">Carga antes el '+(d==='D'?'Libro facturas cliente':'Libro facturas proveedor')+' para comprobar que cuadra.</p>';
+  const ok=!c.sinLib.length&&!c.sinInt.length&&!c.dif.length;if(ok)return `<div class="sii-ok"><b>Cuadra con el ${d==='D'?'libro repercutido (R.UE)':'libro soportado (S.UE bienes) y los abonos R.UE'}</b>: ${c.n} facturas con el mismo importe.</div>`;
+  const li=(t,a,f)=>a.length?`<li>${t}: ${a.length} · ${esc(a.slice(0,6).map(f).join(', '))}${a.length>6?'…':''}</li>`:'';
+  return `<div class="sii-ko"><b>No cuadra con el ${d==='D'?'libro repercutido (R.UE)':'libro soportado (S.UE bienes) y los abonos R.UE'}</b><ul>${li('Facturas del Intrastat que no están en el libro',c.sinLib,x=>x[0])}${li('Facturas del libro que no están en el Intrastat',c.sinInt,x=>x[0])}${li('Importe distinto (Intrastat · libro)',c.dif,x=>`${x[0]} ${fnum(x[1])} · ${fnum(x[2])}`)}</ul></div>`};
+ const secc=([d,tit])=>{const a=L.filter(l=>l.dir===d),g=agr(a);return `<section class="s3"><h3><span>${tit}</span><em>${a.length} línea${a.length===1?'':'s'}</em></h3>
+  <div class="r1"><span class="lb">Número de líneas · declaración agrupada</span><span class="cs"><i>N</i><b>${g.length}</b></span></div>
+  <div class="r1"><span class="lb">Masa neta (kg)</span><span class="cs"><i>kg</i><b>${fnumM(suma(a,'peso'))}</b></span></div>
+  <div class="r1"><span class="lb">Valor facturado</span><span class="cs"><i>€</i><b>${fnumM(suma(a,'imp'))}</b></span></div>
+  <div class="r1"><span class="lb">Valor estadístico</span><span class="cs bg"><i>€</i><b>${fnumM(suma(a,'est'))}</b></span></div>
+  ${banner(d)}
+  ${g.length?`<h4 class="sb">Declaración agrupada</h4><div class="tw"><table class="dl"><thead><tr><th>País</th><th>Prov.</th><th>Nat. transacción</th><th>Transporte</th><th>Código NC8</th><th class="n">Masa neta (kg)</th><th class="n">Valor facturado</th><th class="n">Valor estadístico</th><th class="n">Líneas</th></tr></thead><tbody>${g.map(o=>`<tr><td>${esc(o.pais)}</td><td>${esc(o.prov)}</td><td>${esc(o.trans)}</td><td>${esc(o.transp)}</td><td>${esc(o.nc8)}</td><td class="n">${fnumM(rr(o.peso))}</td><td class="n">${fnumM(rr(o.imp))}</td><td class="n">${fnumM(rr(o.est))}</td><td class="n">${o.n}</td></tr>`).join('')}</tbody></table></div>`:'<p class="msg">Sin líneas en este periodo.</p>'}
+  ${a.length?`<h4 class="sb">Líneas del fichero</h4><div class="tw exw"><table class="dl"><thead><tr><th>Fecha</th><th>Factura</th><th>País</th><th>Prov.</th><th>Trans.</th><th>Transp.</th><th>NC8</th><th>NIF</th><th>Artículo</th><th>Categoría</th><th class="n">Peso</th><th class="n">Importe</th><th class="n">Estadístico</th></tr></thead><tbody>${a.slice(0,INT.lim).map(l=>`<tr><td>${fmt(l.fecha)}</td><td>${esc(l.factura)}</td><td>${esc(iso2(l.pais))}</td><td>${esc(l.prov)}</td><td>${esc(l.trans)}</td><td>${esc(l.transp)}</td><td>${esc(l.nc8)}</td><td>${esc(l.nif)}</td><td>${esc(l.art)}</td><td>${esc(l.cat)}</td><td class="n">${fnumM(l.peso)}</td><td class="n">${fnumM(l.imp)}</td><td class="n">${fnumM(l.est)}</td></tr>`).join('')}${a.length>INT.lim?`<tr><td colspan="13" style="text-align:center">Se muestran ${INT.lim} de ${a.length}. <button class="pill" data-intmas="1">Ver más</button></td></tr>`:''}</tbody></table></div>`:''}</section>`};
+ el.innerHTML=`<h2>Intrastat · Comercio intracomunitario de bienes</h2>
+ <p class="msg ${INT.msg[1]?'err':''}">${esc(INT.msg[0])||'Carga el fichero que exporta el ERP (Dynamics). Las expediciones son las «Distribuciones» y las introducciones las «Llegadas». Se comprueban con el libro repercutido (R.UE) y con el soportado (S.UE de bienes).'}</p>
+ <div class="f303"><section class="s3"><h3><span>Declarante</span><em>Ejercicio ${ej}</em></h3><div class="idf"><label>NIF<input value="${esc(e.nif||'')}" readonly></label><label class="w">Apellidos y nombre o razón social<input value="${esc(e.nombre)}" readonly></label><label>Ejercicio<input value="${ej}" readonly></label><label>Período<select id="sint">${meses.map(m=>`<option value="${m}"${m===INT.per?' selected':''}>${m.slice(5)}/${m.slice(0,4)}</option>`).join('')}<option value="todo"${INT.per==='todo'?' selected':''}>Todo lo cargado</option></select></label></div>
+  <div class="drop" id="intdrop" style="margin-top:8px">Suelta aquí el fichero Intrastat del ERP (Excel o CSV), o haz clic para elegirlo<input type="file" id="intfile" accept=".xlsx,.xls,.csv,.txt" hidden></div>
+  ${todas.length?`<div class="bar" style="margin-top:6px"><button class="ghost" data-intdel="1">Borrar el Intrastat cargado</button></div>`:''}</section>
+  ${dirs.map(secc).join('')}</div>`;
+}
+
+function abrirMod(id){if(id==='303')return abrir303();MOD={id,per:'',msg:''};if(id==='INT')INT={per:'',msg:['',0],lim:300};pintaMod();pmod.classList.add('show');document.getElementById('back').style.opacity=1}
 function cerrarMod(){pmod.classList.remove('show');document.getElementById('back').style.opacity=VISTA<0?.3:1}
+pmod.addEventListener('dragover',ev=>{if(MOD.id==='INT')ev.preventDefault()});pmod.addEventListener('drop',ev=>{if(MOD.id==='INT'){ev.preventDefault();if(ev.dataTransfer.files[0])cargaInt(ev.dataTransfer.files[0])}});
 pmod.addEventListener('click',ev=>{if(ev.target===pmod)return cerrarMod();const t=ev.target,em=empActiva();if(!em)return;const reg=modReg(em),ej=+A.ejercicio;
+
+ if(MOD.id==='INT'){if(t.closest('#intdrop'))return document.getElementById('intfile').click();if(t.dataset.intmas){INT.lim+=500;return pintaInt()}if(t.dataset.intdel){if(confirm('¿Borrar el Intrastat cargado de esta empresa?')){LIBS.INT=[];INT.per='';save();pintaInt()}}return}
  if(INFOS.some(m=>m[2]===MOD.id)){const ia=t.closest('[data-inma]'),idl=t.closest('[data-imd]');
   if(ia){if(!String(INMN.nif||'').trim()){return}(em.inmuebles??=[]).push({id:'i'+Date.now()+Math.random().toString(36).slice(2,5),...INMN,nif:nifL(INMN.nif),prov:INMN.prov||'GRANADA',sit:INMN.sit||'1'});INMN={};save();return pintaInf()}
   if(idl){em.inmuebles.splice(+idl.dataset.imd,1);save();return pintaInf()}
@@ -1349,6 +1404,7 @@ pmod.addEventListener('click',ev=>{if(ev.target===pmod)return cerrarMod();const 
  const a=t.closest('[data-a349]');if(a){if(a.dataset.a349==='auto'){reg.ops=[]}else if(a.dataset.a349==='o'){if(!(reg.ops&&reg.ops.length))reg.ops=op349Auto(em,ej,MOD.per);reg.ops.push({pais:'',nif:'',nombre:'',clave:'E',base:0})}else{(reg.rec??=[]).push({pais:'',nif:'',nombre:'',clave:'E',ej:ej,per:MOD.per,rect:0,ant:0})}save();return pintaMod()}
  const d=t.closest('[data-d349]');if(d){const[l,i]=d.dataset.d349.split('§');if(l==='o'){if(!(reg.ops&&reg.ops.length))reg.ops=op349Auto(em,ej,MOD.per);reg.ops.splice(+i,1);if(!reg.ops.length)reg.ops=[{pais:'',nif:'',nombre:'',clave:'E',base:0}].slice(1)}else reg.rec.splice(+i,1);save();return pintaMod()}});
 pmod.addEventListener('change',ev=>{const t=ev.target,em=empActiva();
+ if(MOD.id==='INT'){if(t.id==='intfile'&&t.files[0])return cargaInt(t.files[0]);if(t.id==='sint'){INT.per=t.value;INT.lim=300;return pintaInt()}return}
  if(em&&INFOS.some(m=>m[2]===MOD.id)){const reg=modReg(em),ej=+A.ejercicio,d=INFDEF[MOD.id];
   if(t.dataset.ni){INMN[t.dataset.ni]=t.value.trim();return}
   if(t.dataset.im){const[i,k]=t.dataset.im.split('§'),x=(em.inmuebles||[])[+i];if(!x)return;x[k]=k==='nif'?nifL(t.value):t.value.trim();save();return pintaInf()}
