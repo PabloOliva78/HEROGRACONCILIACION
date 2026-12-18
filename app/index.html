@@ -238,10 +238,11 @@ let VISTA=-1;
 const empActiva=()=>EMP.find(e=>e.id===EMPA)||null;
 let SUBV='';
 function pintaMid(){const e=empActiva();document.getElementById('mid').innerHTML=(e?`${e.logo?`<img class="hlogo" src="${e.logo}" alt=""> `:''}<b>${esc(e.nombre)}</b>`:'')+(VISTA>=0?`${e?' · ':''}${BLOQUES[VISTA].n}${SUBV==='cuentas'?' · Cuentas contables':''}${SUBV==='auto'?' · Autoliquidaciones':''}${SUBN[SUBV]?' · '+SUBN[SUBV]:''}${SUBV==='info'?' · Informativas':''}`:'');}
+const ordCta=(a,b)=>{const n=t=>String(t||'').replace(/\D/g,'').padEnd(12,'0'),x=n(a),y=n(b);return x<y?-1:x>y?1:String(a).length-String(b).length||String(a).localeCompare(String(b))};
 const cardC=(c,j)=>`<div class="c on" data-cta="${j}"><h3>${esc(c.c||'—')}</h3><div class="f"><i>${esc(String(c.c||'').slice(0,2))}</i><span><b>${esc(c.t||'')}</b></span></div></div>`;
 function pintaMuro(){
  const e=empActiva();
- const items=VISTA<0?BLOQUES.map(cardB):SUBS[SUBV]?SUBS[SUBV].map(card):SUBV==='auto'?AUTOS.map(cardM):SUBV==='info'?INFOS.map(cardM):SUBV==='cuentas'?(e?[...(e.cuentas||[]).map(cardC),`<div class="c on" data-cta-edit="1"><h3>Editar cuentas</h3><div class="f"><i>＋</i><span><b>Añadir, quitar o cambiar</b></span></div></div>`]:[`<div class="c off"><h3>Sin empresa activa</h3><div class="f"><i>!</i><span><b>Crea una en Configuración</b></span></div></div>`]):BLOQUES[VISTA].h.map(card);
+ const items=VISTA<0?BLOQUES.map(cardB):SUBS[SUBV]?SUBS[SUBV].map(card):SUBV==='auto'?AUTOS.map(cardM):SUBV==='info'?INFOS.map(cardM):SUBV==='cuentas'?(e?[...(e.cuentas||[]).map((c,j)=>[c,j]).sort(([x],[y])=>ordCta(x.c,y.c)).map(([c,j])=>cardC(c,j)),`<div class="c on" data-cta-edit="1"><h3>Editar cuentas</h3><div class="f"><i>＋</i><span><b>Añadir, quitar o cambiar</b></span></div></div>`]:[`<div class="c off"><h3>Sin empresa activa</h3><div class="f"><i>!</i><span><b>Crea una en Configuración</b></span></div></div>`]):BLOQUES[VISTA].h.map(card);
  wall.classList.add('few');wall.classList.toggle('compact',items.length>6);
  // varias filas centradas, de hasta 6 tarjetas, repartidas por igual
  const nf=Math.ceil(items.length/6),per=Math.ceil(items.length/nf);
