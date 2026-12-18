@@ -103,6 +103,16 @@ table.ajus tbody tr[data-r]{cursor:pointer}table.ajus tbody tr[data-r]:hover td{
 .ccr{display:grid;grid-template-columns:140px 1fr 40px;gap:8px;margin-bottom:6px}
 .dg label.full{grid-column:1/-1}
 #empc h2{margin-bottom:10px}
+tr.ok td{background:#eefaf1}
+.vg{display:grid;grid-template-columns:260px 1fr;gap:18px}
+.vl{display:flex;flex-direction:column;gap:6px}
+.vi{display:flex;align-items:center;gap:10px;text-align:left;background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 10px;cursor:pointer;color:var(--tx);font:inherit}
+.vi.on{border-color:var(--ac);background:#eaf2ff}.vi img{height:26px;max-width:60px}.vi i{width:26px;height:26px;border-radius:6px;background:#dce9ff}
+.vi span{display:flex;flex-direction:column}.vi small{color:var(--mu)}
+.vhead{display:flex;align-items:center;gap:14px;margin:6px 0 10px}.vhead img{max-height:56px;max-width:180px;border:1px solid var(--line);border-radius:8px;background:#fff;padding:3px}.vhead h3{margin:0;font:400 30px 'Pathway',sans-serif}
+.vgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px 16px}.vf{display:flex;flex-direction:column;border-bottom:1px solid var(--line);padding:4px 0}.vf.full{grid-column:1/-1}.vf span{font-size:12px;color:var(--mu)}.vf b{font-weight:400;font-size:15px}
+.vd h4{margin:16px 0 6px;font:400 20px 'Pathway',sans-serif}.chips{display:flex;flex-wrap:wrap;gap:6px}
+@media(max-width:900px){.vg{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -118,6 +128,8 @@ table.ajus tbody tr[data-r]{cursor:pointer}table.ajus tbody tr[data-r]:hover td{
 <label>Moneda<select name="moneda"><option>EUR</option><option>USD</option><option>GBP</option></select></label>
 <div class="acts"><button class="btn">Guardar</button><button type="button" class="ghost" id="cerrar">Cerrar</button><span class="ok" id="ok"></span></div>
 </form></div></div>
+<div class="panel" id="pobl"><div class="box big"><div id="oblc"></div></div></div>
+<div class="panel" id="pver"><div class="box big"><div id="verc"></div></div></div>
 <div class="panel" id="pemp"><div class="box big"><div id="empc"></div></div></div>
 <div class="panel" id="pdet"><div class="box big"><div id="detc"></div></div></div>
 <div class="panel" id="plib"><div class="box big"><h2 id="libt">Libro repercutido</h2><div id="libc"></div></div></div>
@@ -141,10 +153,10 @@ const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({ajustes:A,libs:(LIB
 // Bloques principales; al abrir uno salen sus módulos. [nombre, descripción, siglas, activo]
 const BLOQUES=[
  {n:'Contabilidad',d:'Libros y cuentas',ic:'CO',h:[['Libro facturas cliente','Facturas emitidas','FC',1],['Libro facturas proveedor','Facturas recibidas','FP',1]]},
- {n:'Fiscal',d:'IVA y modelos',ic:'FI',h:[['Libro repercutido','Facturas emitidas','LR',1],['Libro soportado','Facturas recibidas','LS',1]]},
+ {n:'Fiscal',d:'IVA y modelos',ic:'FI',h:[['Libro repercutido','Facturas emitidas','LR',1],['Libro soportado','Facturas recibidas','LS',1],['Calendario fiscal','Plazos y estado','CF',1]]},
  {n:'Laboral',d:'Nóminas y personal',ic:'LA',h:[]},
  {n:'Conciliación',d:'Cruces y control',ic:'CN',h:[]},
- {n:'Configuración',d:'Empresa y accesos',ic:'CF',h:[['Crear empresa','Alta de empresa','CE',1],['Ajustes','Ejercicio y moneda','AJ',1]]}
+ {n:'Configuración',d:'Empresa y accesos',ic:'CF',h:[['Empresa','Empresas dadas de alta','EM',1],['Crear empresa','Alta de empresa','CE',1],['Ajustes','Ejercicio y moneda','AJ',1]]}
 ];
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const card=m=>`<div class="c ${m[3]?'on':'off'}" ${m[3]?`data-open="${m[0]}"`:'title="Próximamente"'}><h3>${m[0]}</h3><div class="f"><i>${m[2]}</i><span><b>${m[1]}</b></span></div></div>`;
@@ -182,8 +194,8 @@ function pintaMuro(){
  pintaMid();
  apply();
 }
-const hayPanel=()=>['panel','plib','pdet','pemp'].some(id=>document.getElementById(id).classList.contains('show'));
-function volver(){if(document.getElementById('pdet').classList.contains('show'))cerrarDet();else if(document.getElementById('pemp').classList.contains('show'))cerrarEmp();else if(hayPanel()){cerrar();cerrarLib()}else if(VISTA>=0){VISTA=-1}pintaMuro();document.getElementById('back').style.opacity=VISTA<0?.3:1}
+const hayPanel=()=>['panel','plib','pdet','pemp','pobl','pver'].some(id=>document.getElementById(id).classList.contains('show'));
+function volver(){if(document.getElementById('pdet').classList.contains('show'))cerrarDet();else if(document.getElementById('pemp').classList.contains('show'))cerrarEmp();else if(document.getElementById('pobl').classList.contains('show'))cerrarObl();else if(document.getElementById('pver').classList.contains('show'))cerrarVer();else if(hayPanel()){cerrar();cerrarLib()}else if(VISTA>=0){VISTA=-1}pintaMuro();document.getElementById('back').style.opacity=VISTA<0?.3:1}
 document.getElementById('back').onclick=volver;
 addEventListener('keydown',e=>{if(e.key==='Escape')volver();});
 pintaMuro();
@@ -195,7 +207,7 @@ function abrir(){document.getElementById('back').style.opacity=1;for(const k in 
 function cerrar(){panel.classList.remove('show');document.getElementById('back').style.opacity=VISTA<0?.3:1}
 wall.addEventListener('click',e=>{if(moved>=6)return;
  const b=e.target.closest('[data-b]');if(b){VISTA=+b.dataset.b;return pintaMuro()}
- const c=e.target.closest('[data-open]');if(c)c.dataset.open==='Ajustes'?abrir():c.dataset.open==='Crear empresa'?abrirEmp():abrirLib(c.dataset.open)});
+ const c=e.target.closest('[data-open]');if(c)c.dataset.open==='Ajustes'?abrir():c.dataset.open==='Crear empresa'?abrirEmp():c.dataset.open==='Empresa'?abrirVer():c.dataset.open==='Calendario fiscal'?abrirObl():abrirLib(c.dataset.open)});
 document.getElementById('cerrar').onclick=cerrar;
 panel.addEventListener('click',e=>{if(e.target===panel)cerrar()});
 form.addEventListener('submit',e=>{e.preventDefault();const d=Object.fromEntries(new FormData(form));A=Object.assign(A,d,{ejercicio:+d.ejercicio});save();pintaCab();document.getElementById('ok').textContent='Guardado'});
@@ -534,7 +546,10 @@ document.getElementById('plib').addEventListener('click',e=>{const t=e.target;if
 const PLANTILLA_CUENTAS=[['4700','HP deudora por IVA','Modelo 303 (a devolver / compensar)'],['4750','HP acreedora por IVA','Modelo 303 (a ingresar)'],['472','HP IVA soportado','Libro registro IVA soportado'],['477','HP IVA repercutido','Libro registro IVA repercutido'],['4751','HP acreedora por retenciones practicadas','Modelos 111 / 115 / 123'],['4752','HP acreedora por Impuesto sobre Sociedades','Modelo 200 / 202'],['473','HP retenciones y pagos a cuenta','Modelo 200'],['474','Activos / pasivos por impuesto diferido','Cálculo fiscal'],['476','Organismos de la Seguridad Social acreedores','RLC / RNT (Seguros Sociales)'],['465','Remuneraciones pendientes de pago','Nóminas (líquido a percibir)'],['640','Sueldos y salarios','Resumen de nóminas / Modelo 190'],['642','Seguridad Social a cargo de la empresa','RLC / RNT (cuota empresa)']];
 const IMPUESTOS=[['m303','Modelo 303 · IVA (trimestral)'],['m111','Modelo 111 · Retenciones trabajo y profesionales'],['m115','Modelo 115 · Retenciones alquileres'],['m190','Modelo 190 · Resumen anual de retenciones'],['m390','Modelo 390 · Resumen anual de IVA'],['m347','Modelo 347 · Operaciones con terceros'],['m200','Modelo 200 · Impuesto sobre Sociedades'],['rlc','Seguros Sociales (RLC/RNT)'],['cuentas','Formulación de cuentas anuales'],['junta','Aprobación de cuentas por la Junta'],['libros','Legalización de libros contables'],['deposito','Depósito de cuentas en el Registro Mercantil']];
 const ERPS=['Dynamics 365 Finance','Business Central','SAP','Sage','A3','Otro'];
-const ficha0=()=>({cuentas:Object.fromEntries(PLANTILLA_CUENTAS.map(([c])=>[c,c])),impuestos:IMPUESTOS.map(([k])=>k),centros:[],iva:'T',sii:'N',tipo:''});
+const cuentasStd=()=>PLANTILLA_CUENTAS.map(([c,t,u])=>({c,t,u}));
+// empresas guardadas con el formato anterior (objeto cuenta→código) pasan a lista
+for(const x of EMP)if(!Array.isArray(x.cuentas))x.cuentas=PLANTILLA_CUENTAS.map(([c,t,u])=>({c:(x.cuentas&&x.cuentas[c])||c,t,u}));
+const ficha0=()=>({cuentas:cuentasStd(),impuestos:IMPUESTOS.map(([k])=>k),centros:[],iva:'T',sii:'N',tipo:''});
 const pemp=document.getElementById('pemp');
 // cada empresa tiene sus propios libros: al cambiar de empresa se cambia de libros
 function cambiarEmpresa(id){LIBALL[claveEmp()]=LIBS;EMPA=id;LIBS=LIBALL[claveEmp()]||(LIBALL[claveEmp()]={E:[],R:[]});LIBS.E??=[];LIBS.R??=[];LIB=LIBS[SEN];save()}
@@ -561,8 +576,9 @@ function pintaEmp(){
  <h4>Datos registrales e identificadores</h4>
  <div class="dg">${inp('registrales','Datos registrales (registro, tomo, folio, hoja…)',{full:1})}${inp('lei','LEI')}${inp('irus','IRUS')}${inp('euid','EUID')}</div>
  <h4>Cuentas contables</h4>
- <table class="dl"><thead><tr><th>Cuenta</th><th>Concepto</th><th>Se usa en</th></tr></thead><tbody>${PLANTILLA_CUENTAS.map(([c,t,u])=>`<tr><td style="width:110px"><input name="cta_${c}" value="${esc(e.cuentas?.[c]??c)}"></td><td>${t}</td><td class="msg">${u}</td></tr>`).join('')}</tbody></table>
- <h4>Impuestos y obligaciones que presenta</h4>
+ <table class="dl"><thead><tr><th>Cuenta</th><th>Concepto</th><th>Se usa en / documento oficial</th><th></th></tr></thead><tbody>${(e.cuentas||[]).map((x,j)=>`<tr><td style="width:120px"><input name="cta_c${j}" value="${esc(x.c)}"></td><td><input name="cta_t${j}" value="${esc(x.t)}"></td><td><input name="cta_u${j}" value="${esc(x.u)}"></td><td style="width:44px"><button type="button" class="pill" data-ctx="${j}">✕</button></td></tr>`).join('')}</tbody></table>
+ <div class="bar" style="margin-top:6px"><button type="button" class="ghost" id="ctadd">＋ Añadir cuenta</button><button type="button" class="ghost" id="ctstd">Restaurar las de Herogra Gestión</button></div>
+ <h4>Impuestos y obligaciones que presenta <span class="msg" style="font:14px 'Pathway'">(con ellos se genera el calendario fiscal)</span></h4>
  <div class="chk">${IMPUESTOS.map(([k,t])=>`<label class="ck"><input type="checkbox" name="imp_${k}"${(e.impuestos||[]).includes(k)?' checked':''}> ${t}</label>`).join('')}</div>
  <h4>Centros de coste</h4>
  <div id="cc">${(e.centros||[]).map((c,j)=>`<div class="ccr"><input name="cc_c${j}" value="${esc(c.c)}" placeholder="Código"><input name="cc_n${j}" value="${esc(c.n)}" placeholder="Nombre"><button type="button" class="pill" data-ccx="${j}">✕</button></div>`).join('')}</div>
@@ -572,16 +588,16 @@ function pintaEmp(){
 function leeForm(){ // pasa lo escrito en el formulario a EDI (para no perderlo al repintar)
  const f=document.getElementById('fe');if(!f)return;const d=new FormData(f);
  for(const k of ['nombre','nif','siglas','fconst','domicilio','actividad','cnae09','cnae25','tipo','erp','iva','sii','registrales','lei','irus','euid'])if(d.has(k))EDI[k]=String(d.get(k)).trim();
- EDI.cuentas=Object.fromEntries(PLANTILLA_CUENTAS.map(([c])=>[c,String(d.get('cta_'+c)??c).trim()||c]));
+ const ct=[];for(let j=0;d.has('cta_c'+j);j++)ct.push({c:String(d.get('cta_c'+j)).trim(),t:String(d.get('cta_t'+j)).trim(),u:String(d.get('cta_u'+j)).trim()});EDI.cuentas=ct;
  EDI.impuestos=IMPUESTOS.map(([k])=>k).filter(k=>d.has('imp_'+k));
  const cc=[];for(let j=0;d.has('cc_c'+j)||d.has('cc_n'+j);j++)cc.push({c:String(d.get('cc_c'+j)).trim(),n:String(d.get('cc_n'+j)).trim()});EDI.centros=cc;
 }
 function abrirEmp(){EDI=ficha0();pintaEmp();pemp.classList.add('show');document.getElementById('back').style.opacity=1}
-function cerrarEmp(){pemp.classList.remove('show');pintaMid();document.getElementById('back').style.opacity=VISTA<0?.3:1}
+function cerrarEmp(){pemp.classList.remove('show');pintaMid();if(typeof pver!=='undefined'&&pver.classList.contains('show'))pintaVer();document.getElementById('back').style.opacity=VISTA<0?.3:1}
 pemp.addEventListener('submit',e=>{e.preventDefault();leeForm();
  const ms=document.getElementById('oke');
  if(!EDI.nombre){ms.textContent='Falta la razón social';return}
- EDI.nif=(EDI.nif||'').toUpperCase();EDI.siglas=(EDI.siglas||'').toUpperCase();EDI.centros=(EDI.centros||[]).filter(c=>c.c||c.n);
+ EDI.nif=(EDI.nif||'').toUpperCase();EDI.siglas=(EDI.siglas||'').toUpperCase();EDI.centros=(EDI.centros||[]).filter(c=>c.c||c.n);EDI.cuentas=(EDI.cuentas||[]).filter(x=>x.c||x.t);
  if(EDI.id){EMP=EMP.map(x=>x.id===EDI.id?{...EDI}:x)}else{EDI.id='e'+Date.now();EMP.push({...EDI});if(!EMPA&&(LIBS.E.length||LIBS.R.length)){LIBALL[EDI.id]=LIBS;delete LIBALL['_'];EMPA=EDI.id}else cambiarEmpresa(EDI.id)}
  save();pintaMid();const id=EDI.id;EDI=JSON.parse(JSON.stringify(EMP.find(x=>x.id===id)));pintaEmp();document.getElementById('oke').textContent='Guardado'});
 pemp.addEventListener('click',e=>{const t=e.target;
@@ -590,11 +606,119 @@ pemp.addEventListener('click',e=>{const t=e.target;
  if(t.dataset.act){leeForm();cambiarEmpresa(t.dataset.act);pintaMid();return pintaEmp()}
  if(t.dataset.ed){EDI=JSON.parse(JSON.stringify(EMP.find(x=>x.id===t.dataset.ed)));return pintaEmp()}
  if(t.dataset.borrar){if(!confirm('¿Quitar esta empresa y sus libros?'))return;const id=t.dataset.borrar,era=EMPA===id;EMP=EMP.filter(x=>x.id!==id);if(era)cambiarEmpresa(EMP[0]?.id||'');delete LIBALL[id];if(EDI.id===t.dataset.borrar)EDI=ficha0();save();pintaMid();return pintaEmp()}
+ if(t.id==='ctadd'){leeForm();EDI.cuentas.push({c:'',t:'',u:''});return pintaEmp()}
+ if(t.dataset.ctx!==undefined){leeForm();EDI.cuentas.splice(+t.dataset.ctx,1);return pintaEmp()}
+ if(t.id==='ctstd'){leeForm();EDI.cuentas=cuentasStd();return pintaEmp()}
  if(t.id==='ccadd'){leeForm();EDI.centros.push({c:'',n:''});return pintaEmp()}
  if(t.dataset.ccx!==undefined){leeForm();EDI.centros.splice(+t.dataset.ccx,1);return pintaEmp()}
  if(t.id==='elogox'){leeForm();delete EDI.logo;return pintaEmp()}
 });
 pemp.addEventListener('change',async e=>{const t=e.target;if(t.id==='elogo'&&t.files[0]){leeForm();try{EDI.logo=await comprimeLogo(t.files[0]);pintaEmp()}catch(x){document.getElementById('oke').textContent='No se pudo leer la imagen'}}});
+
+// ================= Calendario fiscal: obligaciones de la empresa activa (como Herogra Gestión) =================
+const AREAS_O={fiscal:'Fiscal',contable:'Contable',laboral:'Laboral',mercantil:'Registro Mercantil'};
+const ESTADOS_O={pendiente:'Pendiente',en_curso:'En curso',presentado:'Presentado'};
+const pad2=n=>String(n).padStart(2,'0'),hoyIso=()=>new Date().toISOString().slice(0,10);
+// Calendario estándar según los impuestos que presenta la empresa y su periodicidad del IVA
+function calendarioEstandar(emp,ej){
+ const y1=ej+1,imp=new Set(emp.impuestos||[]),o=[],mensual=emp.iva==='M';
+ const per=(clave,nombre)=>{
+  if(!imp.has(clave))return;
+  if(mensual&&['m303','m111','m115'].includes(clave)){for(let m=1;m<=12;m++){const f=m===12?`${y1}-01-${clave==='m303'?'30':'20'}`:`${ej}-${pad2(m+1)}-20`;o.push(['fiscal',nombre,`${ej}-${pad2(m)}`,f])}}
+  else for(const [t,d] of [['1T',`${ej}-04-20`],['2T',`${ej}-07-20`],['3T',`${ej}-10-20`],['4T',clave==='m303'?`${y1}-01-30`:`${y1}-01-20`]])o.push(['fiscal',nombre,`${ej}-${t}`,d]);
+ };
+ per('m303','Modelo 303 IVA');per('m111','Modelo 111 Retenciones trabajo y profesionales');per('m115','Modelo 115 Retenciones alquileres');
+ const an=(c,a,n,f)=>{if(imp.has(c))o.push([a,n,`${ej}`,f])};
+ an('m190','fiscal','Modelo 190 Resumen anual retenciones',`${y1}-01-31`);an('m390','fiscal','Modelo 390 Resumen anual IVA',`${y1}-01-30`);
+ an('m347','fiscal','Modelo 347 Operaciones con terceros',`${y1}-02-28`);an('m200','fiscal','Modelo 200 Impuesto sobre Sociedades',`${y1}-07-25`);
+ an('cuentas','contable','Formulación de cuentas anuales',`${y1}-03-31`);an('junta','contable','Aprobación de cuentas por la Junta',`${y1}-06-30`);
+ an('libros','mercantil','Legalización de libros contables',`${y1}-04-30`);an('deposito','mercantil','Depósito de cuentas anuales en el Registro Mercantil',`${y1}-07-30`);
+ if(imp.has('rlc'))for(let m=1;m<=12;m++)o.push(['laboral','Seguros Sociales (RLC/RNT)',`${ej}-${pad2(m)}`,`${ej}-${pad2(m)}-${pad2(new Date(ej,m,0).getDate())}`]);
+ return o;
+}
+const delEj=o=>{const m=/^(\d{4})(?:-(.+))?$/.exec(o.periodo||'');return !m||+m[1]===+A.ejercicio};
+let OF={area:'',estado:'',edit:null,msg:''};
+const pobl=document.getElementById('pobl');
+function pintaObl(){
+ const e=empActiva(),el=document.getElementById('oblc');
+ if(!e){el.innerHTML='<h2>Calendario fiscal</h2><p class="msg">Crea y activa una empresa en Configuración → Crear empresa.</p>';return}
+ e.obl??=[];
+ const lista=e.obl.filter(o=>delEj(o)&&(!OF.area||o.area===OF.area)&&(!OF.estado||o.estado===OF.estado)).sort((a,b)=>(a.vencimiento||'9999')<(b.vencimiento||'9999')?-1:1);
+ const pend=e.obl.filter(o=>delEj(o)&&o.estado!=='presentado').length,venc=e.obl.filter(o=>delEj(o)&&o.estado!=='presentado'&&o.vencimiento&&o.vencimiento<hoyIso()).length;
+ const op=(M,v)=>Object.entries(M).map(([k,t])=>`<option value="${k}"${k===v?' selected':''}>${t}</option>`).join('');
+ const x=OF.edit;
+ const form=x?`<form id="of" class="dg" style="background:#f6f9ff;border:1px solid var(--line);border-radius:10px;padding:12px;margin:10px 0">
+  <label>Área<select name="area">${op(AREAS_O,x.area||'fiscal')}</select></label>
+  <label class="full">Obligación (p. ej. Modelo 303, TC1, Cierre mensual)<input name="nombre" value="${esc(x.nombre||'')}" required></label>
+  <label>Periodo (p. ej. ${A.ejercicio}-1T)<input name="periodo" value="${esc(x.periodo||'')}"></label>
+  <label>Vencimiento<input type="date" name="vencimiento" value="${esc(x.vencimiento||'')}"></label>
+  <label>Estado<select name="estado">${op(ESTADOS_O,x.estado||'pendiente')}</select></label>
+  <label class="full">Notas<input name="notas" value="${esc(x.notas||'')}"></label>
+  <div class="acts" style="grid-column:1/-1"><button class="btn">${x.id?'Guardar':'Añadir'}</button><button type="button" class="ghost" id="ocancel">Cancelar</button></div></form>`:'';
+ const filas=lista.map(o=>{const v=o.vencimiento&&o.vencimiento<hoyIso()&&o.estado!=='presentado';
+  return `<tr class="${v?'er':o.estado==='presentado'?'ok':''}"><td>${AREAS_O[o.area]||''}</td><td>${esc(o.nombre)}${o.notas?`<br><small class="msg">${esc(o.notas)}</small>`:''}</td><td>${esc(o.periodo||'')}</td><td>${fmt(o.vencimiento)}${v?' ⚠':''}</td>
+  <td><select data-oest="${o.id}">${op(ESTADOS_O,o.estado)}</select></td><td style="white-space:nowrap"><button class="pill" data-oed="${o.id}">Editar</button> <button class="pill" data-odel="${o.id}">Borrar</button></td></tr>`}).join('');
+ el.innerHTML=`<h2>Calendario fiscal</h2>
+ <p class="msg ${OF.err?'err':''}">${esc(OF.msg)||`${esc(e.nombre)} · ejercicio ${A.ejercicio} · ${pend} pendientes${venc?` · <b>${venc} vencidas</b>`:''}`}</p>
+ <div class="bar"><label style="flex-direction:row;align-items:center;gap:6px">Área<select data-ofl="area"><option value="">Todas</option>${op(AREAS_O,OF.area)}</select></label>
+  <label style="flex-direction:row;align-items:center;gap:6px">Estado<select data-ofl="estado"><option value="">Todos</option>${op(ESTADOS_O,OF.estado)}</select></label>
+  <span style="flex:1"></span><button class="ghost" id="ostd">Calendario estándar</button><button class="btn" id="onew">Nueva obligación</button></div>
+ ${form}${lista.length?`<div class="tw"><table class="dl"><thead><tr><th>Área</th><th>Obligación</th><th>Periodo</th><th>Vence</th><th>Estado</th><th></th></tr></thead><tbody>${filas}</tbody></table></div>`:'<p class="msg">No hay obligaciones que mostrar. Pulsa «Calendario estándar» para generarlas con los impuestos de la empresa.</p>'}`;
+}
+function abrirObl(){OF.edit=null;OF.msg='';OF.err=0;pintaObl();pobl.classList.add('show');document.getElementById('back').style.opacity=1}
+function cerrarObl(){pobl.classList.remove('show');document.getElementById('back').style.opacity=VISTA<0?.3:1}
+pobl.addEventListener('click',e=>{const t=e.target,em=empActiva();
+ if(t===pobl)return cerrarObl();if(!em)return;
+ if(t.id==='ostd'){const ya=new Set((em.obl??=[]).map(o=>o.nombre+'|'+o.periodo)),nuevas=calendarioEstandar(em,+A.ejercicio).filter(([,n,p])=>!ya.has(n+'|'+p));
+  if(!(em.impuestos||[]).length){OF.msg='La empresa no tiene impuestos marcados: márcalos en su ficha.';OF.err=1}
+  else if(!nuevas.length){OF.msg='Ese calendario ya existe para la empresa.';OF.err=1}
+  else{for(const [area,nombre,periodo,vencimiento] of nuevas)em.obl.push({id:'o'+Date.now()+Math.random().toString(36).slice(2,6),area,nombre,periodo,vencimiento,estado:'pendiente'});save();OF.msg=`${nuevas.length} obligaciones añadidas.`;OF.err=0}
+  return pintaObl()}
+ if(t.id==='onew'){OF.edit={};return pintaObl()}
+ if(t.id==='ocancel'){OF.edit=null;return pintaObl()}
+ if(t.dataset.oed){OF.edit={...em.obl.find(o=>o.id===t.dataset.oed)};return pintaObl()}
+ if(t.dataset.odel){if(!confirm('¿Borrar esta obligación?'))return;em.obl=em.obl.filter(o=>o.id!==t.dataset.odel);save();return pintaObl()}
+});
+pobl.addEventListener('change',e=>{const t=e.target,em=empActiva();if(!em)return;
+ if(t.dataset.ofl){OF[t.dataset.ofl]=t.value;return pintaObl()}
+ if(t.dataset.oest){const o=em.obl.find(x=>x.id===t.dataset.oest);if(o){o.estado=t.value;save();pintaObl()}}
+});
+pobl.addEventListener('submit',e=>{e.preventDefault();const em=empActiva();if(!em)return;const d=Object.fromEntries(new FormData(e.target)),x=OF.edit;
+ const o={id:x.id||'o'+Date.now(),area:d.area,nombre:d.nombre.trim(),periodo:d.periodo.trim(),vencimiento:d.vencimiento,estado:d.estado,notas:d.notas.trim()};
+ if(!o.nombre)return;em.obl??=[];if(x.id)em.obl=em.obl.map(y=>y.id===x.id?o:y);else em.obl.push(o);save();OF.edit=null;OF.msg='';pintaObl()});
+
+// ================= Empresa: empresas dadas de alta y todos los campos de cada una =================
+const pver=document.getElementById('pver');let VER='';
+const IMP_T=Object.fromEntries(IMPUESTOS);
+function pintaVer(){
+ const el=document.getElementById('verc');
+ if(!EMP.length){el.innerHTML='<h2>Empresa</h2><p class="msg">Aún no hay empresas dadas de alta.</p><div class="bar"><button class="btn" id="vnueva">＋ Crear empresa</button></div>';return}
+ if(!EMP.some(x=>x.id===VER))VER=EMPA||EMP[0].id;
+ const e=EMP.find(x=>x.id===VER),v=(x)=>x?esc(x):'<span class="msg">—</span>';
+ const f=(t,x,full)=>`<div class="vf${full?' full':''}"><span>${t}</span><b>${v(x)}</b></div>`;
+ const lista=EMP.map(x=>`<button class="vi${x.id===VER?' on':''}" data-ver="${x.id}">${x.logo?`<img src="${x.logo}" alt="">`:'<i></i>'}<span><b>${esc(x.nombre)}</b><small>${esc(x.nif||'')}${x.id===EMPA?' · activa':''}</small></span></button>`).join('');
+ el.innerHTML=`<h2>Empresa</h2><div class="vg"><div class="vl">${lista}<button class="ghost" id="vnueva" style="margin-top:8px">＋ Crear empresa</button></div>
+ <div class="vd">
+  <div class="bar"><span class="msg" style="margin:0;flex:1">${e.id===EMPA?'Empresa activa':''}</span>${e.id===EMPA?'':`<button class="ghost" data-vact="${e.id}">Usar esta empresa</button>`}<button class="btn" data-ved="${e.id}">Editar</button></div>
+  <div class="vhead">${e.logo?`<img src="${e.logo}" alt="Logo">`:''}<div><h3>${esc(e.nombre)}</h3><span class="msg">${esc(e.siglas||'')}${e.siglas&&e.nif?' · ':''}${esc(e.nif||'')}</span></div></div>
+  <div class="vgrid">${f('Razón social',e.nombre)}${f('NIF',e.nif)}${f('Siglas',e.siglas)}${f('Fecha de constitución',e.fconst?fmt(e.fconst):'')}${f('Domicilio fiscal',e.domicilio,1)}
+   ${f('Actividad',e.actividad)}${f('CNAE 2009',e.cnae09)}${f('CNAE 2025',e.cnae25)}${f('Tipo de empresa',e.tipo==='GE'?'GE (gran empresa)':e.tipo)}${f('ERP',e.erp)}
+   ${f('Periodicidad del IVA',e.iva==='M'?'Mensual':'Trimestral')}${f('SII',e.sii==='S'?'Sí':'No')}
+   ${f('Datos registrales',e.registrales,1)}${f('LEI',e.lei)}${f('IRUS',e.irus)}${f('EUID',e.euid)}</div>
+  <h4>Cuentas contables</h4>${(e.cuentas||[]).length?`<table class="dl"><thead><tr><th>Cuenta</th><th>Concepto</th><th>Se usa en</th></tr></thead><tbody>${e.cuentas.map(x=>`<tr><td><b>${esc(x.c)}</b></td><td>${esc(x.t)}</td><td class="msg">${esc(x.u)}</td></tr>`).join('')}</tbody></table>`:'<p class="msg">Sin cuentas.</p>'}
+  <h4>Impuestos y obligaciones que presenta</h4>${(e.impuestos||[]).length?`<div class="chips">${e.impuestos.map(k=>`<span class="pill">${esc(IMP_T[k]||k)}</span>`).join(' ')}</div>`:'<p class="msg">Ninguno.</p>'}
+  <h4>Centros de coste</h4>${(e.centros||[]).length?`<table class="dl"><tbody>${e.centros.map(c=>`<tr><td style="width:140px"><b>${esc(c.c)}</b></td><td>${esc(c.n)}</td></tr>`).join('')}</tbody></table>`:'<p class="msg">Sin centros de coste.</p>'}
+ </div></div>`;
+}
+function abrirVer(){pintaVer();pver.classList.add('show');document.getElementById('back').style.opacity=1}
+function cerrarVer(){pver.classList.remove('show');pintaMid();document.getElementById('back').style.opacity=VISTA<0?.3:1}
+pver.addEventListener('click',e=>{const t=e.target.closest('button')||e.target;
+ if(e.target===pver)return cerrarVer();
+ if(t.dataset.ver){VER=t.dataset.ver;return pintaVer()}
+ if(t.dataset.vact){cambiarEmpresa(t.dataset.vact);pintaMid();return pintaVer()}
+ if(t.dataset.ved){EDI=JSON.parse(JSON.stringify(EMP.find(x=>x.id===t.dataset.ved)));pintaEmp();pemp.classList.add('show');return}
+ if(t.id==='vnueva'){abrirEmp()}
+});
 document.fonts.load("12.5px Pathway").then(()=>{if(document.getElementById('plib').classList.contains('show'))pintaTabla()});
 pintaCab();pintaMid();
 </script>
