@@ -148,7 +148,9 @@ table.sii{width:max-content;min-width:100%;font-size:12px}table.sii td,table.sii
 .wall.few .row{flex-wrap:nowrap}
 .ext2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto auto auto 1fr;column-gap:18px;row-gap:10px;align-items:stretch}.exl,.exr{border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:#fff;display:grid;grid-template-rows:subgrid;grid-row:span 5;align-content:start}.ext2 .xbox{margin:0;min-height:74px}.ext2 .xk{min-height:78px}.ext2 .xkg{margin:0}.hrr{min-width:0}.exl>h3.mit,.exr>h3.mit{margin:0 0 8px;font:400 22px 'Pathway',sans-serif;color:var(--ac);letter-spacing:.02em}.ext2 .xkg{grid-template-columns:repeat(auto-fit,minmax(112px,1fr))}.ext2 .xban{margin-bottom:10px}.rw td.z-o,.rw th.z-o{background:#fff1e0}.rw td.z-b,.rw th.z-b{background:#e6f0ff}.rw td.z-v,.rw th.z-v{background:#e9f7ee}.rw td.z-y,.rw th.z-y{background:#fff8d6}.rw td.z-r,.rw th.z-r{background:#fdeaea}.rw td.z-o input,.rw td.z-b input,.rw td.z-v input,.rw td.z-y input,.rw td.z-r input{background:transparent}.ext2 .xkg{grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:10px}.xbox{border-radius:14px}.exl,.exr{min-width:0}
 .rt{margin:0 0 6px;font:400 17px 'Pathway',sans-serif;color:var(--ac);letter-spacing:.02em}.exr .rt{margin-top:14px}.exr .rt:first-child,.exl .rt:first-child{margin-top:0}
-.exw{max-height:62vh}.rw{max-height:34vh;overflow:auto;margin-bottom:6px}.rw table{width:max-content;min-width:100%;font-size:12px}.rw th{white-space:normal;min-width:92px;vertical-align:bottom}.rw td{white-space:nowrap}
+.exw{max-height:62vh}.rw{margin-bottom:6px}.tw.rw{max-height:none;overflow:visible}.rw table{width:100%;table-layout:fixed;border-collapse:separate;border-spacing:0;font-size:12px}.rw th{white-space:normal;min-width:0;vertical-align:bottom;overflow-wrap:anywhere}.rw td{white-space:nowrap;overflow:hidden}
+.rw tr.ysp td{height:18px;padding:0;border:0}.rw tr.yh td{height:12px;padding:0;position:relative;overflow:visible;border-top:2px solid #188038;border-radius:12px 12px 0 0}.rw .ychip{position:absolute;top:-12px;left:14px;background:#e4f5ec;border:1.5px solid #188038;border-radius:999px;color:#0d5a26;font-weight:700;font-size:12px;padding:0 12px;line-height:20px}
+.rw tbody.yr tr:not(.ysp) td:first-child{border-left:2px solid #188038}.rw tbody.yr tr:not(.ysp) td:last-child{border-right:2px solid #188038}.rw tbody.yr tr:last-child td{border-bottom:2px solid #188038}.rw tbody.yr tr:last-child td:first-child{border-bottom-left-radius:12px}.rw tbody.yr tr:last-child td:last-child{border-bottom-right-radius:12px}
 .cod{display:inline-block;background:#eaf2ff;border:1px solid var(--line);border-radius:5px;padding:0 6px;font-size:11px;color:var(--ac)}.dif{color:#c0392b;font-weight:700}.rx{width:90px;text-align:right;background:#fff;border:1px solid var(--line);border-radius:5px;padding:2px 4px;font:inherit;font-size:12px}
 @media(max-width:1100px){.ext2{grid-template-columns:1fr;grid-template-rows:none}.exl,.exr{grid-template-rows:none;grid-row:auto}}
 .xban{border:1px solid var(--line);border-radius:12px;padding:10px 14px;background:linear-gradient(135deg,#f2f7ff,#e7f0ff);margin-bottom:10px}.xsel{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-bottom:4px}.xcta{font:400 24px 'Pathway',sans-serif;color:var(--ac)}.xp{font-size:13px;color:var(--mu);display:flex;gap:6px;align-items:center}.xp select,.xp input{padding:3px 6px;font-size:13px}
@@ -1890,6 +1892,11 @@ const perAnterior=(T,key)=>{if(T==='ano')return String(+key-1);const y=+key.slic
  if(T==='p202'){const p=key.slice(5);return p==='1P'?`${y-1}-3P`:p==='2P'?`${y}-1P`:`${y}-2P`}
  if(T==='tri'){const q=+key[5];return q===1?`${y-1}-4T`:`${y}-${q-1}T`}const m=+key.slice(5);return m===1?`${y-1}-12`:`${y}-${String(m-1).padStart(2,'0')}`};
 const etiqPer=(T,key)=>T==='ano'?key:`${key.slice(5)}-${key.slice(0,4)}`;
+// presentación del resumen: mes por su nombre, un marco por ejercicio (de enero a diciembre) y encabezados solo con el nombre de la columna
+const MESN=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+const perNom=l=>{l=String(l);let m=/^(\d\d)-\d{4}$/.exec(l);if(m&&+m[1]>=1&&+m[1]<=12)return MESN[+m[1]-1];m=/^(\d)T-\d{4}$/.exec(l);return m?`${m[1]}.º trimestre`:l};
+const tituloCol=t=>String(t).replace(/^[A-Z0-9{}.\-]{1,14} - /,'').replace(/\s*\([^)]*\)\s*$/,'');
+const anioHTML=(y,trs,n)=>`<tbody class="yr"><tr class="ysp"><td colspan="${n}"></td></tr><tr class="yh"><td colspan="${n}"><span class="ychip">${y}</span></td></tr>${trs}</tbody>`;
 // cálculo del resumen de un tipo (cfg) para los movimientos de la cuenta
 function calcResumen(e,k,C,mov,ovR){ovR=ovR||{};
  const sigla=(e.siglas||'').toUpperCase(),pref=C.cta;
@@ -2034,10 +2041,10 @@ function resumenCustomHTML(e,x,movObjs,CF){
  const head=cols.map((c,i)=>`<th class="${clsCol(c,i)}">${esc(c.n||'C'+(i+1))}</th>`).join('');
  const anos=[...new Set(R.filas.map(f=>f.key.slice(0,4)))];
  const cuerpo=anos.map(y=>{const rs=R.filas.filter(f=>f.key.slice(0,4)===y);
-  const tr=rs.map(f=>`<tr><td class="pp">${esc(f.lbl)}</td>${cols.map((c,i)=>`<td class="in${clsCol(c,i)}"><input class="rx${f.ov[i]?' ed':''}${c.op==='formula'&&/dif/i.test(c.n)&&f.v[i]&&Math.abs(f.v[i])>.01?' dif':''}" data-rs="cust§${f.key}§${i}" value="${esc(z(f.v[i]))}" placeholder="-"></td>`).join('')}</tr>`).join('');
+  const tr=rs.map(f=>`<tr><td class="pp">${esc(perNom(f.lbl))}</td>${cols.map((c,i)=>`<td class="in${clsCol(c,i)}"><input class="rx${f.ov[i]?' ed':''}${c.op==='formula'&&/dif/i.test(c.n)&&f.v[i]&&Math.abs(f.v[i])>.01?' dif':''}" data-rs="cust§${f.key}§${i}" value="${esc(z(f.v[i]))}" placeholder="-"></td>`).join('')}</tr>`).join('');
   if(R.T==='ano')return tr;
-  return `${tr}<tr class="ttot"><td class="pp">TOTAL ${y}</td>${cols.map((c,i)=>`<td class="n${clsCol(c,i)}">${OPS_TOT.has(c.op)?z(rr(rs.reduce((s,f)=>s+(f.v[i]||0),0))):''}</td>`).join('')}</tr>`}).join('');
- return `<h3 class="rt">RESUMEN POR PERIODO ${esc(x.t).toUpperCase()}</h3>${R.filas.length?`<div class="tw rw"><table class="dl"><thead><tr><th>${R.T==='ano'?'Ejercicio':'Periodo'}</th>${head}</tr></thead><tbody>${cuerpo}</tbody></table></div>`:'<p class="msg">Sin movimientos.</p>'}<p class="msg">Resumen con las columnas configuradas arriba. Cualquier importe se puede teclear (queda en azul); vacío = vuelve al calculado.</p>`;
+  return anioHTML(y,tr,cols.length+1)}).join('');
+ return `<h3 class="rt">RESUMEN POR PERIODO ${esc(x.t).toUpperCase()}</h3>${R.filas.length?`<div class="tw rw"><table class="dl"><thead><tr><th>${R.T==='ano'?'Ejercicio':'Periodo'}</th>${head}</tr></thead>${R.T==='ano'?`<tbody>${cuerpo}</tbody>`:cuerpo}</table></div>`:'<p class="msg">Sin movimientos.</p>'}<p class="msg">Resumen con las columnas configuradas arriba. Cualquier importe se puede teclear (queda en azul); vacío = vuelve al calculado.</p>`;
 }
 function editorColsHTML(e,x,CF){
  const cols=colsEfectivas(e,x,CF),sel=(op,val,at)=>`<select ${at}>${op.map(([v,t])=>`<option value="${v}"${String(v)===String(val)?' selected':''}>${t}</option>`).join('')}</select>`;
@@ -2055,24 +2062,25 @@ function editorColsHTML(e,x,CF){
 function resumenTabla(e,x,k,todosArr,CF){
  const C=CT.CTAS_BASE[k],sigla=(e.siglas||'').toUpperCase(),sg=sigla||'SIGLA',R=calcResumen(e,k,C,todosArr,CF.res[k]||{});
  const z=v=>v===null||v===undefined||Math.abs(v)<.005?'':fnum(v);
- const head=C.cols.map(c=>`<th class="${((c[0]==='f'||c[1]==='DA')?'xdif':'')+colCls(c)}">${esc(c[2].replace(/\{S\}/g,sg))}</th>`).join('');
+ const head=C.cols.map(c=>{const full=c[2].replace(/\{S\}/g,sg),corto=tituloCol(full);return `<th class="${((c[0]==='f'||c[1]==='DA')?'xdif':'')+colCls(c)}"${corto!==full?` title="${esc(full)}"`:''}>${esc(corto)}</th>`}).join('');
  const celda=(c,fl)=>{const [t,cn,lab,f4]=c,v=fl.v[cn],ov=fl.ov[cn];const dif=t==='f'&&f4===true&&v!==null&&v!==undefined&&Math.abs(v)>0.01;
   return `<td class="in${colCls(c)}"><input class="rx${ov?' ed':''}${dif?' dif':''}" data-rs="${k}§${fl.key}§${cn}" value="${esc(z(v))}" placeholder="-"${ov?' title="Escrito a mano: bórralo para volver al calculado"':''}></td>`};
  const anos=[...new Set(R.filas.map(f=>f.key.slice(0,4)))];
  const cuerpo=anos.map(y=>{const rs=R.filas.filter(f=>f.key.slice(0,4)===y);
-  const tr=rs.map(f=>`<tr><td class="pp">${esc(f.lbl)}</td>${C.cols.map(c=>celda(c,f)).join('')}</tr>`).join('');
+  const tr=rs.map(f=>`<tr><td class="pp">${esc(perNom(f.lbl))}</td>${C.cols.map(c=>celda(c,f)).join('')}</tr>`).join('');
   if(C.per==='ano')return tr;
-  return `${tr}<tr class="ttot"><td class="pp">TOTAL ${y}</td>${C.cols.map(c=>`<td class="n${colCls(c)}">${c[0]==='c'||c[0]==='x'?z(rr(rs.reduce((s,f)=>s+(f.v[c[1]]||0),0))):''}</td>`).join('')}</tr>`}).join('');
+  return anioHTML(y,tr,C.cols.length+1)}).join('');
  const tit=R.T==='tri'?C.tit.replace('MENSUAL','TRIMESTRAL'):C.tit;
- return `<h3 class="rt">${esc(tit.replace(/\{S\}/g,sg))}</h3>${R.filas.length?`<div class="tw rw"><table class="dl"><thead><tr><th>${C.per==='ano'?'Ejercicio':'Periodo'}</th>${head}</tr></thead><tbody>${cuerpo}</tbody></table></div>`:'<p class="msg">Sin movimientos.</p>'}`;
+ return `<h3 class="rt">${esc(tit.replace(/\{S\}/g,sg))}</h3>${R.filas.length?`<div class="tw rw"><table class="dl"><thead><tr><th>${C.per==='ano'?'Ejercicio':'Periodo'}</th>${head}</tr></thead>${C.per==='ano'?`<tbody>${cuerpo}</tbody>`:cuerpo}</table></div>`:'<p class="msg">Sin movimientos.</p>'}`;
 }
 function resumenHTML(e,x,todosArr,CF,movObjs){
  if(CF.cols)return resumenCustomHTML(e,x,movObjs,CF);
  const keys=resDeCuenta(x.c),sigla=(e.siglas||'').toUpperCase();
  if(!keys.length){
   const mp=new Map();for(const m of todosArr){const k=m[0].slice(0,7),o=mp.get(k)??mp.set(k,{d:0,h:0}).get(k);o.d+=m[4];o.h+=m[5]}
-  let ac=0;const f=[...mp.entries()].sort().map(([k,o])=>{const sp=rr(o.d-o.h);ac=rr(ac+sp);return `<tr><td class="pp">${k.slice(5)}-${k.slice(0,4)}</td><td class="n">${fnum(o.d)}</td><td class="n">${fnum(o.h)}</td><td class="n">${fnum(sp)}</td><td class="n col-sal"><b>${fnum(ac)}</b></td></tr>`}).join('');
-  return `<h3 class="rt">RESUMEN MENSUAL ${esc(x.t).toUpperCase()}</h3>${f?`<div class="tw rw"><table class="dl"><thead><tr><th>Periodo</th><th class="n">Debe</th><th class="n">Haber</th><th class="n">Saldo del periodo</th><th class="n col-sal">Saldo cuenta</th></tr></thead><tbody>${f}</tbody></table></div>`:'<p class="msg">Sin movimientos.</p>'}`}
+  let ac=0;const porAnio=new Map();for(const [k,o] of [...mp.entries()].sort()){const sp=rr(o.d-o.h);ac=rr(ac+sp);const y=k.slice(0,4);(porAnio.get(y)??porAnio.set(y,[]).get(y)).push(`<tr><td class="pp">${esc(perNom(k.slice(5)+'-'+y))}</td><td class="n">${fnum(o.d)}</td><td class="n">${fnum(o.h)}</td><td class="n">${fnum(sp)}</td><td class="n col-sal"><b>${fnum(ac)}</b></td></tr>`)}
+  const f=[...porAnio.entries()].map(([y,trs])=>anioHTML(y,trs.join(''),5)).join('');
+  return `<h3 class="rt">RESUMEN MENSUAL ${esc(x.t).toUpperCase()}</h3>${f?`<div class="tw rw"><table class="dl"><thead><tr><th>Periodo</th><th class="n">Debe</th><th class="n">Haber</th><th class="n">Saldo del periodo</th><th class="n col-sal">Saldo cuenta</th></tr></thead>${f}</table></div>`:'<p class="msg">Sin movimientos.</p>'}`}
  return (!sigla?'<p class="msg err">Falta la sigla de la empresa (Empresa → Siglas): es la que usan los asientos de liquidación.</p>':'')+keys.filter(k=>CT.CTAS_BASE[k]).map(k=>resumenTabla(e,x,k,todosArr,CF)).join('')
   +'<p class="msg" style="margin-top:6px">El tipo de cada movimiento se deduce del asiento (PN-, N-, la sigla de la empresa…). Cualquier importe del resumen se puede escribir a mano (queda en azul); vacío = vuelve al calculado.</p>';
 }
