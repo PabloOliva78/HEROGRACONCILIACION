@@ -115,6 +115,9 @@ tr.ok td{background:#eefaf1}
 @media(max-width:900px){.vg{grid-template-columns:1fr}}
 .vf input,.vf select{background:#f6f9ff;border:1px solid var(--line);border-radius:8px;padding:6px 8px;color:var(--tx);font:inherit;font-size:15px;margin-top:2px}
 .vf{border-bottom:0 !important}
+.tw3{overflow:auto;border:1px solid var(--line);border-radius:8px;background:#fff}
+table.lt{border-collapse:collapse;width:100%;font-size:13px}table.lt th,table.lt td{padding:4px 6px;border-bottom:1px solid var(--line);white-space:nowrap}table.lt th{background:#eaf2ff;color:var(--mu);font-weight:500;font-size:11px;text-transform:uppercase}
+table.lt .lt-m{min-width:110px}table.lt td.tc{text-align:center}table.lt td.lt-c.on{background:#e3eeff}table.lt select{padding:4px 6px;font-size:13px}table.lt input[type=checkbox]{width:auto;margin-right:3px}
 </style>
 </head>
 <body>
@@ -546,17 +549,50 @@ document.getElementById('plib').addEventListener('click',e=>{const t=e.target;if
 
 // ================= Empresas =================
 const PLANTILLA_CUENTAS=[['4700','HP deudora por IVA','Modelo 303 (a devolver / compensar)'],['4750','HP acreedora por IVA','Modelo 303 (a ingresar)'],['472','HP IVA soportado','Libro registro IVA soportado'],['477','HP IVA repercutido','Libro registro IVA repercutido'],['4751','HP acreedora por retenciones practicadas','Modelos 111 / 115 / 123'],['4752','HP acreedora por Impuesto sobre Sociedades','Modelo 200 / 202'],['473','HP retenciones y pagos a cuenta','Modelo 200'],['474','Activos / pasivos por impuesto diferido','Cálculo fiscal'],['476','Organismos de la Seguridad Social acreedores','RLC / RNT (Seguros Sociales)'],['465','Remuneraciones pendientes de pago','Nóminas (líquido a percibir)'],['640','Sueldos y salarios','Resumen de nóminas / Modelo 190'],['642','Seguridad Social a cargo de la empresa','RLC / RNT (cuota empresa)']];
-const IMPUESTOS=[['m303','Modelo 303 · IVA (trimestral)'],['m111','Modelo 111 · Retenciones trabajo y profesionales'],['m115','Modelo 115 · Retenciones alquileres'],['m190','Modelo 190 · Resumen anual de retenciones'],['m390','Modelo 390 · Resumen anual de IVA'],['m347','Modelo 347 · Operaciones con terceros'],['m200','Modelo 200 · Impuesto sobre Sociedades'],['rlc','Seguros Sociales (RLC/RNT)'],['cuentas','Formulación de cuentas anuales'],['junta','Aprobación de cuentas por la Junta'],['libros','Legalización de libros contables'],['deposito','Depósito de cuentas en el Registro Mercantil']];
+const IMPUESTOS=[['m347','Modelo 347 · Operaciones con terceros'],['rlc','Seguros Sociales (RLC/RNT)'],['cuentas','Formulación de cuentas anuales'],['junta','Aprobación de cuentas por la Junta'],['libros','Legalización de libros contables'],['deposito','Depósito de cuentas en el Registro Mercantil']];
+// Liquidaciones tributarias (como Herogra Gestión): [modelo, tipo, nombre]. M = mensual o trimestral a elegir · A = anual · P = pagos fraccionados · N = 3T y anual del anterior · I = mensual · T = trimestral
+const LT_MODELOS=[['111','M','Retenciones trabajo y profesionales'],['115','M','Retenciones alquileres'],['123','M','Retenciones capital mobiliario'],['180','A','Resumen anual retenciones alquileres'],['190','A','Resumen anual retenciones trabajo'],['193','A','Resumen anual retenciones capital mobiliario'],['200','A','Impuesto sobre Sociedades'],['202','P','Pagos fraccionados Sociedades'],['232','A','Operaciones vinculadas'],['303','M','IVA'],['349','M','Operaciones intracomunitarias'],['390','A','Resumen anual IVA'],['583','N','Impuesto valor producción energía eléctrica'],['592','M','Impuesto envases de plástico'],['A22','T','Modelo A22'],['Intrastat','I','Intrastat']];
+const MM_C=['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+const LT_MODOS=[['S','Siempre obligatorio'],['D','Según datos'],['M','A mano']];
+function ltSlots(mod,tipo,f,ej){
+ const mensual=Array.from({length:12},(_,i)=>({per:String(i+1).padStart(2,'0'),txt:MM_C[i],span:1})),trim=[1,2,3,4].map(q=>({per:q+'T',txt:q+'T',span:3}));
+ if(tipo==='M')return f==='T'?trim:mensual;if(tipo==='I')return mensual;if(tipo==='T')return trim;
+ if(tipo==='P')return [['1P','1P · abril'],['2P','2P · octubre'],['3P','3P · diciembre']].map(([per,txt])=>({per,txt,span:4}));
+ if(tipo==='N')return [{per:'3T',txt:`3T ${ej} · noviembre`,span:6},{per:'0A',txt:`Anual ${ej-1} · noviembre`,span:6}];
+ return [{per:'A',txt:mod==='232'?`Anual ${ej-1} · noviembre`:mod==='200'?`Anual ${ej} · julio ${ej+1}`:`Anual ${ej}`,span:12}];
+}
+// Valores por defecto como en Herogra Gestión: 111, 303, 200, 390 y 190 siempre; 202 siempre salvo PYME; el resto según datos
+const ltDefecto=(emp)=>({f:{},o:Object.fromEntries(LT_MODELOS.map(([m])=>[m,['111','303','200','390','190'].includes(m)?'S':m==='202'?(emp.tipo==='PYME'?'D':'S'):'D'])),m:[]});
+const ltCfg=(emp,ej)=>{const d=(emp.liq||{})[ej],b=ltDefecto(emp);return {f:{...b.f,...(d?.f||{})},o:{...b.o,...(d?.o||{})},m:d?.m||[]}};
+const ltFreq=(emp,cfg,mod)=>cfg.f[mod]||(emp.iva==='M'?'M':'T');
+// periodos marcados: S = todos · M = los marcados a mano · D = los que ya tienen la obligación presentada en el calendario
+function ltMarcas(emp,ej){
+ const cfg=ltCfg(emp,ej),out=new Set(),pres=new Set((emp.obl||[]).filter(o=>o.estado==='presentado').map(o=>o.nombre.split(' ').slice(0,2).join(' ')+'|'+o.periodo));
+ for(const [mod,tipo] of LT_MODELOS){const modo=cfg.o[mod];
+  for(const sl of ltSlots(mod,tipo,ltFreq(emp,cfg,mod),ej)){const k=mod+'|'+sl.per;
+   if(modo==='S'||(modo==='M'&&cfg.m.includes(k))||(modo==='D'&&pres.has((mod==='Intrastat'?'Intrastat':'Modelo '+mod)+'|'+(sl.per==='A'?ej:ej+'-'+sl.per))))out.add(k)}}
+ return out;
+}
+
 const ERPS=['Dynamics 365 Finance','Business Central','SAP','Sage','A3','Otro'];
 const cuentasStd=()=>PLANTILLA_CUENTAS.map(([c,t,u])=>({c,t,u}));
 // empresas guardadas con el formato anterior (objeto cuenta→código) pasan a lista
 for(const x of EMP)if(!Array.isArray(x.cuentas))x.cuentas=PLANTILLA_CUENTAS.map(([c,t,u])=>({c:(x.cuentas&&x.cuentas[c])||c,t,u}));
-const ficha0=()=>({cuentas:cuentasStd(),impuestos:IMPUESTOS.map(([k])=>k),centros:[],iva:'T',sii:'N',tipo:''});
+const ficha0=()=>({liq:{},cuentas:cuentasStd(),impuestos:IMPUESTOS.map(([k])=>k),centros:[],iva:'T',sii:'N',tipo:''});
 const pemp=document.getElementById('pemp');
 // cada empresa tiene sus propios libros: al cambiar de empresa se cambia de libros
 function cambiarEmpresa(id){LIBALL[claveEmp()]=LIBS;EMPA=id;LIBS=LIBALL[claveEmp()]||(LIBALL[claveEmp()]={E:[],R:[]});LIBS.E??=[];LIBS.R??=[];LIB=LIBS[SEN];save()}
 let EDI=null; // empresa que se está editando (nueva o existente)
 const comprimeLogo=(file)=>new Promise((ok,ko)=>{const r=new FileReader();r.onerror=ko;r.onload=()=>{const im=new Image();im.onerror=ko;im.onload=()=>{const k=Math.min(1,320/im.width,160/im.height),cv=document.createElement('canvas');cv.width=Math.round(im.width*k);cv.height=Math.round(im.height*k);const c=cv.getContext('2d');c.drawImage(im,0,0,cv.width,cv.height);ok(cv.toDataURL('image/png'))};im.src=r.result};r.readAsDataURL(file)});
+function tablaLT(e){
+ const ej=+A.ejercicio,cfg=ltCfg(e,ej),marcas=ltMarcas(e,ej);
+ const filas=LT_MODELOS.map(([mod,tipo,nom])=>{
+  const f=ltFreq(e,cfg,mod),slots=ltSlots(mod,tipo,f,ej),modo=cfg.o[mod],n=slots.filter(s=>marcas.has(mod+'|'+s.per)).length;
+  const celdas=slots.map(s=>`<td class="tc lt-c${marcas.has(mod+'|'+s.per)?' on':''}" colspan="${s.span}"><label><input type="checkbox" data-lt="${mod}|${s.per}"${marcas.has(mod+'|'+s.per)?' checked':''}> ${s.txt}</label></td>`).join('');
+  const frec=tipo==='M'?`<select data-ltf="${mod}"><option value="M"${f==='M'?' selected':''}>Mensual</option><option value="T"${f==='T'?' selected':''}>Trimestral</option></select>`:'';
+  return `<tr><td class="lt-m" title="${esc(nom)}"><b>${mod==='Intrastat'?'Intrastat':'Modelo '+mod}</b></td><td class="tc">${frec}</td><td class="tc"><select data-ltm="${mod}">${LT_MODOS.map(([v,t])=>`<option value="${v}"${v===modo?' selected':''}>${t}</option>`).join('')}</select></td>${celdas}<td class="tc"><button type="button" class="pill" data-lta="${mod}|${n===slots.length?0:1}">${n===slots.length?'Quitar todos':'Marcar todos'}</button></td></tr>`}).join('');
+ return `<div class="tw3"><table class="lt"><thead><tr><th>Modelo</th><th>Periodicidad</th><th>Obligatorio</th><th colspan="12">Periodos</th><th></th></tr></thead><tbody>${filas}</tbody></table></div>`;
+}
 function pintaEmp(){
  const e=EDI,inp=(k,t,o={})=>`<label class="${o.full?'full':''}">${t}<input name="${k}" value="${esc(e[k]??'')}" ${o.type?`type="${o.type}"`:''} ${o.list?`list="${o.list}"`:''} autocomplete="off"></label>`;
  const sel=(k,t,op)=>`<label>${t}<select name="${k}">${op.map(([v,l])=>`<option value="${v}"${(e[k]??'')===v?' selected':''}>${l}</option>`).join('')}</select></label>`;
@@ -580,7 +616,10 @@ function pintaEmp(){
  <h4>Cuentas contables</h4>
  <table class="dl"><thead><tr><th>Cuenta</th><th>Concepto</th><th>Se usa en / documento oficial</th><th></th></tr></thead><tbody>${(e.cuentas||[]).map((x,j)=>`<tr><td style="width:120px"><input name="cta_c${j}" value="${esc(x.c)}"></td><td><input name="cta_t${j}" value="${esc(x.t)}"></td><td><input name="cta_u${j}" value="${esc(x.u)}"></td><td style="width:44px"><button type="button" class="pill" data-ctx="${j}">✕</button></td></tr>`).join('')}</tbody></table>
  <div class="bar" style="margin-top:6px"><button type="button" class="ghost" id="ctadd">＋ Añadir cuenta</button><button type="button" class="ghost" id="ctstd">Restaurar las de Herogra Gestión</button></div>
- <h4>Impuestos y obligaciones que presenta <span class="msg" style="font:14px 'Pathway'">(con ellos se genera el calendario fiscal)</span></h4>
+ <h4>Liquidaciones tributarias · ejercicio ${A.ejercicio}</h4>
+ <p class="msg" style="margin:0 0 6px">Marca los modelos y los periodos que presenta esta empresa en ${A.ejercicio}. «Siempre obligatorio» marca todos los periodos; «Según datos» marca solo los presentados en el calendario; «A mano» deja las casillas como las pongas. De aquí sale el Calendario fiscal.</p>
+ ${tablaLT(e)}
+ <h4>Otras obligaciones</h4>
  <div class="chk">${IMPUESTOS.map(([k,t])=>`<label class="ck"><input type="checkbox" name="imp_${k}"${(e.impuestos||[]).includes(k)?' checked':''}> ${t}</label>`).join('')}</div>
  <h4>Centros de coste</h4>
  <div id="cc">${(e.centros||[]).map((c,j)=>`<div class="ccr"><input name="cc_c${j}" value="${esc(c.c)}" placeholder="Código"><input name="cc_n${j}" value="${esc(c.n)}" placeholder="Nombre"><button type="button" class="pill" data-ccx="${j}">✕</button></div>`).join('')}</div>
@@ -608,6 +647,7 @@ pemp.addEventListener('click',e=>{const t=e.target;
  if(t.dataset.act){leeForm();cambiarEmpresa(t.dataset.act);pintaMid();return pintaEmp()}
  if(t.dataset.ed){EDI=JSON.parse(JSON.stringify(EMP.find(x=>x.id===t.dataset.ed)));return pintaEmp()}
  if(t.dataset.borrar){if(!confirm('¿Quitar esta empresa y sus libros?'))return;const id=t.dataset.borrar,era=EMPA===id;EMP=EMP.filter(x=>x.id!==id);if(era)cambiarEmpresa(EMP[0]?.id||'');delete LIBALL[id];if(EDI.id===t.dataset.borrar)EDI=ficha0();save();pintaMid();return pintaEmp()}
+ if(t.dataset.lta){const [mod,on]=t.dataset.lta.split('|');return ltCambia(d=>{const tipo=LT_MODELOS.find(x=>x[0]===mod)[1];d.m=d.m.filter(k=>!k.startsWith(mod+'|'));if(on==='1')for(const sl of ltSlots(mod,tipo,ltFreq(EDI,d,mod),+A.ejercicio))d.m.push(mod+'|'+sl.per);d.o[mod]='M'})}
  if(t.id==='ctadd'){leeForm();EDI.cuentas.push({c:'',t:'',u:''});return pintaEmp()}
  if(t.dataset.ctx!==undefined){leeForm();EDI.cuentas.splice(+t.dataset.ctx,1);return pintaEmp()}
  if(t.id==='ctstd'){leeForm();EDI.cuentas=cuentasStd();return pintaEmp()}
@@ -615,24 +655,35 @@ pemp.addEventListener('click',e=>{const t=e.target;
  if(t.dataset.ccx!==undefined){leeForm();EDI.centros.splice(+t.dataset.ccx,1);return pintaEmp()}
  if(t.id==='elogox'){leeForm();delete EDI.logo;return pintaEmp()}
 });
-pemp.addEventListener('change',async e=>{const t=e.target;if(t.id==='elogo'&&t.files[0]){leeForm();try{EDI.logo=await comprimeLogo(t.files[0]);pintaEmp()}catch(x){document.getElementById('oke').textContent='No se pudo leer la imagen'}}});
+function ltCambia(fn){leeForm();const ej=+A.ejercicio;EDI.liq??={};const base=ltCfg(EDI,ej);const marcas=ltMarcas(EDI,ej);const d=EDI.liq[ej]={f:{...base.f},o:{...base.o},m:[...base.m]};fn(d,marcas);pintaEmp()}
+pemp.addEventListener('change',async e=>{const t=e.target;
+ if(t.name==='iva'||t.name==='tipo'){leeForm();return pintaEmp()}
+ if(t.dataset.ltf)return ltCambia(d=>{d.f[t.dataset.ltf]=t.value});
+ if(t.dataset.ltm)return ltCambia((d,mk)=>{const mod=t.dataset.ltm;if(t.value==='M'){d.m=d.m.filter(k=>!k.startsWith(mod+'|'));for(const k of mk)if(k.startsWith(mod+'|'))d.m.push(k)}d.o[mod]=t.value});
+ if(t.dataset.lt)return ltCambia((d,mk)=>{const [mod]=t.dataset.lt.split('|');d.m=[...mk].filter(k=>k.startsWith(mod+'|')).concat(d.m.filter(k=>!k.startsWith(mod+'|')));d.o[mod]='M';d.m=d.m.filter(k=>k!==t.dataset.lt);if(t.checked)d.m.push(t.dataset.lt)});if(t.id==='elogo'&&t.files[0]){leeForm();try{EDI.logo=await comprimeLogo(t.files[0]);pintaEmp()}catch(x){document.getElementById('oke').textContent='No se pudo leer la imagen'}}});
 
 // ================= Calendario fiscal: obligaciones de la empresa activa (como Herogra Gestión) =================
 const AREAS_O={fiscal:'Fiscal',contable:'Contable',laboral:'Laboral',mercantil:'Registro Mercantil'};
 const ESTADOS_O={pendiente:'Pendiente',en_curso:'En curso',presentado:'Presentado'};
 const pad2=n=>String(n).padStart(2,'0'),hoyIso=()=>new Date().toISOString().slice(0,10);
 // Calendario estándar según los impuestos que presenta la empresa y su periodicidad del IVA
+const LT_NOM=Object.fromEntries(LT_MODELOS.map(([m,,n])=>[m,m==='Intrastat'?'Intrastat':m==='303'?'Modelo 303 IVA':`Modelo ${m} ${n}`]));
+function ltVenc(mod,per,ej){
+ const y1=ej+1;
+ if(/^\d\d$/.test(per)){const m=+per;if(mod==='Intrastat')return m===12?`${y1}-01-12`:`${ej}-${pad2(m+1)}-12`;return m===12?`${y1}-01-${mod==='303'?'30':'20'}`:`${ej}-${pad2(m+1)}-20`}
+ if(/^[1-4]T$/.test(per)&&mod!=='583'){const q=+per[0];return q===4?`${y1}-01-${mod==='303'?'30':'20'}`:`${ej}-${pad2(q*3+1)}-20`}
+ if(per==='1P')return `${ej}-04-20`;if(per==='2P')return `${ej}-10-20`;if(per==='3P')return `${ej}-12-20`;
+ if(mod==='583')return `${ej}-11-30`;
+ if(per==='A'){return mod==='200'?`${y1}-07-25`:mod==='232'?`${ej}-11-30`:mod==='390'?`${y1}-01-30`:`${y1}-01-31`}
+ return `${y1}-01-31`;
+}
+// Calendario estándar: modelos marcados en Liquidaciones tributarias + otras obligaciones marcadas en la ficha
 function calendarioEstandar(emp,ej){
- const y1=ej+1,imp=new Set(emp.impuestos||[]),o=[],mensual=emp.iva==='M';
- const per=(clave,nombre)=>{
-  if(!imp.has(clave))return;
-  if(mensual&&['m303','m111','m115'].includes(clave)){for(let m=1;m<=12;m++){const f=m===12?`${y1}-01-${clave==='m303'?'30':'20'}`:`${ej}-${pad2(m+1)}-20`;o.push(['fiscal',nombre,`${ej}-${pad2(m)}`,f])}}
-  else for(const [t,d] of [['1T',`${ej}-04-20`],['2T',`${ej}-07-20`],['3T',`${ej}-10-20`],['4T',clave==='m303'?`${y1}-01-30`:`${y1}-01-20`]])o.push(['fiscal',nombre,`${ej}-${t}`,d]);
- };
- per('m303','Modelo 303 IVA');per('m111','Modelo 111 Retenciones trabajo y profesionales');per('m115','Modelo 115 Retenciones alquileres');
+ const y1=ej+1,imp=new Set(emp.impuestos||[]),o=[],mk=ltMarcas(emp,ej);
+ for(const [mod,tipo] of LT_MODELOS){const cfg=ltCfg(emp,ej);for(const sl of ltSlots(mod,tipo,ltFreq(emp,cfg,mod),ej))if(mk.has(mod+'|'+sl.per)){
+  const periodo=sl.per==='A'?`${ej}`:sl.per==='0A'?`${ej-1}`:`${ej}-${sl.per}`;o.push(['fiscal',LT_NOM[mod],periodo,ltVenc(mod,sl.per,ej)])}}
  const an=(c,a,n,f)=>{if(imp.has(c))o.push([a,n,`${ej}`,f])};
- an('m190','fiscal','Modelo 190 Resumen anual retenciones',`${y1}-01-31`);an('m390','fiscal','Modelo 390 Resumen anual IVA',`${y1}-01-30`);
- an('m347','fiscal','Modelo 347 Operaciones con terceros',`${y1}-02-28`);an('m200','fiscal','Modelo 200 Impuesto sobre Sociedades',`${y1}-07-25`);
+ an('m347','fiscal','Modelo 347 Operaciones con terceros',`${y1}-02-28`);
  an('cuentas','contable','Formulación de cuentas anuales',`${y1}-03-31`);an('junta','contable','Aprobación de cuentas por la Junta',`${y1}-06-30`);
  an('libros','mercantil','Legalización de libros contables',`${y1}-04-30`);an('deposito','mercantil','Depósito de cuentas anuales en el Registro Mercantil',`${y1}-07-30`);
  if(imp.has('rlc'))for(let m=1;m<=12;m++)o.push(['laboral','Seguros Sociales (RLC/RNT)',`${ej}-${pad2(m)}`,`${ej}-${pad2(m)}-${pad2(new Date(ej,m,0).getDate())}`]);
@@ -672,7 +723,7 @@ function cerrarObl(){pobl.classList.remove('show');document.getElementById('back
 pobl.addEventListener('click',e=>{const t=e.target,em=empActiva();
  if(t===pobl)return cerrarObl();if(!em)return;
  if(t.id==='ostd'){const ya=new Set((em.obl??=[]).map(o=>o.nombre+'|'+o.periodo)),nuevas=calendarioEstandar(em,+A.ejercicio).filter(([,n,p])=>!ya.has(n+'|'+p));
-  if(!(em.impuestos||[]).length){OF.msg='La empresa no tiene impuestos marcados: márcalos en su ficha.';OF.err=1}
+  if(!ltMarcas(em,+A.ejercicio).size&&!(em.impuestos||[]).length){OF.msg='La empresa no tiene modelos marcados: márcalos en su ficha (Liquidaciones tributarias).';OF.err=1}
   else if(!nuevas.length){OF.msg='Ese calendario ya existe para la empresa.';OF.err=1}
   else{for(const [area,nombre,periodo,vencimiento] of nuevas)em.obl.push({id:'o'+Date.now()+Math.random().toString(36).slice(2,6),area,nombre,periodo,vencimiento,estado:'pendiente'});save();OF.msg=`${nuevas.length} obligaciones añadidas.`;OF.err=0}
   return pintaObl()}
@@ -710,7 +761,8 @@ function pintaVer(){
    ${f('Datos registrales',e.registrales,1,'registrales')}${f('LEI',e.lei,0,'lei')}${f('IRUS',e.irus,0,'irus')}${f('EUID',e.euid,0,'euid')}</div>
   <p class="msg" id="vmsg">Los campos se guardan al salir de cada uno. Para el logo, las cuentas, los impuestos y los centros de coste usa «Editar todo».</p>
   <h4>Cuentas contables</h4>${(e.cuentas||[]).length?`<table class="dl"><thead><tr><th>Cuenta</th><th>Concepto</th><th>Se usa en</th></tr></thead><tbody>${e.cuentas.map(x=>`<tr><td><b>${esc(x.c)}</b></td><td>${esc(x.t)}</td><td class="msg">${esc(x.u)}</td></tr>`).join('')}</tbody></table>`:'<p class="msg">Sin cuentas.</p>'}
-  <h4>Impuestos y obligaciones que presenta</h4>${(e.impuestos||[]).length?`<div class="chips">${e.impuestos.map(k=>`<span class="pill">${esc(IMP_T[k]||k)}</span>`).join(' ')}</div>`:'<p class="msg">Ninguno.</p>'}
+  <h4>Liquidaciones tributarias · ejercicio ${A.ejercicio}</h4>${(()=>{const mk=ltMarcas(e,+A.ejercicio),cfg=ltCfg(e,+A.ejercicio),r=LT_MODELOS.map(([mod,tipo])=>{const sl=ltSlots(mod,tipo,ltFreq(e,cfg,mod),+A.ejercicio),n=sl.filter(x=>mk.has(mod+'|'+x.per)).length;return n?`<tr><td><b>${mod==='Intrastat'?'Intrastat':'Modelo '+mod}</b></td><td>${tipo==='M'?(ltFreq(e,cfg,mod)==='T'?'Trimestral':'Mensual'):''}</td><td>${LT_MODOS.find(x=>x[0]===cfg.o[mod])[1]}</td><td class="msg">${sl.filter(x=>mk.has(mod+'|'+x.per)).map(x=>x.txt).join(' · ')}</td></tr>`:''}).join('');return r?`<table class="dl"><thead><tr><th>Modelo</th><th>Periodicidad</th><th>Obligatorio</th><th>Periodos</th></tr></thead><tbody>${r}</tbody></table>`:'<p class="msg">Ninguno marcado.</p>'})()}
+  <h4>Otras obligaciones</h4>${(e.impuestos||[]).length?`<div class="chips">${e.impuestos.map(k=>`<span class="pill">${esc(IMP_T[k]||k)}</span>`).join(' ')}</div>`:'<p class="msg">Ninguna.</p>'}
   <h4>Centros de coste</h4>${(e.centros||[]).length?`<table class="dl"><tbody>${e.centros.map(c=>`<tr><td style="width:140px"><b>${esc(c.c)}</b></td><td>${esc(c.n)}</td></tr>`).join('')}</tbody></table>`:'<p class="msg">Sin centros de coste.</p>'}
  </div></div>`;
 }
