@@ -1102,7 +1102,7 @@ p303.addEventListener('change',e=>{const t=e.target,em=empActiva();
 // ================= Autoliquidaciones: 111, 115, 123, 202 y 349 (estructura de los modelos oficiales) =================
 const pmod=document.getElementById('pmod');
 let MOD={id:'',per:'',msg:''};
-const AUTOS=[['Modelo 303','IVA','303'],['Modelo 111','Retenciones IRPF','111'],['Modelo 115','Alquileres','115'],['Modelo 123','Capital mobiliario','123'],['Modelo 202','Pago fraccionado IS','202'],['Modelo 349','Operaciones intracomunitarias','349']];
+const AUTOS=[['Modelo 111','Retenciones IRPF','111'],['Modelo 115','Alquileres','115'],['Modelo 123','Capital mobiliario','123'],['Modelo 202','Pago fraccionado IS','202'],['Modelo 303','IVA','303'],['Modelo 349','Operaciones intracomunitarias','349']];
 const cardM=m=>`<div class="c on" data-mod="${m[2]}"><h3>${m[0]}</h3><div class="f"><i>${m[2]}</i><span><b>${m[1]}</b></span></div></div>`;
 const modReg=e=>{e.mods??={};return e.mods[`${A.ejercicio}|${MOD.id}|${MOD.per}`]??={v:{},o:{},ops:[],rec:[]}};
 const fFecha=f=>{f=String(f||'');let m=f.match(/^(\d{4})-(\d{2})/);if(m)return[+m[1],+m[2]];m=f.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})/);return m?[+m[3],+m[2]]:[0,0]};
