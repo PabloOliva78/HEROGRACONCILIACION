@@ -41,6 +41,9 @@ header{position:fixed;top:0;left:0;right:0;z-index:25;display:grid;grid-template
 .c[data-b]{background:linear-gradient(165deg,#e3f8d2 0%,#c4eed6 55%,#e6f9ee 100%);border-color:#9fdcbb;box-shadow:0 14px 34px rgba(110,205,160,.28)}
 .c[data-b] h3{color:#0f4a2c}.c[data-b] .f{color:#2d6a4a}.c[data-b] .f i{background:rgba(255,255,255,.85);color:#1d6b43}.c[data-b] .f span b{color:#0f4a2c}
 .wall.tree .c.sel[data-b]{border-color:#7fcf9f;box-shadow:0 0 0 3px rgba(150,220,180,.45),0 14px 34px rgba(110,205,160,.4)}
+.c .imp{position:absolute;left:0;right:0;top:43%;transform:translateY(-50%);text-align:center;font:400 30px/1 'Pathway','Segoe UI',system-ui,sans-serif;color:#0b3d91;letter-spacing:.4px;pointer-events:none}
+.c .vistos{position:absolute;left:0;right:0;top:96px;display:flex;gap:8px;justify-content:center;pointer-events:none}.c .vistos svg{display:block}
+.impbar{position:fixed;top:96px;right:24px;display:flex;gap:10px;z-index:3}.impbar label{border:1px solid #9ec1f0;background:#e8f0fe;border-radius:99px;padding:3px 12px;display:flex;align-items:center;gap:8px;font:400 14px 'Pathway','Segoe UI';color:#5f7aa8}.impbar select{border:1px solid #9ec1f0;background:#fff;border-radius:99px;padding:2px 8px;font:inherit;color:#0b2350}
 .c .f span{display:block;line-height:1.2}.c .f span b{display:block;color:var(--tx);font-weight:500;font-size:10px}
 .c.off{opacity:.8}
 .c.on{border-color:var(--ac);cursor:pointer}
@@ -289,13 +292,43 @@ const cardC=(c,j)=>`<div class="c on" data-cta="${j}"><h3>${esc(c.c||'—')}</h3
 let ARB={v:-1,s:''};
 const SUBMAP={'Fiscales':'cfi','Cuentas contables':'cuentas','Libros SII':'sii','Libros IVA':'iva','Autoliquidaciones':'auto','Informativas':'info'};
 // Con un bloque abierto: las tarjetas se encadenan con una línea continua (bloque → módulos → subtarjetas); la última abre su página
+// ---------- tarjetas de los modelos con el importe del periodo y dos vistos (presentado / coincide con la contabilidad) ----------
+const IMPT={m:(new Date().getMonth()||12)};
+const VISTO_OK='<svg viewBox="0 0 24 24" width="22" height="22"><circle cx="12" cy="12" r="11" fill="#e4f5ec" stroke="#188038" stroke-width="1.5"/><path d="M7 12.5l3.2 3.2L17 8.8" fill="none" stroke="#188038" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const VISTO_KO='<svg viewBox="0 0 24 24" width="22" height="22"><circle cx="12" cy="12" r="11" fill="#fdecea" stroke="#d93025" stroke-width="1.5"/><path d="M8 8l8 8M16 8l-8 8" fill="none" stroke="#d93025" stroke-width="2.4" stroke-linecap="round"/></svg>';
+const VISTO_NA='<svg viewBox="0 0 24 24" width="22" height="22"><circle cx="12" cy="12" r="11" fill="#f1f3f8" stroke="#b8c2d6" stroke-width="1.5"/><path d="M8 12h8" fill="none" stroke="#b8c2d6" stroke-width="2.4" stroke-linecap="round"/></svg>';
+function impResumen(e,k,m,ej){
+ const C=CT.CTAS_BASE[k];if(!C)return null;
+ const x=(e.cuentas||[]).find(c=>casaCta(C.cta,String(c.c).split('-')[0].replace(/\D/g,'')));if(!x)return null;
+ const R=calcResumen(e,k,C,movsCuenta(e,x).map(aArr),(ctaCfg(e,x).res||{})[k]||{});
+ const key=R.T==='tri'?ej+'-'+Math.ceil(m/3)+'T':ej+'-'+String(m).padStart(2,'0');
+ const fl=R.filas.find(r=>r.key===key);return fl?fl.v:null}
+function impModelo(e,mod,m){
+ const ej=+A.ejercicio,pad=String(m).padStart(2,'0');
+ const per202={4:'1P',10:'2P',12:'3P'}[m],p=mod==='202'?per202:prePerEf(e,pad);
+ if(!p)return{imp:null,pres:false,coin:null};
+ const r=((e.prs||{})[ej]||{})[mod+'|'+p],pres=!!r&&Object.values(r).some(v=>v!==undefined&&v!==null&&v!=='');
+ if(!pres)return{imp:null,pres:false,coin:null};
+ const n=v=>+v||0;let imp=null,coin=null;
+ if(mod==='111'){imp=rr(n(r.retN)+n(r.retP));const v=impResumen(e,'c47511',m,ej);if(v)coin=Math.abs(rr(n(v.N)+n(v.S))-imp)<.011}
+ else if(mod==='115'){imp=rr(n(r.ret));const v=impResumen(e,'c47512',m,ej);if(v)coin=Math.abs(rr(n(v.S))-imp)<.011}
+ else if(mod==='123'){imp=rr(n(r.ret));const v=impResumen(e,'c47514',m,ej);if(v)coin=Math.abs(rr(n(v.S))-imp)<.011}
+ else if(mod==='303'){imp=rr(n(r.liq));const a=impResumen(e,'c4700',m,ej),b=impResumen(e,'c4750',m,ej);if(a||b)coin=Math.abs(rr(n(b&&b.S)-n(a&&a.S))-imp)<.011}
+ else if(mod==='349'){imp=r.imp===undefined?null:rr(n(r.imp))}
+ else if(mod==='202'){imp=r.res===undefined?null:rr(n(r.res));const v=impResumen(e,'c4730',m,ej);if(v&&imp!==null)coin=Math.abs(rr(n(v.PM))-imp)<.011}
+ return{imp,pres,coin}}
+const cardImp=m=>{const e=empActiva(),o=e?impModelo(e,m[2],IMPT.m):{imp:null,pres:false,coin:null};
+ return `<div class="c on" data-mod="${m[2]}"><h3>${m[0]}</h3><div class="imp">${o.imp===null?'—':fnum(o.imp)}</div><div class="f"><i>${m[2]}</i><span><b>${m[1]}</b></span></div><div class="vistos"><span title="Presentado">${o.pres?VISTO_OK:VISTO_KO}</span><span title="Coincide con la contabilidad">${o.coin===null?(o.pres?VISTO_NA:VISTO_KO):o.coin?VISTO_OK:VISTO_KO}</span></div></div>`};
+function impBarra(){const MN=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'],ej=+A.ejercicio,ys=[];for(let y=ej+1;y>=ej-6;y--)ys.push(y);
+ return `<div class="impbar"><label>Ejercicio<select id="impej">${ys.map(y=>`<option${y===ej?' selected':''}>${y}</option>`).join('')}</select></label><label>Periodo<select id="impmes">${MN.map((n,i)=>`<option value="${i+1}"${i+1===IMPT.m?' selected':''}>${n}</option>`).join('')}</select></label></div>`}
+document.addEventListener('change',e=>{const t=e.target;if(t.id==='impej'){A.ejercicio=+t.value;save();pintaMuro()}else if(t.id==='impmes'){IMPT.m=+t.value;pintaMuro()}});
 function pintaArbol(){
  const e=empActiva(),cl=(h,c)=>h.replace('class="c ','class="c '+c+' '),kc=h=>cl(h,'k');
  const blks=BLOQUES.map((b,i)=>kc(cl(cardB(b,i),i===VISTA?'sel':'dim')));
  const mods=BLOQUES[VISTA].h.map(m=>{const h=kc(card(m)),sm=SUBMAP[m[0]];return !SUBV||!sm?h:cl(h,sm===SUBV?'sel':'dim')});
- const items=(!SUBV?[]:SUBS[SUBV]?SUBS[SUBV].map(card):SUBV==='cfi'?CONCT.map(cardM):SUBV==='auto'?AUTOS.map(cardM):SUBV==='info'?INFOS.map(cardM):SUBV==='cuentas'?(e?[...(ordenaCtas(e).cuentas||[]).map((c,j)=>cardC(c,j))]:[`<div class="c off"><h3>Sin empresa activa</h3><div class="f"><i>!</i><span><b>Crea una en Configuración</b></span></div></div>`]):[]).map(kc);
+ const items=(!SUBV?[]:SUBS[SUBV]?SUBS[SUBV].map(card):SUBV==='cfi'?CONCT.map(cardM):SUBV==='auto'?AUTOS.map(cardImp):SUBV==='info'?INFOS.map(cardM):SUBV==='cuentas'?(e?[...(ordenaCtas(e).cuentas||[]).map((c,j)=>cardC(c,j))]:[`<div class="c off"><h3>Sin empresa activa</h3><div class="f"><i>!</i><span><b>Crea una en Configuración</b></span></div></div>`]):[]).map(kc);
  wall.classList.add('few','tree');wall.classList.remove('compact');
- wall.innerHTML=`<svg class="tsvg"></svg>${blks.join('')}${mods.join('')}${items.join('')}`;
+ wall.innerHTML=`<svg class="tsvg"></svg>${blks.join('')}${mods.join('')}${items.join('')}${SUBV==='auto'?impBarra():''}`;
  cards=[];T=x=0;TY=Y=0;
  const W=innerWidth,CW=150,CH=165,GY=40,svg=wall.querySelector('.tsvg');
  const all=[...wall.querySelectorAll('.c.k')],cb=all.slice(0,blks.length),cm=all.slice(blks.length,blks.length+mods.length),ci=all.slice(blks.length+mods.length);
