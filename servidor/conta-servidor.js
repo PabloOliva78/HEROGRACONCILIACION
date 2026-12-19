@@ -16,6 +16,28 @@ const COPIAS_MAX = 30;
 // Orígenes desde los que se permite usar la API (además de la propia página servida por este servidor)
 const ORIGENES = new Set([`http://127.0.0.1:${PUERTO}`, `http://localhost:${PUERTO}`, 'https://pablooliva78.github.io']);
 
+const D365 = process.env.D365_OUT || 'G:\\Mi unidad\\LIBROS IVA D365';
+const D365_OK = {
+  raiz: [D365, /^D365_[A-Za-z0-9]{2,5}_(Repercutido|Soportado|Intrastat)_\d{4}-\d{2}\.xlsx$/],
+  sii: [path.join(D365, 'sii'), /^SII_[A-Za-z0-9]{2,12}_(Emitidas|Recibidas)_\d{4}-\d{2}\.csv$/]
+};
+
+// PDF de las liquidaciones presentadas (carpeta IMPUESTOS EMPRESAS, una subcarpeta por año): solo lectura y solo los «MOD …» y los de Intrastat
+const IMP = path.resolve(process.env.IMPUESTOS_DIR || 'C:\\Users\\PabloOliva\\OneDrive - Grupo Herogra\\IMPUESTOS EMPRESAS');
+const IMP_PDF = /^(MOD\s|EXPORTACIONES UE|IMPORTACIONES UE)/i;
+function impLista(anio) {
+  const salida = [];
+  const rec = (dir, rel, prof) => {
+    let ents; try { ents = fs.readdirSync(dir, { withFileTypes: true }); } catch { return; }
+    for (const e of ents) {
+      if (e.isDirectory()) { if (prof < 3 && !/^(D365|NOMINAS)$/i.test(e.name)) rec(path.join(dir, e.name), rel + e.name + '/', prof + 1); }
+      else if (/\.pdf$/i.test(e.name) && IMP_PDF.test(e.name)) { const st = fs.statSync(path.join(dir, e.name)); salida.push({ r: anio + '/' + rel + e.name, n: e.name, sz: st.size, mt: st.mtimeMs }); }
+    }
+  };
+  rec(path.join(IMP, anio), '', 0);
+  return salida;
+}
+
 fs.mkdirSync(CARPETA, { recursive: true });
 const db = new DatabaseSync(BD);
 db.exec(`
@@ -105,6 +127,31 @@ http.createServer((req, res) => {
       return;
     }
     if (req.method !== 'GET') return fin(405, '{"error":"método"}');
+    // ficheros que descargan las tareas de D365 y del SII (solo lectura, solo con los nombres de esas descargas): la app los lista y los lee sin soltarlos a mano
+    if (url.pathname === '/api/d365/lista') {
+      const salida = [];
+      for (const [d, [dir, re]] of Object.entries(D365_OK)) { try { for (const n of fs.readdirSync(dir)) if (re.test(n)) { const st = fs.statSync(path.join(dir, n)); salida.push({ d, n, mt: st.mtimeMs, sz: st.size }); } } catch { /* carpeta sin crear */ } }
+      return fin(200, JSON.stringify(salida));
+    }
+    if (url.pathname === '/api/imp/anios') {
+      let a = []; try { a = fs.readdirSync(IMP, { withFileTypes: true }).filter(e => e.isDirectory() && /^\d{4}$/.test(e.name)).map(e => +e.name).sort(); } catch { /* carpeta no disponible */ }
+      return fin(200, JSON.stringify(a));
+    }
+    if (url.pathname === '/api/imp/lista') {
+      const anio = url.searchParams.get('anio') || '';
+      if (!/^\d{4}$/.test(anio)) return fin(400, '{"error":"año"}');
+      return fin(200, JSON.stringify(impLista(anio)));
+    }
+    if (url.pathname === '/api/imp/fichero') {
+      const f = path.resolve(IMP, url.searchParams.get('r') || '');
+      if (!f.startsWith(IMP + path.sep) || !/\.pdf$/i.test(f) || !IMP_PDF.test(path.basename(f)) || !fs.existsSync(f)) return fin(404, '{"error":"no existe"}');
+      return fin(200, fs.readFileSync(f), 'application/pdf');
+    }
+    if (url.pathname === '/api/d365/fichero') {
+      const c = D365_OK[url.searchParams.get('d') || ''], n = url.searchParams.get('n') || '';
+      if (!c || !c[1].test(n) || !fs.existsSync(path.join(c[0], n))) return fin(404, '{"error":"no existe"}');
+      return fin(200, fs.readFileSync(path.join(c[0], n)), 'application/octet-stream');
+    }
     // la propia app, para abrirla en http://127.0.0.1:8741/
     let p = decodeURIComponent(url.pathname); if (p === '/') p = '/index.html';
     const f = path.resolve(APP, '.' + p);

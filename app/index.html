@@ -238,7 +238,7 @@ const save=()=>{let txt;try{txt=estadoTxt()}catch(e){return}
 // Bloques principales; al abrir uno salen sus módulos. [nombre, descripción, siglas, activo]
 const BLOQUES=[
  {n:'Contabilidad',d:'Libros y cuentas',ic:'CO',h:[['Cuentas contables','Cuentas de la empresa','CC',1],['Libros IVA','Facturas de clientes y proveedores','LI',1]]},
- {n:'Fiscal',d:'IVA y modelos',ic:'FI',h:[['Libros SII','Emitidas y recibidas','LS',1],['Autoliquidaciones','303, 111, 115, 123, 202, 349','AU',1],['Informativas','180, 190, 193, 232, Intrastat','IN',1],['Calendario fiscal','Plazos y estado','CF',1]]},
+ {n:'Fiscal',d:'IVA y modelos',ic:'FI',h:[['Libros SII','Emitidas y recibidas','LS',1],['Autoliquidaciones','303, 111, 115, 123, 202, 349','AU',1],['Informativas','180, 190, 193, 232, Intrastat','IN',1],['Liquidaciones presentadas','Importes presentados por modelo','LP',1],['Calendario fiscal','Plazos y estado','CF',1]]},
  {n:'Laboral',d:'Nóminas y personal',ic:'LA',h:[['Nómina mes','Resumen contable de nómina','NM',1],['Nómina anual','Cuadrante por mes y concepto','NA',1],['RLC Liquidación de cotizaciones','Seguridad Social por mes','RL',1]]},
  {n:'Conciliación',d:'Cruces y control',ic:'CN',h:[['Fiscales','Conciliación de impuestos','CF',1],['Laborales','Conciliación de nóminas y seguros sociales','CL',1],['Contables','Conciliación de cuentas','CC',1]]},
  {n:'Configuración',d:'Empresa y accesos',ic:'CF',h:[['Empresa','Empresas dadas de alta','EM',1],['Crear empresa','Alta de empresa','CE',1],['Ajustes','Ejercicio y moneda','AJ',1],['Tareas','Tareas de D365 de la empresa','TA',1]]}
@@ -305,7 +305,7 @@ wall.addEventListener('click',e=>{if(moved>=6)return;
  const mo=e.target.closest('[data-mod]');if(mo)return abrirMod(mo.dataset.mod);
  const ca=e.target.closest('[data-cta]');if(ca)return abrirExt(+ca.dataset.cta);
  if(e.target.closest('[data-cta-edit]'))return abrirCta();
- const c=e.target.closest('[data-open]');if(c)c.dataset.open==='Ajustes'?abrir():c.dataset.open==='Crear empresa'?abrirEmp():c.dataset.open==='Empresa'?abrirVer():c.dataset.open==='Calendario fiscal'?abrirObl():c.dataset.open==='Cuentas contables'?(SUBV='cuentas',pintaMuro()):c.dataset.open==='Libros SII'?(SUBV='sii',pintaMuro()):c.dataset.open==='Libros IVA'?(SUBV='iva',pintaMuro()):c.dataset.open==='Autoliquidaciones'?(SUBV='auto',pintaMuro()):c.dataset.open==='Informativas'?(SUBV='info',pintaMuro()):c.dataset.open==='Tareas'?abrirMod('TAR'):NOMS.some(m=>m[0]===c.dataset.open)?abrirMod(NOMS.find(m=>m[0]===c.dataset.open)[2]):CONCS.some(m=>m[0]===c.dataset.open)?abrirMod(CONCS.find(m=>m[0]===c.dataset.open)[2]):/^Libro SII/.test(c.dataset.open)?abrirSii(c.dataset.open):c.dataset.open==='Modelo 303'?abrir303():abrirLib(c.dataset.open)});
+ const c=e.target.closest('[data-open]');if(c)c.dataset.open==='Ajustes'?abrir():c.dataset.open==='Crear empresa'?abrirEmp():c.dataset.open==='Empresa'?abrirVer():c.dataset.open==='Calendario fiscal'?abrirObl():c.dataset.open==='Cuentas contables'?(SUBV='cuentas',pintaMuro()):c.dataset.open==='Libros SII'?(SUBV='sii',pintaMuro()):c.dataset.open==='Libros IVA'?(SUBV='iva',pintaMuro()):c.dataset.open==='Autoliquidaciones'?(SUBV='auto',pintaMuro()):c.dataset.open==='Informativas'?(SUBV='info',pintaMuro()):c.dataset.open==='Liquidaciones presentadas'?abrirMod('PRE'):c.dataset.open==='Tareas'?abrirMod('TAR'):NOMS.some(m=>m[0]===c.dataset.open)?abrirMod(NOMS.find(m=>m[0]===c.dataset.open)[2]):CONCS.some(m=>m[0]===c.dataset.open)?abrirMod(CONCS.find(m=>m[0]===c.dataset.open)[2]):/^Libro SII/.test(c.dataset.open)?abrirSii(c.dataset.open):c.dataset.open==='Modelo 303'?abrir303():abrirLib(c.dataset.open)});
 document.getElementById('cerrar').onclick=cerrar;
 panel.addEventListener('click',e=>{if(e.target===panel)cerrar()});
 form.addEventListener('submit',e=>{e.preventDefault();const d=Object.fromEntries(new FormData(form));A=Object.assign(A,d,{ejercicio:+d.ejercicio});save();pintaCab();document.getElementById('ok').textContent='Guardado'});
@@ -1245,6 +1245,7 @@ function pintaMod(){
  if(MOD.id==='NOM')return pintaNom();
  if(MOD.id==='NAN')return pintaNomAnual();
  if(MOD.id==='RLC')return pintaRlc();
+ if(MOD.id==='PRE')return pintaPre();
   if(MOD.id==='TAR')return pintaTar();
  if(!e){el.innerHTML=`<h2>${M[0]}</h2><p class="msg">Crea y activa una empresa en Configuración → Crear empresa.</p>`;return}
  if(CONCS.some(m=>m[2]===MOD.id)){el.innerHTML=`<h2>Conciliación · ${M[0]}</h2><div class="f303 ancho"><section class="s3"><h3><span>Identificación</span><em>Ejercicio ${ej}</em></h3><div class="idf"><label>NIF<input value="${esc(e.nif||'')}" readonly></label><label class="w">Apellidos y nombre o razón social<input value="${esc(e.nombre)}" readonly></label><label>Ejercicio<input value="${ej}" readonly></label></div></section></div>`;return}
@@ -1921,10 +1922,389 @@ document.getElementById('panel').addEventListener('click',async ev=>{const id=ev
    if(!confirm(`Esto sustituye TODOS los datos actuales por los del repositorio (copia del ${bkFmt(c.fecha)}). ¿Continuar?`))return say('');localStorage.setItem(KEY,c.datos);localStorage.setItem('conta-lastsave',new Date().toISOString());location.reload()}catch(e){say(e.message,1)}}});
 
 function abrirMod(id){if(id==='303')return abrir303();MOD={id,per:'',msg:''};if(id==='INT')INT={per:'',msg:['',0],lim:300};pintaMod();pmod.classList.add('show');document.getElementById('back').style.opacity=1}
+// ================= Fiscal · Liquidaciones presentadas: importes de las declaraciones presentadas (PDF de la carpeta IMPUESTOS EMPRESAS) =================
+// Lector de casillas copiado de ContaGestión (lectores.js, pdf200.js y periodo202 de modulos.js): funciones puras dentro de PRE_LEC
+const PRE_LEC=(()=>{
+function lineasPagina(items) {
+  const filas = new Map();
+  for (const it of items) {
+    const k = Math.round(it.y / 3);
+    if (!filas.has(k)) filas.set(k, []);
+    filas.get(k).push(it);
+  }
+  return [...filas.entries()].sort((a, b) => b[0] - a[0])
+    .map(([, v]) => v.sort((a, b) => a.x - b.x).map((i) => i.str).join(' ').replace(/\s+/g, ' ').trim())
+    .filter(Boolean);
+}
+const aNum = (s) => parseFloat(String(s).replace(/\./g, '').replace(',', '.'));
+const r2n = (x) => Math.round(x * 100) / 100 + 0;
+// ---------- Declaraciones presentadas (PDF de la Sede): modelo, ejercicio, periodo y casillas ----------
+// pags: por página, la lista de trozos de texto {x, y, str}. Los importes van bajo (o junto a) el número de casilla:
+//  a) cabecera «… 01 02 03» y debajo los importes → cada uno a la casilla más cercana en horizontal
+//  b) línea con solo el número de casilla y debajo «etiqueta … importe»   c) «… 28 19.095,92» en la misma línea
+const MONEY = /^-?\d{1,3}(?:\.\d{3})*,\d{2}$/;
+const ENTERO = /^\d{1,7}$/;
+function casillasPDF(pags) {
+  const cas = {};
+  const poner = (k, v) => { if (cas[k] === undefined) cas[k] = aNum(v); };
+  for (const items of pags) {
+    const filas = new Map();
+    for (const it of items) { const k = Math.round(it.y / 3); if (!filas.has(k)) filas.set(k, []); filas.get(k).push(it); }
+    const L = [...filas.entries()].sort((a, b) => b[0] - a[0]).map(([, v]) => v.sort((a, b) => a.x - b.x));
+    L.forEach((its, i) => {
+      const sig = L[i + 1];
+      const ss = its.map((x) => x.str.trim()).filter(Boolean);
+      const cabs = its.filter((x) => /^\d{1,5}$/.test(x.str.trim()) && its.indexOf(x) > 0 && /\.{3,}|\s{2,}|[A-Za-zÁ-ú]/.test(its.slice(0, its.indexOf(x)).map((y) => y.str).join('')));
+      const textoAntes = (x) => /[A-Za-zÁ-ú]/.test(its.slice(0, its.indexOf(x)).map((y) => y.str).join(''));
+      // c) «casilla importe» en la misma línea
+      its.forEach((x, j) => { const n = its[j + 1]; if (/^\d{1,5}$/.test(x.str.trim()) && n && MONEY.test(n.str.trim()) && textoAntes(x)) poner(x.str.trim(), n.str.trim()); });
+      // a) cabecera de casillas y fila de importes debajo
+      const cs = cabs.filter((x) => textoAntes(x));
+      if (cs.length && sig) {
+        const vals = sig.filter((x) => MONEY.test(x.str.trim()) || (cs.length > 1 && ENTERO.test(x.str.trim())));
+        if (vals.length && !sig.some((x) => /[A-Za-zÁ-ú]/.test(x.str))) {
+          if (vals.length === cs.length) vals.forEach((v, k) => poner(cs[k].str.trim(), v.str.trim()));
+          else vals.forEach((v) => { const c = cs.reduce((m, x) => (Math.abs(x.x - v.x) < Math.abs(m.x - v.x) ? x : m)); poner(c.str.trim(), v.str.trim()); });
+        }
+      }
+      // d) «01 3 02 338.917,83 03 64.394,36»: pares casilla–valor seguidos (resúmenes del 180, 190, 193)
+      const tk = its.map((x) => x.str.trim()).join(' ').split(/\s+/).filter(Boolean);
+      if (tk.length >= 4 && tk.length % 2 === 0 && tk.every((x, k) => (k % 2 === 0 ? /^\d{2,5}$/.test(x) : MONEY.test(x) || ENTERO.test(x)))
+        && tk.filter((_, k) => k % 2 === 0).every((x, k, a) => !k || +x > +a[k - 1])) for (let k = 0; k < tk.length; k += 2) poner(tk[k], tk[k + 1]);
+      // e) «etiqueta … 69» o «euros 71» sin importe en la línea; el importe va al final de la línea siguiente (impresiones antiguas del 303, p. ej. 2022). No se toma si esa línea trae su propia casilla antes del importe.
+      const ult = its[its.length - 1]?.str.trim();
+      if (ult && /^\d{2,3}$/.test(ult) && its.length >= 2 && !its.some((x) => MONEY.test(x.str.trim())) && sig && sig.length >= 2) {
+        const u = sig[sig.length - 1].str.trim(), antes = sig[sig.length - 2].str.trim();
+        if (MONEY.test(u) && !/^\d{1,3}$/.test(antes) && sig.some((x) => /[A-Za-zÁ-ú]/.test(x.str))) poner(ult, u);
+      }
+      // b) línea con solo la casilla; la siguiente trae «etiqueta … importe»
+      if (ss.length === 1 && /^\d{1,3}$/.test(ss[0]) && sig && sig.some((x) => /[A-Za-zÁ-ú]/.test(x.str))) {
+        const u = sig[sig.length - 1].str.trim();
+        if (MONEY.test(u) || ENTERO.test(u)) poner(ss[0], u);
+      }
+    });
+  }
+  return cas;
+}
+// Columnas de «Impuestos Presentados» según el modelo: {columna: importe}. cas = casillasPDF(); texto = líneas del PDF (para 583 y 592, que no llevan casillas numeradas)
+const MON = '(-?\\d{1,3}(?:\\.\\d{3})*,\\d{2,3})';
+function valoresPresentado(modelo, cas, texto = '') {
+  const n = {};
+  for (const [k, v] of Object.entries(cas)) n[+k] = v;
+  const g = (...ks) => { const x = ks.filter((k) => n[k] !== undefined); return x.length ? r2n(x.reduce((a, k) => a + n[k], 0)) : undefined; };
+  const out = {};
+  const pon = (c, v) => { if (v !== undefined) out[c] = v; };
+  const lineas = String(texto).split('\n').map((l) => l.trim());
+  const num = (s) => aNum(s);
+  if (modelo === '111') { pon('base', g(2, 5)); pon('retN', g(3, 6)); pon('baseP', g(8)); pon('retP', g(9)); }
+  // sin importe impreso en la casilla = declaración a cero
+  else if (modelo === '115' || modelo === '180') { pon('base', g(2) ?? 0); pon('ret', g(3) ?? 0); }
+  else if (modelo === '190') { pon('base', g(2) ?? 0); pon('retN', g(3) ?? 0); }
+  else if (modelo === '193') { pon('base', g(2) ?? 0); pon('ret', g(3) ?? 0); }
+  else if (modelo === '123') { pon('based', g(4)); pon('baser', g(5)); pon('base', g(6)); pon('retd', g(7)); pon('retr', g(8)); pon('ret', g(9)); }
+  else if (modelo === '303') { pon('res', g(46)); pon('adu', g(77)); pon('comp', g(110)); pon('apl', g(78)); pon('c87', g(87) ?? (n[110] !== undefined ? r2n(n[110] - (n[78] ?? 0)) : undefined)); pon('liq', g(71)); }
+  else if (modelo === '349') {
+    pon('imp', g(2)); pon('rect', g(4) ?? (n[2] !== undefined ? 0 : undefined));
+    // hojas interiores: cada «Operador N» trae la clave (E, A, S, I…) y la base imponible; se suman por clave (sin las hojas de rectificaciones)
+    const i0 = lineas.findIndex((l) => /^Operador 1$/.test(l));
+    const iR = lineas.findIndex((l, i) => i > i0 && /rectificaci[oó]n|rectificada/i.test(l) && !/^Operador/.test(l));
+    const blq = []; let cur = null;
+    for (const l of lineas.slice(i0 < 0 ? lineas.length : i0, iR < 0 ? lineas.length : iR)) {
+      if (/^Operador \d+$/.test(l)) { cur = []; blq.push(cur); continue; }
+      if (cur && !/Código país|A cumplimentar|Datos del operador|^---/.test(l)) cur.push(l);
+    }
+    const sum = { E: 0, A: 0, S: 0, I: 0 }; let hay = false;
+    for (const b of blq) {
+      const txt = b.join(' ');
+      const m = [...txt.matchAll(new RegExp(MON, 'g'))].pop();
+      const c = (/(?:^|\s)([EASI])\s+-?\d{1,3}(?:\.\d{3})*,\d{2}(?:\s|$)/.exec(txt) || b.map((x) => /^([EASI])$/.exec(x)).find(Boolean)
+        || b.map((x) => /^[A-Z]{2}\s+([EASI])$/.exec(x)).find(Boolean) || [...txt.matchAll(/(?:^|\s)([EASI])(?=\s|$)/g)].pop() || [])[1];
+      if (m && c) { sum[c] += num(m[1]); hay = true; }
+    }
+    if (hay) for (const c of 'EASI') pon(c, r2n(sum[c]));
+  }
+  else if (modelo === '232') {
+    // operaciones vinculadas: «… <tipo 2 dígitos> I|P <método> <importe>» (el nombre puede ocupar otra línea)
+    const re = /\s\d{2}\s+([IP])\s+\w{1,3}\s+(-?\d{1,3}(?:\.\d{3})*,\d{2})$/;
+    let ing = 0, pag = 0, nr = 0;
+    for (const l of lineas) { const m = re.exec(l); if (m) { nr++; if (m[1] === 'I') ing += num(m[2]); else pag += num(m[2]); } }
+    if (nr) { pon('ing', r2n(ing)); pon('pag', r2n(pag)); pon('nreg', nr); }
+  } else if (modelo === '200') { pon('cuota', g(562)); pon('res', g(621)); }
+  else if (modelo === '202') { pon('res', g(34) ?? g(3) ?? 0); } // sin importe en la casilla 34 (declaración negativa / resultado cero) = 0
+  else if (modelo === 'INT') {
+    const fl = (/Flujo:\s*([EI])\s*-/.exec(texto) || [])[1];
+    let imp = 0, kg = 0, nP = 0;
+    for (const l of lineas) {
+      const a = /^16\.\s*Masa Neta:\s*([\d.,]+)/.exec(l), b = /^18\.\s*\*?Importe Factura:\s*([\d.,]+)/.exec(l);
+      if (a) { kg += num(a[1]); nP++; } if (b) imp += num(b[1]);
+    }
+    if (fl && nP) { pon(fl === 'E' ? 'exp' : 'int', r2n(imp)); pon(fl === 'E' ? 'kgE' : 'kgI', r2n(kg)); }
+  } else if (modelo === '583') {
+    const re = new RegExp(`^\\d+\\s+\\d+\\s+\\d+\\s+${MON}\\s+${MON}\\s+(\\d+,\\d+)\\s+${MON}\\s+${MON}\\s+${MON}$`);
+    let t = null;
+    for (const l of lineas) { const m = re.exec(l); if (m) { t ??= { base: 0, cuota: 0, pagos: 0, res: 0 }; t.base += num(m[2]); t.cuota += num(m[4]); t.pagos += num(m[5]); t.res += num(m[6]); } }
+    if (t) Object.entries(t).forEach(([c, v]) => pon(c, r2n(v)));
+  } else if (modelo === 'A22') {
+    // solicitud de devolución del impuesto de envases de plástico: «Totales: cant. adquirida · kg · IIEE soportado · cant. vendida · kg vendido · IIEE solicitado · nº facturas»
+    const T = /Totales:\s*(\d+)\s+([\d.]+)\s+(-?\d{1,3}(?:\.\d{3})*,\d{2})\s+(\d+)\s+([\d.]+)\s+(-?\d{1,3}(?:\.\d{3})*,\d{2})/.exec(String(texto)), I = /Importe\s+total:\s*(-?\d{1,3}(?:\.\d{3})*,\d{2})/i.exec(String(texto));
+    if (T) { pon('sop', num(T[3])); pon('qV', +T[4]); pon('kgV', r2n(+T[5])); pon('imp', num(T[6])); }
+    if (I) pon('imp', num(I[1]));
+  } else if (modelo === '592') {
+    // fila «1 P0 Plásticos cantidad base tipo cuota deducción [compensación] [total]»: los importes en 0 pueden venir sin las últimas columnas
+    let t = null;
+    for (const l of lineas) {
+      if (!/^\d+\s+\S+\s+\D+\s-?\d/.test(l)) continue;
+      const v = [...l.matchAll(/-?\d{1,3}(?:\.\d{3})*,\d{2,3}/g)].map((m) => num(m[0]));
+      if (v.length < 4) continue;
+      t ??= { kg: 0, base: 0, cuota: 0, ded: 0 };
+      t.kg += v[0]; t.base += v[1]; t.cuota += v[3]; t.ded += v[4] ?? 0;
+    }
+    if (t) Object.entries(t).forEach(([c, x]) => pon(c, r2n(x)));
+    const i = lineas.findIndex((l) => /Total a ingresar/i.test(l));
+    const m = i >= 0 && new RegExp(`${MON}\\s*$`).exec(lineas[i]);
+    if (m) pon('res', num(m[1]));
+  }
+  // «NEGATIVA / SIN ACTIVIDAD / RESULTADO CERO» (justificante de la Sede) sin ninguna casilla con importe: todo a 0 y la declaración cuenta como presentada
+  if (!Object.keys(out).length && /NEGATIVA\s*\/\s*SIN ACTIVIDAD\s*\/\s*RESULTADO CERO|declaraci[oó]n negativa/i.test(String(texto))) {
+    const CEROS = { 111: ['base', 'retN', 'baseP', 'retP'], 123: ['based', 'baser', 'base', 'retd', 'retr', 'ret'], 303: ['res', 'adu', 'comp', 'apl', 'c87', 'liq'], 349: ['imp', 'rect'],
+      583: ['base', 'cuota', 'pagos', 'res'], 592: ['kg', 'base', 'cuota', 'ded', 'res'], 115: ['base', 'ret'], 180: ['base', 'ret'], 190: ['base', 'retN'], 193: ['base', 'ret'] };
+    (CEROS[modelo] ?? []).forEach((c) => { out[c] = 0; });
+  }
+  return out;
+}
+function cabeceraPresentado(texto) {
+  const t = texto.replace(/\s+/g, ' ');
+  if (/Consulta de Intrastat/i.test(t)) {
+    const m = /Periodo:\s*(\d\d)\s+(20\d\d)/i.exec(t) || [];
+    return { modelo: 'INT', ej: +m[2] || null, per: m[1] ?? '' };
+  }
+  const modelo = (/Modelo\s+(A22|\d{3})\b/i.exec(texto) || [])[1] ?? '';
+  const ej = (modelo === '232' && parseInt((/comprendido desde\s+\d\d \d\d (20\d\d)/i.exec(t) || [])[1] ?? '', 10))
+    || parseInt((/Ejercicio.{0,150}?\b(20\d\d)\b/i.exec(t) || [])[1] ?? '', 10) || null;
+  const per = (/Per[ií]odo[^\dA-Z]{0,80}?\b(0[1-9]|1[0-2]|[1-4]T|[1-3]P|0A)\b/i.exec(t) || /Per[ií]odo.{0,80}?\b(0[1-9]|1[0-2]|[1-4]T|[1-3]P|0A)\b/i.exec(t) || [])[1] ?? '';
+  return { modelo, ej, per };
+}
+// Lectura del PDF del modelo 200 presentado: cada página con sus líneas, casillas e importes (estructura200), las bases imponibles negativas (leerBinPdf)
+// y la liquidación (casLiquidacion200). Copiado de la aplicación antigua; trabaja sobre las páginas de `leerPdf` ({x, y, str} por texto).
+const RX_IMP = /^\(?-?\s?\d{1,3}(?:\.\d{3})*(?:,\d{2})\)?-?$|^-?\d+,\d{2}$/;
+const r2 = (x) => Math.round((Number(x) || 0) * 100 + (x < 0 ? -1e-9 : 1e-9)) / 100 + 0;
+const parseNum = (s) => { const t = String(s ?? '').trim(); if (!t) return null; const v = t.includes(',') ? parseFloat(t.replace(/\./g, '').replace(',', '.')) : parseFloat(t); return Number.isNaN(v) ? null : v; };
+const norm = (s) => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+
+// páginas de pdf.js → líneas (textos de la misma altura, de izquierda a derecha), como textoPdf de la antigua
+function lineasDePags(pags) {
+  const lineas = [];
+  pags.forEach((items, pi) => {
+    const its0 = items.filter((i) => i.str && i.str.trim()).map((i) => ({ s: i.str.trim(), x: i.x, y: Math.round(i.y), w: 0 }));
+    const porY = new Map();
+    its0.forEach((it) => { let k = [...porY.keys()].find((y) => Math.abs(y - it.y) <= 3); if (k === undefined) { k = it.y; porY.set(k, []); } porY.get(k).push(it); });
+    [...porY.entries()].sort((a, b) => b[0] - a[0]).forEach(([, its]) => { its.sort((a, b) => a.x - b.x); its.pag = pi + 1; lineas.push(its); });
+  });
+  return lineas;
+}
+
+function estructura200(lineas) {
+  const RXC = /^0\d{4}$/, paginas = []; let actual = null, pagNum = 0;
+  lineas.forEach((its, li) => {
+    if (its.pag !== pagNum) { pagNum = its.pag; actual = { pag: String(pagNum), n: pagNum, filas: [] }; paginas.push(actual); }
+    const tx = its.map((t) => t.s).join(' '), mp = tx.match(/P[áa]gina\s+(\d+(?:\s+(?:bis|ter|quater|quinquies|sexies|septies|octies))?)\b/i);
+    if (mp && !actual.fija && /^\s*200\b|\bB\d{8}|^P[áa]gina/.test(tx)) { actual.pag = mp[1]; actual.fija = true; }
+    const idx = its.map((t, j) => (RXC.test(t.s) ? j : -1)).filter((j) => j >= 0); if (!idx.length) return;
+    let lab = its.slice(0, idx[0]).map((t) => t.s).join(' ').replace(/\.{2,}.*$/, '').replace(/\s+/g, ' ').trim().replace(/[ .]+$/, '');
+    if (lab.length < 3 && li > 0) { const pv = lineas[li - 1]; if (pv.pag === its.pag && !pv.some((t) => RXC.test(t.s))) lab = pv.map((t) => t.s).join(' ').replace(/\.{2,}.*$/, '').trim(); }
+    const cas = idx.map((j, k) => {
+      const fin = k + 1 < idx.length ? idx[k + 1] : its.length; let v = null;
+      for (let q = j + 1; q < fin; q++) {
+        if (RX_IMP.test(its[q].s)) { v = parseNum(its[q].s.replace(/[()]/g, '')); if (/^\(.*\)$/.test(its[q].s)) v = -Math.abs(v); const pr = its[q - 1]; if (pr && /^[-−–]$/.test(pr.s) && v > 0) v = -v; break; }
+      }
+      if (v === null && k === idx.length - 1) {
+        for (const sig of [lineas[li - 1], lineas[li + 1]].filter(Boolean)) {
+          if (sig.pag !== its.pag || sig.some((t) => RXC.test(t.s))) break; // importe en la línea de abajo, a la derecha de la casilla
+          const o = sig.find((t) => RX_IMP.test(t.s) && t.x > its[j].x - 5 && Math.abs(t.y - its[j].y) <= 6); if (o) { v = parseNum(o.s.replace(/[()]/g, '')); break; }
+        }
+      }
+      return [its[j].s, v];
+    });
+    actual.filas.push([lab.slice(0, 200), cas]);
+  });
+  return paginas.filter((p) => p.filas.length);
+}
+
+// páginas de la liquidación (12 a 14 bis): ahí están la base imponible, la cuota y el resultado
+function casLiquidacion200(est) {
+  const o = {};
+  (est || []).filter((p) => /^(12|13|14)( bis)?$/.test(p.pag)).forEach((p) => p.filas.forEach(([, cs]) => cs.forEach(([c, v]) => { if (v !== null) o[String(+c)] = v; })));
+  return o;
+}
+
+// bases imponibles negativas de ejercicios anteriores: [{y, ini, apl, fut}]
+function leerBinPdf(lineas, ej) {
+  const ini = lineas.findIndex((its) => /bases? imponibles? negativas?/.test(norm(its.map((t) => t.s).join(' '))));
+  if (ini < 0) return [];
+  const out = [], vistos = new Set(); let sinFila = 0;
+  for (let li = ini; li < lineas.length && sinFila < 12; li++) {
+    const its = lineas[li];
+    const iy = its.findIndex((t) => /^(19|20)\d{2}$/.test(t.s.trim()));
+    const imps = its.filter((t, j) => j > iy && RX_IMP.test(t.s)).map((t) => parseNum(t.s.replace(/[()]/g, '')));
+    if (iy >= 0 && iy <= 1 && imps.length >= 2) {
+      const y = +its[iy].s.trim();
+      if ((!ej || (y < ej && y >= ej - 40)) && !vistos.has(y)) {
+        vistos.add(y);
+        const [a, b, c] = imps.length >= 3 ? imps : [imps[0], 0, imps[1]];
+        out.push({ y, ini: r2(a || 0), apl: r2(b || 0), fut: r2(c || 0) });
+      }
+      sinFila = 0;
+    } else if (out.length) sinFila++;
+  }
+  return out.sort((a, b) => a.y - b.y);
+}
+
+// 00621 (líquido a ingresar o devolver) = resultado de la autoliquidación (01586) o, si no está, cuota diferencial (00611)
+function revisar200(cas) {
+  const ref = cas['1586'] !== undefined ? cas['1586'] : cas['611'];
+  if (ref !== undefined && (cas['621'] === undefined || Math.abs(cas['621'] - ref) >= 0.01)) cas['621'] = ref;
+  return cas;
+}
+
+// todo lo que se guarda en Presentados para un 200 leído: {cuota, res, est200, bin}
+function leer200(pags, ej) {
+  const L = lineasDePags(pags), est200 = estructura200(L), cas = revisar200(casLiquidacion200(est200)), bin = leerBinPdf(L, ej);
+  return { cuota: cas['562'], res: cas['621'], est200, bin };
+}
+
+  function periodo202(t, nombre) {
+    const n = String(nombre || '').toUpperCase().replace(/[_.]/g, ' '), tt = String(t || '').replace(/\s+/g, ' ');
+    const f = /(?:^|[^0-9A-Z])([1-3])\s?P(?:[^0-9A-Z]|$)/.exec(n) || (/\b(1|2|3)\s?(?:ER|O|º)?\s*(?:PAGO|PERIODO)\b/.exec(n));
+    if (f) return `${f[1]}P`;
+    if (/\bABRIL\b/.test(n)) return '1P';
+    if (/\bOCTUBRE\b/.test(n)) return '2P';
+    if (/\bDICIEMBRE\b/.test(n)) return '3P';
+    const d = /(?:realizada el|presentada el d[ií]a|fecha de presentaci[oó]n)\D{0,6}(\d\d)[-/](\d\d)[-/](20\d\d)/i.exec(tt);
+    if (d) { const mes = +d[2]; return mes <= 7 ? '1P' : mes <= 11 ? '2P' : '3P'; }
+    const e = /Per[ií]odo\W{0,12}([1-3])\s?P\b/i.exec(tt);
+    return e ? `${e[1]}P` : '';
+  }
+return{lineasPagina,casillasPDF,valoresPresentado,cabeceraPresentado,leer200,periodo202}})();
+const PRE_GR = [
+    { t: 'Retenciones · 111, 115 y 123', tipo: 'per', ms: [
+      ['111', [['base', 'Base Imponible', '02+05'], ['retN', 'Retenciones Nóminas', '03+06'], ['baseP', 'Bases Profesionales', '08'], ['retP', 'Retenciones Profesionales', '09']]],
+      ['115', [['base', 'Bases Alquileres', '02'], ['ret', 'Retenciones Alquileres', '03']]],
+      ['123', [['based', 'Base dividendos', '04'], ['retd', 'Retenciones dividendos', '07'], ['baser', 'Base resto de rentas', '05'], ['retr', 'Retenciones resto de rentas', '08'],
+        ['base', 'Base total', '06'], ['ret', 'Retenciones total', '09']]]] },
+    { t: 'IVA · 303, 349 e Intrastat', tipo: 'per', ms: [
+      ['303', [['res', 'Resultado IVA', '46'], ['adu', 'IVA Aduanas', '77'], ['comp', 'IVA Compensar', '110'], ['apl', 'Cuotas Compensar Aplicadas', '78'],
+        ['c87', 'Cuotas a compensar para periodos posteriores', '87'], ['liq', 'Resultado liquidación', '71']]],
+      ['349', [['imp', 'Importe operaciones', '02'], ['E', 'Entregas (clave E)', 'E'], ['A', 'Adquisiciones (clave A)', 'A'], ['S', 'Servicios prestados (clave S)', 'S'],
+        ['I', 'Servicios adquiridos (clave I)', 'I'], ['rect', 'Importe rectificaciones', '04']]],
+      ['INT', [['exp', 'Expediciones (distribuciones) · importe', 'EXP'], ['kgE', 'Expediciones · masa neta kg', 'KGE'], ['int', 'Introducciones (llegadas) · importe', 'INT'], ['kgI', 'Llegadas · masa neta kg', 'KGI']]]] },
+    { t: 'Anuales · 180, 190, 193, 200, 202 y 232', tipo: 'ano', ms: [
+      ['180', [['base', 'Bases Alquileres', '02'], ['ret', 'Retenciones Alquileres', '03']]],
+      ['190', [['base', 'Importe total de las percepciones relacionadas', '02'], ['retN', 'Importe total de las retenciones e ingresos a cuenta relacionados', '03']]],
+      ['193', [['base', 'Bases Intereses + dividendos', '02'], ['ret', 'Retenciones Intereses', '03']]],
+      ['200', [['cuota', 'Cuota Íntegra', '00562'], ['res', 'A devolver / A ingresar', '00621']]],
+      ['232', [['ing', 'Total ingresos (I)', 'ING'], ['pag', 'Total pagos (P)', 'PAG'], ['nreg', 'Nº registros', 'NREG']]],
+      ['202', [['res', 'A devolver / A ingresar', '34']], 'p202']] },
+    { t: 'Impuestos especiales · 583, 592 y A22', tipo: 'per', ms: [
+      ['583', [['base', 'Base imponible', ''], ['cuota', 'Cuota íntegra', ''], ['pagos', 'Pagos fraccionados anteriores', ''], ['res', 'A ingresar / A devolver', '']], 'p583'],
+      ['592', [['kg', 'Cantidad kg (2)', '2'], ['base', 'Base imponible kg (3)', '3'], ['cuota', 'Cuota íntegra (5)', '5'], ['ded', 'Deducción (6)', '6'], ['res', 'Cuota íntegra total a ingresar (8)', '8']]],
+      ['A22', [['imp', 'Importe solicitado', 'IMP'], ['kgV', 'Kg no reciclado vendido', 'KGV'], ['qV', 'Unidades vendidas', 'QV'], ['sop', 'IIEE soportado en adquisiciones', 'SOP']], 'pq']] },
+  ];
+const PRE_MES=['ENERO','FEBRERO','MARZO','ABRIL','MAYO','JUNIO','JULIO','AGOSTO','SEPTIEMBRE','OCTUBRE','NOVIEMBRE','DICIEMBRE'];
+let PRE={d:0,h:0,ver:'todos',msg:['',0],anios:[],pidiendo:false,leyendo:false};
+// «MOD 303 09 EMPRESA 2026.pdf», «MOD 202 1P EMPRESA 2026.pdf», «MOD 190 EMPRESA 2026.pdf», «EXPORTACIONES UE EMPRESA ABRIL 2026.pdf»
+function preNombre(n){const s=String(n).replace(/\.pdf$/i,'').trim();let m;
+ if(m=/^(EXPORTACIONES|IMPORTACIONES) UE (.+?) (ENERO|FEBRERO|MARZO|ABRIL|MAYO|JUNIO|JULIO|AGOSTO|SEPTIEMBRE|OCTUBRE|NOVIEMBRE|DICIEMBRE) (20\d\d)/i.exec(s))return{modelo:'INT',per:String(PRE_MES.indexOf(m[3].toUpperCase())+1).padStart(2,'0'),emp:m[2],ej:+m[4]};
+ if(m=/^MOD\s+([A-Z]?\d{2,3})\s+(?:(\d{1,2}[TP]|0A|\d{2})\s+)?(.+?)\s+(20\d\d)\b/i.exec(s))return{modelo:m[1].toUpperCase(),per:(m[2]||'').toUpperCase(),emp:m[3],ej:+m[4]};
+ return null}
+// periodo según el tipo de empresa: pyme = trimestres, gran empresa = meses
+const prePerEf=(e,per)=>e&&e.tipo==='PYME'?(/^\d\d$/.test(per)?Math.ceil(+per/3)+'T':per):(/^[1-4]T$/.test(per)?String(+per[0]*3).padStart(2,'0'):per);
+const preV=(e,ej,m,p,c)=>(((e.prs||{})[ej]||{})[m+'|'+p]||{})[c];
+const preMan=(e,ej,m,p,c)=>!!(((e.prsM||{})[ej]||{})[m+'|'+p+'|'+c]);
+async function preLeeUno(pdfjs,e,f){
+ const r=await fetch(SRV_URL+'/api/imp/fichero?r='+encodeURIComponent(f.r),{cache:'no-store'});if(!r.ok)throw new Error('no se pudo abrir el PDF');
+ const doc=await pdfjs.getDocument({data:new Uint8Array(await r.arrayBuffer())}).promise,pags=[],out=[];
+ for(let p=1;p<=doc.numPages;p++){const tc=await(await doc.getPage(p)).getTextContent(),its=tc.items.map(i=>({x:i.transform[4],y:i.transform[5],str:i.str}));pags.push(its);out.push('--- página '+p+' ---',...PRE_LEC.lineasPagina(its))}
+ const t=out.join('\n'),h=PRE_LEC.cabeceraPresentado(t),x=f.x;
+ const modelo=h.modelo||x.modelo||'';if(!modelo)return{ok:false,txt:'no se reconoce el modelo'};
+ const ejDecl=h.ej||x.ej||f.anio;
+ const ej=['200','232'].includes(modelo)?(Number((/(?:realizada el|presentada el d[ií]a):?\s*\d\d-\d\d-(20\d\d)/i.exec(t)||[])[1])||ejDecl+1):ejDecl;
+ let per=h.per||'';
+ if(modelo==='202')per=PRE_LEC.periodo202(t,f.n);
+ if(modelo==='INT'&&!per)per=x.per;
+ if(!per&&!['180','190','193','200','232'].includes(modelo))per=x.per||'';
+ if(['180','190','193','200','232'].includes(modelo))per='A';
+ else if(!['583','202','A22'].includes(modelo)&&per)per=prePerEf(e,per);
+ const val=PRE_LEC.valoresPresentado(modelo,PRE_LEC.casillasPDF(pags),t);
+ if(modelo==='200'){const x2=PRE_LEC.leer200(pags,ejDecl);if(x2){if(x2.cuota!==undefined)val.cuota=x2.cuota;if(x2.res!==undefined)val.res=x2.res}}
+ if(!Object.keys(val).length)return{ok:false,txt:`modelo ${modelo} · ${ej} · ${per||'—'} · sin casillas reconocidas (rellénalas a mano)`};
+ const k=modelo+'|'+(per||'A'),man=((e.prsM||{})[ej])||{},nuevo={};
+ for(const c of Object.keys(val))if(!man[k+'|'+c])nuevo[c]=val[c];
+ const dest=((e.prs??={})[ej]??={});dest[k]={...(dest[k]||{}),...nuevo};
+ ((e.prsPdf??={})[ej]??={})[k]={r:f.r,n:f.n};
+ return{ok:true,txt:`modelo ${modelo} · ${ej} · ${per||'—'} · ${Object.entries(val).slice(0,4).map(([c,v])=>c+' '+fnum(v)).join(', ')}`}}
+async function preLee(){
+ const e=empActiva();if(!e||PRE.leyendo)return;
+ if(!SRV_S){PRE.msg=['Esta tarjeta necesita el servidor local encendido (Iniciar servidor Conta.bat): es el que lee la carpeta IMPUESTOS EMPRESAS.',1];return pintaPre()}
+ const d=Math.min(PRE.d,PRE.h),h=Math.max(PRE.d,PRE.h),lista=[];
+ PRE.leyendo=true;PRE.msg=['Buscando los PDF…',0];pintaPre();
+ try{for(let y=d;y<=h;y++){const r=await fetch(SRV_URL+'/api/imp/lista?anio='+y,{cache:'no-store'});if(!r.ok)continue;for(const f of await r.json()){const x=preNombre(f.n);if(x&&normEmp(x.emp)===normEmp(e.nombre))lista.push({...f,anio:y,x})}}}
+ catch(er){PRE.leyendo=false;PRE.msg=['No se pudo leer la carpeta: '+er.message,1];return pintaPre()}
+ if(!lista.length){PRE.leyendo=false;PRE.msg=[`No hay PDF de ${e.nombre} en ${d===h?d:d+' a '+h}.`,1];return pintaPre()}
+ let pdfjs;try{pdfjs=await rlcPdfjs()}catch(er){PRE.leyendo=false;PRE.msg=['No se ha podido abrir el lector de PDF. Abre la app desde el servidor (Iniciar servidor Conta.bat) o desde la web, no como archivo suelto.',1];return pintaPre()}
+ PRE.msg=[`Leyendo ${lista.length} PDF…`,0];pintaPre();
+ PROG.lote=false;progIni(lista.length);PROG.lote=true;
+ const res=[];let n=0;
+ try{for(const f of lista){
+   let r;try{r=await preLeeUno(pdfjs,e,f)}catch(er){r={ok:false,txt:er.message}}
+   res.push({name:f.n,ok:r.ok,txt:r.txt});
+   if(++n%25===0)save();
+   PROG.lote=false;await progPaso();PROG.lote=true}}
+ finally{PROG.lote=false;progFin();save();PRE.leyendo=false}
+ const ok=res.filter(x=>x.ok).length;
+ RESC.filas=res;RESC.abierta=true;resPinta();
+ PRE.msg=[`${ok} PDF leídos · ${res.length-ok} no incorporados (${d===h?d:d+' a '+h}).`,ok?0:1];pintaPre()}
+const preUrlPdf=r=>(SRV_URL||'')+'/api/imp/fichero?r='+encodeURIComponent(r);
+const PRE_CSS=`<style>.pre-g{border:1px solid #1a73e8;background:rgba(232,240,254,.25);border-radius:14px;padding:8px;margin:0 0 10px}.pre-gh{font-weight:600;color:#0b3d91;margin:0 4px 6px}.pre-y{margin:6px 4px 4px;color:#5c6f99;font-size:12px}.pre-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px}.pre-t{flex:1 1 380px;border:1px solid #c9d3e3;border-radius:12px;overflow:hidden;background:#fff}.pre-t table{width:100%;border-collapse:collapse;font-size:12px}.pre-t th{background:#e8f0fe;color:#0b3d91;font-weight:600;padding:4px 6px;text-align:right;vertical-align:bottom}.pre-t th small{display:block;font-weight:400;color:#5c6f99;font-size:10px}.pre-t th.pp,.pre-t td.pp{text-align:left;white-space:nowrap}.pre-t th.mh{text-align:left;font-size:13px}.pre-t td{padding:2px 6px;text-align:right}.pre-t tr.tt td{background:#e4f5ec;font-weight:600;color:#0d5c28;padding:4px 6px}.pre-t input{width:100%;box-sizing:border-box;border:1px solid transparent;border-radius:8px;text-align:right;font:inherit;padding:1px 5px;background:transparent;color:inherit}.pre-t input:focus{border-color:#1a73e8;background:#fff;outline:none}.pre-t input.ed{background:#fff6cf;border-color:#f2c200}.pre-bar{border:1px solid #1a73e8;background:#e8f0fe;border-radius:14px;padding:9px 12px;margin:0 0 8px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;color:#0b3d91}.pre-bar select{border:2px solid #1a73e8;border-radius:12px;background:#fff;color:#0b3d91;font-weight:600;padding:3px 8px}.pre-bar button{margin-left:auto;border:1px solid #1a73e8;background:#fff;border-radius:99px;padding:5px 14px;font-weight:600;color:#0b3d91;cursor:pointer}.pre-bar button[disabled]{opacity:.5;cursor:default}.pre-t tr[data-prea]{cursor:pointer}</style>`;
+function pintaPre(){const e=empActiva(),el=document.getElementById('pmodc');
+ if(!e){el.innerHTML='<h2>Liquidaciones presentadas</h2><p class="msg">Crea y activa una empresa en Configuración → Crear empresa.</p>';return}
+ const ejA=+A.ejercicio||new Date().getFullYear();if(!PRE.d){PRE.d=PRE.h=ejA}
+ if(!PRE.anios.length&&!PRE.pidiendo){PRE.pidiendo=true;fetch(SRV_URL+'/api/imp/anios',{cache:'no-store'}).then(r=>r.json()).then(a=>{PRE.anios=a;if(MOD.id==='PRE')pintaPre()}).catch(()=>{})}
+ const ys=PRE.anios.length?PRE.anios:[...Array(11)].map((_,i)=>ejA-10+i),pyme=e.tipo==='PYME';
+ const sel=(k,v)=>`<select data-prese="${k}">${ys.map(y=>`<option value="${y}"${+v===y?' selected':''}>${y}</option>`).join('')}</select>`;
+ const R=e.prs||{},anios=PRE.ver==='todos'?[...new Set([...Object.keys(R).map(Number),ejA])].sort((a,b)=>b-a):[+PRE.ver];
+ const verOps=`<select data-prese="ver"><option value="todos"${PRE.ver==='todos'?' selected':''}>Todos</option>${[...new Set([...Object.keys(R).map(Number),ejA])].sort((a,b)=>b-a).map(y=>`<option value="${y}"${PRE.ver==y?' selected':''}>${y}</option>`).join('')}</select>`;
+ const pers=(tipo,y)=>tipo==='p202'?[['1P','Abril (1P)'],['2P','Octubre (2P)'],['3P','Diciembre (3P)']]:tipo==='pq'?['1T','2T','3T','4T'].map(q=>[q,q+' trimestre']):tipo==='p583'?[['3T',`3T ${y} · enero–septiembre`,y],['0A',`Anual 0A ${y-1} · enero–diciembre`,y-1]]:pyme?['1T','2T','3T','4T'].map(q=>[q,q+' trimestre']):MESES_ES.map((m,i)=>[String(i+1).padStart(2,'0'),m[0].toUpperCase()+m.slice(1)]);
+ const celda=(yy,m,p,c)=>{const v=preV(e,yy,m,p,c),ed=preMan(e,yy,m,p,c);return `<td><input data-prec="${m}|${p}|${c}|${yy}" class="${ed?'ed':''}" value="${v===undefined?'':fnum(v)}" placeholder="—"></td>`};
+ const tablaM=(m,cols,tipo,y)=>{
+  const filas=tipo==='ano'?anios.map(a=>[String(a),a,'A']):pers(tipo,y).map(([p,l,yy])=>[l,yy??y,p]);
+  const cuerpo=filas.map(([l,yy,p])=>`<tr data-prea="${m}|${p}|${yy}" title="Doble clic: abrir el PDF presentado de este periodo"><td class="pp">${esc(l)}</td>${cols.map(([c])=>celda(yy,m,p,c)).join('')}</tr>`).join('');
+  const tot=tipo==='ano'||tipo==='p583'?'':`<tr class="tt"><td class="pp">Total ${y}</td>${cols.map(([c])=>`<td>${fnum(pers(tipo,y).reduce((a,[p])=>a+(Number(preV(e,y,m,p,c))||0),0))}</td>`).join('')}</tr>`;
+  return `<div class="pre-t"><table><thead><tr><th class="mh" colspan="${cols.length+1}">${m==='INT'?'INTRASTAT':m==='200'?'MODELO 200 · IS':'MODELO '+m}</th></tr><tr><th class="pp">${tipo==='ano'?'Ejercicio':'Periodo'}</th>${cols.map(([,l,c])=>`<th>${esc(l)}<small>${c===''?'a mano':/^[EASI]$/.test(c)?'suma clave '+c:'casilla '+c}</small></th>`).join('')}</tr></thead><tbody>${cuerpo}${tot}</tbody></table></div>`};
+ const grupos=PRE_GR.map(g=>`<section class="pre-g"><div class="pre-gh">${esc(g.t)}</div>${g.tipo==='ano'?`<div class="pre-row">${g.ms.map(([m,cols,t])=>tablaM(m,cols,t??'ano',ejA)).join('')}</div>`
+  :anios.map(y=>`<div class="pre-y">Ejercicio ${y} · ${pyme?'trimestral':'mensual'}</div><div class="pre-row">${g.ms.map(([m,cols,t])=>tablaM(m,cols,t??g.tipo,y)).join('')}</div>`).join('')}</section>`).join('');
+ const nPdf=Object.values(e.prsPdf||{}).reduce((a,o)=>a+Object.keys(o).length,0);
+ el.innerHTML=`${PRE_CSS}<h2>Liquidaciones presentadas · ${esc(e.nombre)}</h2>
+  <div class="pre-bar"><b>Años a leer</b><span>Desde ${sel('d',PRE.d)}</span><span>hasta ${sel('h',PRE.h)}</span><span style="font-size:11.5px;opacity:.85">Carpeta IMPUESTOS EMPRESAS\\&lt;año&gt; · ${pyme?'Pyme (trimestral)':'Gran empresa (mensual)'}</span><button data-preleer="1"${PRE.leyendo?' disabled':''}>⟳ Leer las casillas de los PDF de ${Math.min(PRE.d,PRE.h)===Math.max(PRE.d,PRE.h)?PRE.d:Math.min(PRE.d,PRE.h)+' a '+Math.max(PRE.d,PRE.h)}</button></div>
+  <p class="msg ${PRE.msg[1]?'err':''}">${esc(PRE.msg[0])||'Importes de las declaraciones presentadas, con las casillas de cada modelo. Elige los años y pulsa el botón: se leen modelo, periodo y casillas de los PDF y se rellenan solos. También puedes escribirlos o corregirlos a mano (la celda queda en amarillo y al volver a leer no se pisa). Doble clic en un periodo abre su PDF.'}</p>
+  <div style="display:flex;gap:10px;align-items:center;margin:2px 4px 8px;color:#5c6f99;font-size:12px"><span>Ver ${verOps}</span><span>${nPdf} PDF leídos y enlazados</span></div>${grupos}`}
+function preClick(t){if(t.closest('[data-preleer]'))return preLee()}
+function preChange(t){const e=empActiva();
+ if(t.dataset&&t.dataset.prese){const k=t.dataset.prese;PRE[k]=k==='ver'?t.value:+t.value;return pintaPre()}
+ if(t.dataset&&t.dataset.prec&&e){const [m,p,c,ej]=t.dataset.prec.split('|'),k=m+'|'+p,v=t.value.trim();
+  const dest=((e.prs??={})[+ej]??={}),man=((e.prsM??={})[+ej]??={});
+  if(v===''){if(dest[k]){delete dest[k][c];if(!Object.keys(dest[k]).length)delete dest[k]}delete man[k+'|'+c]}
+  else{const n=parseES(v);if(isNaN(n))return pintaPre();(dest[k]??={})[c]=n;man[k+'|'+c]=1}
+  save();pintaPre()}}
+pmod.addEventListener('dblclick',ev=>{if(MOD.id!=='PRE')return;const tr=ev.target.closest&&ev.target.closest('[data-prea]'),e=empActiva();if(!tr||!e)return;
+ const [m,p,ej]=tr.dataset.prea.split('|'),x=(((e.prsPdf||{})[+ej]||{})[m+'|'+p]);
+ if(x&&x.r)return void window.open(preUrlPdf(x.r),'_blank');
+ PRE.msg=[`No hay PDF leído del modelo ${m} de este periodo: pulsa «Leer las casillas de los PDF».`,1];pintaPre()});
+
 function cerrarMod(){pmod.classList.remove('show');document.getElementById('back').style.opacity=VISTA<0?.3:1}
 pmod.addEventListener('dragover',ev=>{if(MOD.id==='INT'||MOD.id==='NOM'||MOD.id==='RLC')ev.preventDefault()});pmod.addEventListener('drop',ev=>{if(MOD.id==='INT'||MOD.id==='NOM'||MOD.id==='RLC'){ev.preventDefault();if(ev.dataTransfer.files.length)(MOD.id==='NOM'?LOTES.nom:MOD.id==='RLC'?LOTES.rlc:LOTES.int)([...ev.dataTransfer.files])}});
 pmod.addEventListener('click',ev=>{if(ev.target===pmod)return cerrarMod();const t=ev.target,em=empActiva();if(t.closest&&t.closest('[data-exp]'))return drDescarga();if(MOD.id==='TAR'){const b=t.closest&&t.closest('[data-tarl]');if(b&&!b.disabled)tarLanza(b.dataset.tarl);return}if(!em)return;const reg=modReg(em),ej=+A.ejercicio;
 
+ if(MOD.id==='PRE')return preClick(t);
  if(MOD.id==='RLC'){if(t.closest('#rlcdrop'))return document.getElementById('rlcfile').click();const dr=t.closest('[data-rlcdel]');if(dr&&em){delete (em.rlc||{})[dr.dataset.rlcdel];save();pintaRlc()}return}
  if(MOD.id==='NOM'){if(t.closest('#nomdrop'))return document.getElementById('nomfile').click();const dn=t.closest('[data-nomdel]');if(dn&&em){delete (em.nom||{})[dn.dataset.nomdel];save();pintaNom()}return}
  if(MOD.id==='INT'){if(t.closest('#intdrop'))return document.getElementById('intfile').click();const xe=t.closest('[data-intexp]');if(xe)return exportaInt(xe.dataset.intexp);if(t.dataset.intmas){INT.lim+=500;return pintaInt()}if(t.dataset.intdel){if(confirm('¿Borrar el Intrastat cargado de esta empresa?')){LIBS.INT=[];INT.per='';save();pintaInt()}}return}
@@ -1936,7 +2316,8 @@ pmod.addEventListener('click',ev=>{if(ev.target===pmod)return cerrarMod();const 
  const d=t.closest('[data-d349]');if(d){const[l,i]=d.dataset.d349.split('§');if(l==='o'){if(!(reg.ops&&reg.ops.length))reg.ops=op349Auto(em,ej,MOD.per);reg.ops.splice(+i,1);if(!reg.ops.length)reg.ops=[{pais:'',nif:'',nombre:'',clave:'E',base:0}].slice(1)}else reg.rec.splice(+i,1);save();return pintaMod()}});
 pmod.addEventListener('change',ev=>{const t=ev.target,em=empActiva();
   if(MOD.id==='TAR'){const i=t.closest&&t.closest('[data-tarv]');if(i){if(i.dataset.tarv==='emp'){TAR.emp=i.value;return pintaTar()}TAR.vals[i.dataset.tarv]=i.value}return}
- if(MOD.id==='NAN'){if(t.id==='nanper'){NAN.per=t.value;return pintaNomAnual()}if(t.id==='nanej'){NAN.ej=+t.value;return pintaNomAnual()}return}
+ if(MOD.id==='PRE')return preChange(t);
+  if(MOD.id==='NAN'){if(t.id==='nanper'){NAN.per=t.value;return pintaNomAnual()}if(t.id==='nanej'){NAN.ej=+t.value;return pintaNomAnual()}return}
  if(MOD.id==='RLC'){if(t.id==='rlcfile'&&t.files.length)return LOTES.rlc(archivosDe(t));return}
  if(MOD.id==='NOM'){if(t.id==='nomfile'&&t.files.length)return LOTES.nom(archivosDe(t));if(t.id==='nommes'){NOM.mes=t.value;return pintaNom()}if(t.dataset&&t.dataset.cn&&em){(em.ctasNom??={})[t.dataset.cn]=t.value.trim()||CTAS_NOM_DEF[t.dataset.cn][0];save();return pintaNom()}return}
  if(MOD.id==='INT'){if(t.dataset&&t.dataset.intop&&em){(em.intr??={})[t.dataset.intop]=t.value.trim();save();return}if(t.id==='intfile'&&t.files.length)return LOTES.int(archivosDe(t));if(t.id==='sint'){INT.per=t.value;INT.lim=300;return pintaInt()}return}
