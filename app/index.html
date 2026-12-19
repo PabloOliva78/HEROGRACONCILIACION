@@ -290,7 +290,7 @@ function pintaArbol(){
  const e=empActiva(),cl=(h,c)=>h.replace('class="c ','class="c '+c+' '),kc=h=>cl(h,'k');
  const row0=BLOQUES.map((b,i)=>cl(cardB(b,i),i===VISTA?'sel':'dim'));
  const mods=BLOQUES[VISTA].h.map(m=>{const h=kc(card(m)),sm=SUBMAP[m[0]];return !SUBV||!sm?h:cl(h,sm===SUBV?'sel':'dim')});
- const items=(!SUBV?[]:SUBS[SUBV]?SUBS[SUBV].map(card):SUBV==='auto'?AUTOS.map(cardM):SUBV==='info'?INFOS.map(cardM):SUBV==='cuentas'?(e?[...(ordenaCtas(e).cuentas||[]).map((c,j)=>cardC(c,j)),`<div class="c on" data-cta-edit="1"><h3>Editar cuentas</h3><div class="f"><i>＋</i><span><b>Añadir, quitar o cambiar</b></span></div></div>`]:[`<div class="c off"><h3>Sin empresa activa</h3><div class="f"><i>!</i><span><b>Crea una en Configuración</b></span></div></div>`]):[]).map(kc);
+ const items=(!SUBV?[]:SUBS[SUBV]?SUBS[SUBV].map(card):SUBV==='auto'?AUTOS.map(cardM):SUBV==='info'?INFOS.map(cardM):SUBV==='cuentas'?(e?[...(ordenaCtas(e).cuentas||[]).map((c,j)=>cardC(c,j))]:[`<div class="c off"><h3>Sin empresa activa</h3><div class="f"><i>!</i><span><b>Crea una en Configuración</b></span></div></div>`]):[]).map(kc);
  wall.classList.add('few','tree');wall.classList.remove('compact');
  wall.innerHTML=`<div class="row">${row0.join('')}</div><svg class="tsvg"></svg>${mods.join('')}${items.join('')}`;
  cards=[];T=x=0;TY=Y=0;
@@ -335,7 +335,7 @@ function pintaMuro(){
  if(VISTA>=0)return pintaArbol();
  ARB={v:-1,s:''};wall.classList.remove('tree');
  const e=empActiva();
- const items=VISTA<0?BLOQUES.map(cardB):SUBS[SUBV]?SUBS[SUBV].map(card):SUBV==='auto'?AUTOS.map(cardM):SUBV==='info'?INFOS.map(cardM):SUBV==='cuentas'?(e?[...(ordenaCtas(e).cuentas||[]).map((c,j)=>cardC(c,j)),`<div class="c on" data-cta-edit="1"><h3>Editar cuentas</h3><div class="f"><i>＋</i><span><b>Añadir, quitar o cambiar</b></span></div></div>`]:[`<div class="c off"><h3>Sin empresa activa</h3><div class="f"><i>!</i><span><b>Crea una en Configuración</b></span></div></div>`]):BLOQUES[VISTA].h.map(card);
+ const items=VISTA<0?BLOQUES.map(cardB):SUBS[SUBV]?SUBS[SUBV].map(card):SUBV==='auto'?AUTOS.map(cardM):SUBV==='info'?INFOS.map(cardM):SUBV==='cuentas'?(e?[...(ordenaCtas(e).cuentas||[]).map((c,j)=>cardC(c,j))]:[`<div class="c off"><h3>Sin empresa activa</h3><div class="f"><i>!</i><span><b>Crea una en Configuración</b></span></div></div>`]):BLOQUES[VISTA].h.map(card);
  wall.classList.add('few');wall.classList.toggle('compact',items.length>6);
  // varias filas centradas, de hasta 6 tarjetas, repartidas por igual
  const nf=Math.ceil(items.length/6),per=Math.ceil(items.length/nf);
