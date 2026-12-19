@@ -241,7 +241,7 @@ const BLOQUES=[
  {n:'Fiscal',d:'IVA y modelos',ic:'FI',h:[['Libros SII','Emitidas y recibidas','LS',1],['Autoliquidaciones','303, 111, 115, 123, 202, 349','AU',1],['Informativas','180, 190, 193, 232, Intrastat','IN',1],['Calendario fiscal','Plazos y estado','CF',1]]},
  {n:'Laboral',d:'Nóminas y personal',ic:'LA',h:[['Nómina mes','Resumen contable de nómina','NM',1],['Nómina anual','Cuadrante por mes y concepto','NA',1],['RLC Liquidación de cotizaciones','Seguridad Social por mes','RL',1]]},
  {n:'Conciliación',d:'Cruces y control',ic:'CN',h:[['Fiscales','Conciliación de impuestos','CF',1],['Laborales','Conciliación de nóminas y seguros sociales','CL',1],['Contables','Conciliación de cuentas','CC',1]]},
- {n:'Configuración',d:'Empresa y accesos',ic:'CF',h:[['Empresa','Empresas dadas de alta','EM',1],['Crear empresa','Alta de empresa','CE',1],['Ajustes','Ejercicio y moneda','AJ',1]]}
+ {n:'Configuración',d:'Empresa y accesos',ic:'CF',h:[['Empresa','Empresas dadas de alta','EM',1],['Crear empresa','Alta de empresa','CE',1],['Ajustes','Ejercicio y moneda','AJ',1],['Tareas','Tareas de D365 de la empresa','TA',1]]}
 ];
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const card=m=>`<div class="c ${m[3]?'on':'off'}" ${m[3]?`data-open="${m[0]}"`:'title="Próximamente"'}><h3>${m[0]}</h3><div class="f"><i>${m[2]}</i><span><b>${m[1]}</b></span></div></div>`;
@@ -301,7 +301,7 @@ wall.addEventListener('click',e=>{if(moved>=6)return;
  const mo=e.target.closest('[data-mod]');if(mo)return abrirMod(mo.dataset.mod);
  const ca=e.target.closest('[data-cta]');if(ca)return abrirExt(+ca.dataset.cta);
  if(e.target.closest('[data-cta-edit]'))return abrirCta();
- const c=e.target.closest('[data-open]');if(c)c.dataset.open==='Ajustes'?abrir():c.dataset.open==='Crear empresa'?abrirEmp():c.dataset.open==='Empresa'?abrirVer():c.dataset.open==='Calendario fiscal'?abrirObl():c.dataset.open==='Cuentas contables'?(SUBV='cuentas',pintaMuro()):c.dataset.open==='Libros SII'?(SUBV='sii',pintaMuro()):c.dataset.open==='Libros IVA'?(SUBV='iva',pintaMuro()):c.dataset.open==='Autoliquidaciones'?(SUBV='auto',pintaMuro()):c.dataset.open==='Informativas'?(SUBV='info',pintaMuro()):NOMS.some(m=>m[0]===c.dataset.open)?abrirMod(NOMS.find(m=>m[0]===c.dataset.open)[2]):CONCS.some(m=>m[0]===c.dataset.open)?abrirMod(CONCS.find(m=>m[0]===c.dataset.open)[2]):/^Libro SII/.test(c.dataset.open)?abrirSii(c.dataset.open):c.dataset.open==='Modelo 303'?abrir303():abrirLib(c.dataset.open)});
+ const c=e.target.closest('[data-open]');if(c)c.dataset.open==='Ajustes'?abrir():c.dataset.open==='Crear empresa'?abrirEmp():c.dataset.open==='Empresa'?abrirVer():c.dataset.open==='Calendario fiscal'?abrirObl():c.dataset.open==='Cuentas contables'?(SUBV='cuentas',pintaMuro()):c.dataset.open==='Libros SII'?(SUBV='sii',pintaMuro()):c.dataset.open==='Libros IVA'?(SUBV='iva',pintaMuro()):c.dataset.open==='Autoliquidaciones'?(SUBV='auto',pintaMuro()):c.dataset.open==='Informativas'?(SUBV='info',pintaMuro()):c.dataset.open==='Tareas'?abrirMod('TAR'):NOMS.some(m=>m[0]===c.dataset.open)?abrirMod(NOMS.find(m=>m[0]===c.dataset.open)[2]):CONCS.some(m=>m[0]===c.dataset.open)?abrirMod(CONCS.find(m=>m[0]===c.dataset.open)[2]):/^Libro SII/.test(c.dataset.open)?abrirSii(c.dataset.open):c.dataset.open==='Modelo 303'?abrir303():abrirLib(c.dataset.open)});
 document.getElementById('cerrar').onclick=cerrar;
 panel.addEventListener('click',e=>{if(e.target===panel)cerrar()});
 form.addEventListener('submit',e=>{e.preventDefault();const d=Object.fromEntries(new FormData(form));A=Object.assign(A,d,{ejercicio:+d.ejercicio});save();pintaCab();document.getElementById('ok').textContent='Guardado'});
@@ -1241,6 +1241,7 @@ function pintaMod(){
  if(MOD.id==='NOM')return pintaNom();
  if(MOD.id==='NAN')return pintaNomAnual();
  if(MOD.id==='RLC')return pintaRlc();
+  if(MOD.id==='TAR')return pintaTar();
  if(!e){el.innerHTML=`<h2>${M[0]}</h2><p class="msg">Crea y activa una empresa en Configuración → Crear empresa.</p>`;return}
  if(CONCS.some(m=>m[2]===MOD.id)){el.innerHTML=`<h2>Conciliación · ${M[0]}</h2><div class="f303 ancho"><section class="s3"><h3><span>Identificación</span><em>Ejercicio ${ej}</em></h3><div class="idf"><label>NIF<input value="${esc(e.nif||'')}" readonly></label><label class="w">Apellidos y nombre o razón social<input value="${esc(e.nombre)}" readonly></label><label>Ejercicio<input value="${ej}" readonly></label></div></section></div>`;return}
  if(INFOS.some(m=>m[2]===MOD.id))return pintaInf();
@@ -1724,6 +1725,52 @@ function pintaRlc(){const e=empActiva(),el=document.getElementById('pmodc');
  <div class="f303 ancho" style="max-width:none"><section class="s3"><h3><span>Liquidación de cotizaciones por mes</span><em>RLC · Tesorería General de la Seguridad Social</em></h3>
  <div class="drop" id="rlcdrop">Suelta aquí los PDF del RLC, o haz clic para elegirlos<input type="file" id="rlcfile" accept=".pdf,application/pdf" hidden multiple></div>
  ${ms.length?`<div class="tw" style="margin-top:8px"><table class="dl"><thead><tr><th>Periodo</th><th>Cuenta de cotización</th><th class="n">Trabajadores</th><th class="n">Cuota bruta</th><th class="n">Descuentos</th><th class="n">A pagar</th><th></th></tr></thead><tbody>${filas}</tbody></table></div>`:'<p class="msg">Esta empresa aún no tiene RLC cargados.</p>'}</section></div>`}
+// Tareas de D365 (Configuración › Tareas): lanzan en el servicio local del PC (servidor-d365.js, 127.0.0.1:47831) las mismas tareas que «Ejecutar tareas» de ContaGestión, solo para la empresa elegida
+const D365URL='http://127.0.0.1:47831',CIF_INTRA=new Set(['A18341404','B18361329','B91428995']);
+const TAR={emp:'',vals:{},jobs:{},timer:null};
+const tarP2=n=>String(n).padStart(2,'0'),tarIso=d=>`${d.getFullYear()}-${tarP2(d.getMonth()+1)}-${tarP2(d.getDate())}`;
+function tarDef(){const h=new Date(),ma=`${h.getFullYear()}-${tarP2(h.getMonth()+1)}`,a=new Date(h.getFullYear(),h.getMonth()-1,1),mp=`${a.getFullYear()}-${tarP2(a.getMonth()+1)}`,lu=new Date(h);lu.setDate(h.getDate()-((h.getDay()+6)%7)-7);const dom=new Date(lu);dom.setDate(lu.getDate()+6);
+ return[
+ {id:'libros',n:'Libros de IVA',d:'Repercutido y soportado del mes, desde D365 (crea el libro, lo descarga y lo borra; no toca los meses ya liquidados).',c:['mes'],mes:ma},
+ {id:'sii',n:'SII · libros registro',d:'Facturas emitidas y recibidas del periodo, de la Sede de la AEAT con el certificado de la empresa (solo consulta).',c:['mes'],mes:mp},
+ {id:'sumas',n:'Sumas y saldos',d:'Saldo de comprobación de D365 desde el 1 de enero hasta el último día del mes elegido.',c:['mes'],mes:mp},
+ {id:'pendientes',n:'Transacciones pendientes · proveedores',d:'Transacciones de proveedor abiertas de D365 con vencimiento hasta el último día del mes, en Excel (original y copia de trabajo).',c:['mes'],mes:mp},
+ {id:'cuentas',n:'Cuentas contables',d:'Mayor de las cuentas 465, 470, 472, 475, 476, 477, 631, 640 y 642 en PDF, entre dos fechas.',c:['desde','hasta'],desde:tarIso(lu),hasta:tarIso(dom)},
+ {id:'intrastat',n:'Intrastat',d:'Intrastat del mes, solo HER, ESP e HIS.',c:['mes'],mes:mp,solo:e=>CIF_INTRA.has(String(e.nif||'').toUpperCase())}]}
+const tarV=(t,c)=>TAR.vals[t.id+'|'+c]??t[c];
+const tarEmp=()=>EMP.find(x=>x.id===TAR.emp)||empActiva()||EMP[0];
+async function tarPide(ruta){const c=new AbortController(),t=setTimeout(()=>c.abort(),15000);
+ try{const r=await fetch(D365URL+ruta,{signal:c.signal});const o=await r.json().catch(()=>({}));if(!r.ok)throw new Error(o.error||'El servicio contestó '+r.status);return o}
+ catch(er){throw new Error(er.name==='AbortError'?'El servicio del PC no contestó a tiempo.':er.message==='Failed to fetch'?'No se pudo hablar con el servicio local del PC (127.0.0.1:47831). Solo funciona desde el PC del trabajo, con «Servidor D365 local» en marcha.':er.message)}
+ finally{clearTimeout(t)}}
+const tarPinta=()=>{if(MOD.id==='TAR'&&pmod.classList.contains('show'))pintaTar()};
+async function tarLanza(id){const e=tarEmp(),t=tarDef().find(x=>x.id===id);if(!e||!t)return;const k=e.id+'|'+id;
+ if(!e.nif){TAR.jobs[k]={estado:'error',motivo:'La empresa no tiene NIF/CIF en su ficha.',salida:[],ficheros:[]};return tarPinta()}
+ const q=new URLSearchParams({tarea:id,cif:String(e.nif).toUpperCase()});t.c.forEach(c=>q.set(c,tarV(t,c)));
+ TAR.jobs[k]={estado:'cola',salida:[],ficheros:[]};tarPinta();
+ try{const o=await tarPide('/lanzar?'+q);TAR.jobs[k].id=o.id;tarVigila()}
+ catch(er){TAR.jobs[k]={estado:'error',motivo:er.message,salida:[],ficheros:[]};tarPinta()}}
+function tarVigila(){clearTimeout(TAR.timer);const vivos=Object.entries(TAR.jobs).filter(([,j])=>j.id&&(j.estado==='cola'||j.estado==='en marcha'));if(!vivos.length)return;
+ TAR.timer=setTimeout(async()=>{let ch=false;
+  for(const[k,j]of vivos){try{const o=await tarPide('/trabajo?id='+j.id);if(o&&(o.estado!==j.estado||(o.salida||[]).length!==(j.salida||[]).length)){TAR.jobs[k]=o;ch=true}}catch(er){TAR.jobs[k]={...j,estado:'error',motivo:er.message};ch=true}}
+  if(ch)tarPinta();tarVigila()},4000)}
+function pintaTar(){const el=document.getElementById('pmodc');
+ if(!EMP.length){el.innerHTML='<h2>Tareas</h2><p class="msg">Crea una empresa en Configuración → Crear empresa.</p>';return}
+ if(!TAR.emp||!EMP.some(x=>x.id===TAR.emp))TAR.emp=(empActiva()||EMP[0]).id;
+ const e=tarEmp(),fh=ms=>new Date(ms).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'}),ts=tarDef().filter(t=>!t.solo||t.solo(e)),
+ sel=`<select data-tarv="emp" style="border:2px solid #1a73e8;background:#e8f0fe;color:#0b3d91;border-radius:12px;padding:6px 12px;font-weight:600;font-size:14px">${EMP.map(x=>`<option value="${esc(x.id)}"${x.id===e.id?' selected':''}>${esc(x.nombre)}${x.siglas?' ('+esc(x.siglas)+')':''}</option>`).join('')}</select>`;
+ const tarj=t=>{const j=TAR.jobs[e.id+'|'+t.id],vivo=j&&(j.estado==='cola'||j.estado==='en marcha'),
+  C=!j?['#c9d3e3','transparent','inherit']:j.estado==='hecho'?['#188038','#e4f5ec','#0d5c28']:j.estado==='error'?['#d93025','#fdecea','#8c1d14']:['#f2c200','#fff6cf','#7a5d00'];
+  const campos=t.c.map(c=>`<label style="font-size:12px;margin-right:8px;white-space:nowrap">${{mes:'Mes',desde:'Desde',hasta:'Hasta'}[c]} <input type="${c==='mes'?'month':'date'}" data-tarv="${t.id}|${c}" value="${esc(tarV(t,c))}"${vivo?' disabled':''} style="border:1px solid ${C[0]};border-radius:10px;padding:3px 8px;background:#fff"></label>`).join('');
+  let est='';
+  if(j&&j.estado==='cola')est='<div style="font-size:12px">⏳ En cola…</div>';
+  else if(j&&j.estado==='en marcha')est=`<div style="font-size:12px">⏳ En marcha desde las ${fh(j.inicio)}…</div><div style="font-size:11px">${esc(((j.salida||[]).slice(-1)[0]||'').replace(/^\S+ \[\w+\] /,'').slice(0,90))}</div>`;
+  else if(j&&j.estado==='hecho'){const fs=j.ficheros||[];est=`<div style="font-size:12px;font-weight:600">✓ Hecho a las ${fh(j.fin)}</div><div style="font-size:11.5px">${fs.length?fs.length+' archivo(s) en '+esc(j.carpeta||''):'Sin archivos nuevos (no había datos o ya estaba liquidado)'}</div>${fs.map(n=>`<div style="font-size:10.5px;word-break:break-all">${esc(String(n).split(/[\\/]/).pop())}</div>`).join('')}`}
+  else if(j&&j.estado==='error')est=`<div style="font-size:12px;font-weight:600">✖ ${esc(j.motivo||'No se pudo hacer')}</div>${(j.salida||[]).slice(-3).map(l=>`<div style="font-size:10.5px">${esc(String(l).slice(0,140))}</div>`).join('')}`;
+  return `<div style="border:1px solid ${C[0]};background:${C[1]};color:${C[2]};border-radius:14px;padding:11px;display:flex;flex-direction:column;gap:6px"><div style="font-weight:600">${esc(t.n)}</div><div style="font-size:11.5px;opacity:.85">${esc(t.d)}</div><div>${campos}</div>${est}<div><button type="button" class="pill" data-tarl="${t.id}"${vivo?' disabled':''}>${vivo?'En marcha…':'▶ Ejecutar ahora'}</button></div></div>`};
+ el.innerHTML=`<h2 style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">Tareas de D365 para ${sel}</h2><p class="msg">Cada botón lanza la tarea solo para esta empresa; para otra, cámbiala arriba. Abre D365 en este PC y deja los archivos en <b>G:\\Mi unidad\\LIBROS IVA D365</b> (las cuentas, en su subcarpeta <b>cuentas</b>; los pendientes de proveedores, en <b>pendientes</b>). Si hay otra descarga en marcha, espera su turno.</p>
+ <div class="f303 ancho" style="max-width:none"><section class="s3"><h3><span>Tareas</span><em>D365 · AEAT</em></h3><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;padding:8px">${ts.map(tarj).join('')}</div></section></div>
+ <p class="msg">Solo funciona desde el PC donde corre el servicio «Servidor D365 local». ${e.nif?'':'<b>Falta el NIF/CIF en la ficha de esta empresa.</b>'}</p>`}
 let NAN={ej:0,per:'ano'};
 function pintaNomAnual(){const e=empActiva(),el=document.getElementById('pmodc');
  if(!e){el.innerHTML='<h2>Nómina anual</h2><p class="msg">Crea y activa una empresa en Configuración → Crear empresa.</p>';return}
@@ -1861,7 +1908,7 @@ document.getElementById('panel').addEventListener('click',async ev=>{const id=ev
 function abrirMod(id){if(id==='303')return abrir303();MOD={id,per:'',msg:''};if(id==='INT')INT={per:'',msg:['',0],lim:300};pintaMod();pmod.classList.add('show');document.getElementById('back').style.opacity=1}
 function cerrarMod(){pmod.classList.remove('show');document.getElementById('back').style.opacity=VISTA<0?.3:1}
 pmod.addEventListener('dragover',ev=>{if(MOD.id==='INT'||MOD.id==='NOM'||MOD.id==='RLC')ev.preventDefault()});pmod.addEventListener('drop',ev=>{if(MOD.id==='INT'||MOD.id==='NOM'||MOD.id==='RLC'){ev.preventDefault();if(ev.dataTransfer.files.length)(MOD.id==='NOM'?LOTES.nom:MOD.id==='RLC'?LOTES.rlc:LOTES.int)([...ev.dataTransfer.files])}});
-pmod.addEventListener('click',ev=>{if(ev.target===pmod)return cerrarMod();const t=ev.target,em=empActiva();if(t.closest&&t.closest('[data-exp]'))return drDescarga();if(!em)return;const reg=modReg(em),ej=+A.ejercicio;
+pmod.addEventListener('click',ev=>{if(ev.target===pmod)return cerrarMod();const t=ev.target,em=empActiva();if(t.closest&&t.closest('[data-exp]'))return drDescarga();if(MOD.id==='TAR'){const b=t.closest&&t.closest('[data-tarl]');if(b&&!b.disabled)tarLanza(b.dataset.tarl);return}if(!em)return;const reg=modReg(em),ej=+A.ejercicio;
 
  if(MOD.id==='RLC'){if(t.closest('#rlcdrop'))return document.getElementById('rlcfile').click();const dr=t.closest('[data-rlcdel]');if(dr&&em){delete (em.rlc||{})[dr.dataset.rlcdel];save();pintaRlc()}return}
  if(MOD.id==='NOM'){if(t.closest('#nomdrop'))return document.getElementById('nomfile').click();const dn=t.closest('[data-nomdel]');if(dn&&em){delete (em.nom||{})[dn.dataset.nomdel];save();pintaNom()}return}
@@ -1873,6 +1920,7 @@ pmod.addEventListener('click',ev=>{if(ev.target===pmod)return cerrarMod();const 
  const a=t.closest('[data-a349]');if(a){if(a.dataset.a349==='auto'){reg.ops=[]}else if(a.dataset.a349==='o'){if(!(reg.ops&&reg.ops.length))reg.ops=op349Auto(em,ej,MOD.per);reg.ops.push({pais:'',nif:'',nombre:'',clave:'E',base:0})}else{(reg.rec??=[]).push({pais:'',nif:'',nombre:'',clave:'E',ej:ej,per:MOD.per,rect:0,ant:0})}save();return pintaMod()}
  const d=t.closest('[data-d349]');if(d){const[l,i]=d.dataset.d349.split('§');if(l==='o'){if(!(reg.ops&&reg.ops.length))reg.ops=op349Auto(em,ej,MOD.per);reg.ops.splice(+i,1);if(!reg.ops.length)reg.ops=[{pais:'',nif:'',nombre:'',clave:'E',base:0}].slice(1)}else reg.rec.splice(+i,1);save();return pintaMod()}});
 pmod.addEventListener('change',ev=>{const t=ev.target,em=empActiva();
+  if(MOD.id==='TAR'){const i=t.closest&&t.closest('[data-tarv]');if(i){if(i.dataset.tarv==='emp'){TAR.emp=i.value;return pintaTar()}TAR.vals[i.dataset.tarv]=i.value}return}
  if(MOD.id==='NAN'){if(t.id==='nanper'){NAN.per=t.value;return pintaNomAnual()}if(t.id==='nanej'){NAN.ej=+t.value;return pintaNomAnual()}return}
  if(MOD.id==='RLC'){if(t.id==='rlcfile'&&t.files.length)return LOTES.rlc(archivosDe(t));return}
  if(MOD.id==='NOM'){if(t.id==='nomfile'&&t.files.length)return LOTES.nom(archivosDe(t));if(t.id==='nommes'){NOM.mes=t.value;return pintaNom()}if(t.dataset&&t.dataset.cn&&em){(em.ctasNom??={})[t.dataset.cn]=t.value.trim()||CTAS_NOM_DEF[t.dataset.cn][0];save();return pintaNom()}return}
