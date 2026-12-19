@@ -1831,10 +1831,21 @@ addEventListener('online',pintaEntorno);addEventListener('offline',pintaEntorno)
 // se cargan de allí al abrir y cada guardado se envía allí; el navegador solo guarda una copia si le cabe.
 var SRV=null,SRV_DIRTY,SRV_ST,SRV_LSFAIL;
 function srvAviso(){const t=document.getElementById('toast');if(t){t.textContent='No se pudo guardar en el servidor local (¿está encendido?). Los últimos cambios solo están en esta pantalla: no la cierres.';t.style.display='block';setTimeout(()=>t.style.display='none',9000)}}
-function srvTick(lsOk){if(!SRV_S)return;SRV_ST=new Date().toISOString();SRV_LSFAIL=lsOk===false;if(!SRV){SRV_DIRTY=true;return}clearTimeout(SRV.t);SRV.t=setTimeout(srvPush,1200)}
+var SRV_CAMB=0;function srvTick(lsOk){if(!SRV_S){SRV_CAMB++;return}SRV_ST=new Date().toISOString();SRV_LSFAIL=lsOk===false;if(!SRV){SRV_DIRTY=true;return}clearTimeout(SRV.t);SRV.t=setTimeout(srvPush,1200)}
 async function srvPush(){if(!SRV)return;clearTimeout(SRV.t);try{const st=SRV_ST||localStorage.getItem('conta-lastsave')||new Date().toISOString();const r=await fetch(SRV.url+'/api/estado',{method:'PUT',headers:{'Content-Type':'application/json','X-Stamp':st},body:estadoTxt()});if(!r.ok)throw new Error(r.status);SRV.fail=0;if(SRV_LSFAIL){try{localStorage.removeItem(KEY)}catch(_){}}}catch(_){SRV.fail=(SRV.fail||0)+1;if(SRV_LSFAIL||SRV.fail>2)srvAviso();SRV.t=setTimeout(srvPush,15000)}}
 function srvInit(){if(!SRV_S)return;SRV={url:SRV_URL,ok:true,t:null,fail:0};if(!SRV_S.datos||!SRV_FROM||SRV_DIRTY)srvPush()}
 srvInit();
+// Si la página se abrió con el servidor apagado, lo busca cada 10 s: al encenderse, guarda en él lo que haya cambiado en esta pantalla (preguntando antes de sustituir sus datos)
+async function srvIntenta(){if(SRV_S||location.protocol==='file:')return false;
+ try{const p=await fetch(SRV_URL+'/api/ping',{cache:'no-store'});if(!p.ok)return false;const j=await p.json();if(j.app!=='conta-sqlite')return false;
+  const r=await fetch(SRV_URL+'/api/estado',{cache:'no-store'});if(!r.ok)return false;const s=await r.json();SRV_S=s;
+  const t=document.getElementById('toast'),av=m=>{if(t){t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',12000)}};
+  if(SRV_CAMB>0){const cuando=s.actualizado?new Date(s.actualizado).toLocaleString('es-ES'):'';
+   if(!s.datos||confirm('El servidor local ya está encendido'+(cuando?' (datos guardados el '+cuando+')':'')+'.\n\n¿Guardar en él lo que tienes en esta pantalla? Sustituye lo que tiene el servidor.\n\nAceptar = guardar esta pantalla. Cancelar = no tocar el servidor.')){SRV_ST=new Date().toISOString();SRV_DIRTY=true;srvInit();av('Servidor local conectado: guardando esta pantalla en la base de datos…')}
+   else av('Servidor conectado, pero no se ha guardado nada en él. Recarga la página para cargar sus datos.')}
+  else av('Servidor local encendido. Recarga la página (F5) para trabajar con la base de datos.');
+  return true}catch(_){return false}}
+setInterval(srvIntenta,10000);
 const BKK='conta-bk';let BK={};try{BK=JSON.parse(localStorage.getItem(BKK)||'{}')}catch(_){}BK.auto??=true;BK.cambios??=false;
 const bkGuarda=()=>{try{localStorage.setItem(BKK,JSON.stringify(BK))}catch(_){}};
 const idbBk=(modo,fn)=>new Promise((ok,ko)=>{try{const r=indexedDB.open('conta-bk',1);r.onupgradeneeded=()=>r.result.createObjectStore('h');r.onerror=()=>ko(r.error);r.onsuccess=()=>{try{const t=r.result.transaction('h',modo),o=fn(t.objectStore('h'));t.oncomplete=()=>ok(o.result);t.onerror=()=>ko(t.error)}catch(e){ko(e)}}}catch(e){ko(e)}});
