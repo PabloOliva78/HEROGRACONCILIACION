@@ -284,13 +284,13 @@ const ordenaCtas=e=>{if(e&&Array.isArray(e.cuentas))e.cuentas.sort((x,y)=>ordCta
 const ordCta=(a,b)=>{const n=t=>String(t||'').replace(/\D/g,'').padEnd(12,'0'),x=n(a),y=n(b);return x<y?-1:x>y?1:String(a).length-String(b).length||String(a).localeCompare(String(b))};
 const cardC=(c,j)=>`<div class="c on" data-cta="${j}"><h3>${esc(c.c||'—')}</h3><div class="f"><i>${esc(String(c.c||'').slice(0,2))}</i><span><b>${esc(c.t||'')}</b></span></div></div>`;
 let ARB={v:-1,s:''};
-const SUBMAP={'Cuentas contables':'cuentas','Libros SII':'sii','Libros IVA':'iva','Autoliquidaciones':'auto','Informativas':'info'};
+const SUBMAP={'Fiscales':'cfi','Cuentas contables':'cuentas','Libros SII':'sii','Libros IVA':'iva','Autoliquidaciones':'auto','Informativas':'info'};
 // Con un bloque abierto: las tarjetas se encadenan con una línea continua (bloque → módulos → subtarjetas); la última abre su página
 function pintaArbol(){
  const e=empActiva(),cl=(h,c)=>h.replace('class="c ','class="c '+c+' '),kc=h=>cl(h,'k');
  const row0=BLOQUES.map((b,i)=>cl(cardB(b,i),i===VISTA?'sel':'dim'));
  const mods=BLOQUES[VISTA].h.map(m=>{const h=kc(card(m)),sm=SUBMAP[m[0]];return !SUBV||!sm?h:cl(h,sm===SUBV?'sel':'dim')});
- const items=(!SUBV?[]:SUBS[SUBV]?SUBS[SUBV].map(card):SUBV==='auto'?AUTOS.map(cardM):SUBV==='info'?INFOS.map(cardM):SUBV==='cuentas'?(e?[...(ordenaCtas(e).cuentas||[]).map((c,j)=>cardC(c,j))]:[`<div class="c off"><h3>Sin empresa activa</h3><div class="f"><i>!</i><span><b>Crea una en Configuración</b></span></div></div>`]):[]).map(kc);
+ const items=(!SUBV?[]:SUBS[SUBV]?SUBS[SUBV].map(card):SUBV==='cfi'?CONCT.map(cardM):SUBV==='auto'?AUTOS.map(cardM):SUBV==='info'?INFOS.map(cardM):SUBV==='cuentas'?(e?[...(ordenaCtas(e).cuentas||[]).map((c,j)=>cardC(c,j))]:[`<div class="c off"><h3>Sin empresa activa</h3><div class="f"><i>!</i><span><b>Crea una en Configuración</b></span></div></div>`]):[]).map(kc);
  wall.classList.add('few','tree');wall.classList.remove('compact');
  wall.innerHTML=`<div class="row">${row0.join('')}</div><svg class="tsvg"></svg>${mods.join('')}${items.join('')}`;
  cards=[];T=x=0;TY=Y=0;
@@ -362,7 +362,7 @@ wall.addEventListener('click',e=>{if(moved>=6)return;
  const mo=e.target.closest('[data-mod]');if(mo)return abrirMod(mo.dataset.mod);
  const ca=e.target.closest('[data-cta]');if(ca)return abrirExt(+ca.dataset.cta);
  if(e.target.closest('[data-cta-edit]'))return abrirCta();
- const c=e.target.closest('[data-open]');if(c)c.dataset.open==='Ajustes'?abrir():c.dataset.open==='Crear empresa'?abrirEmp():c.dataset.open==='Empresa'?abrirVer():c.dataset.open==='Calendario fiscal'?abrirObl():c.dataset.open==='Cuentas contables'?(SUBV=SUBV==='cuentas'?'':'cuentas',pintaMuro()):c.dataset.open==='Libros SII'?(SUBV=SUBV==='sii'?'':'sii',pintaMuro()):c.dataset.open==='Libros IVA'?(SUBV=SUBV==='iva'?'':'iva',pintaMuro()):c.dataset.open==='Autoliquidaciones'?(SUBV=SUBV==='auto'?'':'auto',pintaMuro()):c.dataset.open==='Informativas'?(SUBV=SUBV==='info'?'':'info',pintaMuro()):c.dataset.open==='Liquidaciones presentadas'?abrirMod('PRE'):c.dataset.open==='Tareas'?abrirMod('TAR'):NOMS.some(m=>m[0]===c.dataset.open)?abrirMod(NOMS.find(m=>m[0]===c.dataset.open)[2]):CONCS.some(m=>m[0]===c.dataset.open)?abrirMod(CONCS.find(m=>m[0]===c.dataset.open)[2]):/^Libro SII/.test(c.dataset.open)?abrirSii(c.dataset.open):c.dataset.open==='Modelo 303'?abrir303():abrirLib(c.dataset.open)});
+ const c=e.target.closest('[data-open]');if(c)c.dataset.open==='Ajustes'?abrir():c.dataset.open==='Crear empresa'?abrirEmp():c.dataset.open==='Empresa'?abrirVer():c.dataset.open==='Calendario fiscal'?abrirObl():c.dataset.open==='Cuentas contables'?(SUBV=SUBV==='cuentas'?'':'cuentas',pintaMuro()):c.dataset.open==='Libros SII'?(SUBV=SUBV==='sii'?'':'sii',pintaMuro()):c.dataset.open==='Libros IVA'?(SUBV=SUBV==='iva'?'':'iva',pintaMuro()):c.dataset.open==='Autoliquidaciones'?(SUBV=SUBV==='auto'?'':'auto',pintaMuro()):c.dataset.open==='Informativas'?(SUBV=SUBV==='info'?'':'info',pintaMuro()):c.dataset.open==='Fiscales'?(SUBV=SUBV==='cfi'?'':'cfi',pintaMuro()):c.dataset.open==='Liquidaciones presentadas'?abrirMod('PRE'):c.dataset.open==='Tareas'?abrirMod('TAR'):NOMS.some(m=>m[0]===c.dataset.open)?abrirMod(NOMS.find(m=>m[0]===c.dataset.open)[2]):CONCS.some(m=>m[0]===c.dataset.open)?abrirMod(CONCS.find(m=>m[0]===c.dataset.open)[2]):/^Libro SII/.test(c.dataset.open)?abrirSii(c.dataset.open):c.dataset.open==='Modelo 303'?abrir303():abrirLib(c.dataset.open)});
 document.getElementById('cerrar').onclick=cerrar;
 panel.addEventListener('click',e=>{if(e.target===panel)cerrar()});
 form.addEventListener('submit',e=>{e.preventDefault();const d=Object.fromEntries(new FormData(form));A=Object.assign(A,d,{ejercicio:+d.ejercicio});save();pintaCab();document.getElementById('ok').textContent='Guardado'});
