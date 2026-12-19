@@ -1241,14 +1241,15 @@ function op349Auto(e,ej,per){const mp=new Map();
  return [...mp.values()].filter(o=>o.base>0).map(o=>({...o,base:rr(o.base)}))}
 const fnumM=v=>v===0||v===null||v===undefined||v===''||isNaN(v)?'':fnum(v);
 function pintaMod(){
- const e=empActiva(),el=document.getElementById('pmodc'),ej=+A.ejercicio,M=AUTOS.concat(INFOS,CONCS,NOMS).find(m=>m[2]===MOD.id);
+ const e=empActiva(),el=document.getElementById('pmodc'),ej=+A.ejercicio,M=AUTOS.concat(INFOS,CONCS,NOMS,CONCT).find(m=>m[2]===MOD.id);
  if(MOD.id==='NOM')return pintaNom();
  if(MOD.id==='NAN')return pintaNomAnual();
  if(MOD.id==='RLC')return pintaRlc();
  if(MOD.id==='PRE')return pintaPre();
+  if(MOD.id==='CSE')return pintaCse();
   if(MOD.id==='TAR')return pintaTar();
  if(!e){el.innerHTML=`<h2>${M[0]}</h2><p class="msg">Crea y activa una empresa en Configuración → Crear empresa.</p>`;return}
- if(CONCS.some(m=>m[2]===MOD.id)){el.innerHTML=`<h2>Conciliación · ${M[0]}</h2><div class="f303 ancho"><section class="s3"><h3><span>Identificación</span><em>Ejercicio ${ej}</em></h3><div class="idf"><label>NIF<input value="${esc(e.nif||'')}" readonly></label><label class="w">Apellidos y nombre o razón social<input value="${esc(e.nombre)}" readonly></label><label>Ejercicio<input value="${ej}" readonly></label></div></section></div>`;return}
+ if(CONCS.some(m=>m[2]===MOD.id)){el.innerHTML=`<h2>Conciliación · ${M[0]}</h2><div class="f303 ancho"><section class="s3"><h3><span>Identificación</span><em>Ejercicio ${ej}</em></h3><div class="idf"><label>NIF<input value="${esc(e.nif||'')}" readonly></label><label class="w">Apellidos y nombre o razón social<input value="${esc(e.nombre)}" readonly></label><label>Ejercicio<input value="${ej}" readonly></label></div></section></div>${MOD.id==='CFI'?`<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;margin-top:12px">${CONCT.map(cardM).join('')}</div>`:''}`;return}
  if(INFOS.some(m=>m[2]===MOD.id))return pintaInf();
  CAS={};MOD.cas=CAS;const esIS=MOD.id==='202';
  if(!MOD.per)MOD.per=esIS?'1P':(MOD.id==='115'||e.iva!=='M')?'1T':String(Math.max(1,new Date().getMonth())).padStart(2,'0');
@@ -2303,9 +2304,96 @@ pmod.addEventListener('dblclick',ev=>{if(MOD.id!=='PRE')return;const tr=ev.targe
  if(x&&x.r)return void window.open(preUrlPdf(x.r),'_blank');
  PRE.msg=[`No hay PDF leído del modelo ${m} de este periodo: pulsa «Leer las casillas de los PDF».`,1];pintaPre()});
 
+// ================= Conciliación fiscal · Libro repercutido - SII emitidas: por factura y por meses, en tres bloques =================
+const CONCT=[['Conciliación Libro Repercutido - SII Emitidas','Libro de IVA frente al SII, por factura','CSE']];
+let CSE={ej:0,mes:-1,lim:{A:150,B:150,C:150}};
+const cseYM=f=>{const m=/^(\d{4})-(\d{2})/.exec(String(f||''));return m?[+m[1],+m[2]]:[0,0]};
+const cseFec=f=>{const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(String(f||''));return m?`${m[3]}/${m[2]}/${m[1]}`:''};
+const CSE_TNE={21:'R.NC.NR',10:'R.NC.RD',5:'R.NC.RDN',4:'R.NC.SR',2:'R.NC.SRN'},CSE_REC={5.2:'R.RC.NR',1.4:'R.RC.RD',.5:'R.RC.SR'};
+// libro repercutido agrupado por factura (sin autorrepercutidas ni retenciones: no van en emitidas)
+function cseLibro(){const m=new Map();let otros=0;
+ for(const l of (LIBS.E||[])){const c=String(l.codigo||''),g=CAT_E[c]?CAT_E[c][1]:'',k=String(l.factura??'').trim();if(!k)continue;
+  const d=m.get(k)||m.set(k,{n:k,l:[],b:0,q:0,rec:0,ex:0,ns:0,ff:'',nif:'',nom:''}).get(k);
+  if(g==='AU'||g==='RT'||/^I\./.test(c)){otros++;continue}
+  d.l.push(l);if(!d.ff)d.ff=l.ff||l.fecha||'';if(!d.nif)d.nif=l.nif||'';if(!d.nom)d.nom=l.nombre||'';
+  if(/^R\.RC\./.test(c))d.rec+=+l.cuota||0;else if(g==='EX')d.ex+=+l.base||0;else if(g==='NS')d.ns+=+l.base||0;else{d.b+=+l.base||0;d.q+=+l.cuota||0}}
+ for(const d of m.values()){d.b=rr(d.b);d.q=rr(d.q);d.rec=rr(d.rec);d.ex=rr(d.ex);d.ns=rr(d.ns)}
+ m.otros=otros;return m}
+// SII emitidas agrupado por factura (las anuladas no cuentan)
+function cseSii(){const m=new Map();
+ for(const e of (LIBS.SE||[])){if(/anulad/i.test(e.es||''))continue;const k=String(e.n??'').trim();if(!k)continue;
+  const d=m.get(k)||m.set(k,{n:k,l:[],x:[],b:0,q:0,rec:0,ex:0,ns:0,na:0,nl:0,per:+e.per||0,ej:+e.ej||0,nif:e.nif||'',nom:e.nom||'',pa:e.pa||'',ni:e.ni,fe:e.fe||e.fo||''}).get(k);
+  for(const ln of e.l){d.l.push(ln);const [,tne,,bi,q,,rq]=ln;if(tne==='S2')d.ex+=bi;else{d.b+=bi;d.q+=q;d.rec+=rq}}
+  for(const x of e.x){d.x.push(x);d.ex+=x[2]}
+  d.na+=e.na||0;d.nl+=e.nl||0;d.ns+=(e.na||0)+(e.nl||0)}
+ for(const d of m.values()){d.b=rr(d.b);d.q=rr(d.q);d.rec=rr(d.rec);d.ex=rr(d.ex);d.ns=rr(d.ns)}
+ return m}
+// una factura del SII como filas «está en el SII» ↔ «código del libro que le corresponde»
+function cseFilasSii(d){const o=[];
+ for(const [,tne,t,bi,q,rt,rq] of d.l){
+  if(tne==='S2'){o.push({s:'no exenta S2 · inversión sujeto pasivo',c:'R.ISP',b:bi,q:0});continue}
+  o.push({s:`no exenta S1 al ${t} %`,c:CSE_TNE[t]||`R.NC.? (${t} %)`,b:bi,q});
+  if(rq)o.push({s:`recargo de equivalencia ${rt} %`,c:CSE_REC[rt]||'R.RC.?',b:bi,q:rq})}
+ for(const [,causa,bi] of d.x){const c=causa==='E1'?'R.NC.EX':causa==='E5'?'R.UE':['E2','E3','E4'].includes(causa)?'R.EX':(d.ni?'R.UE':'R.EX');o.push({s:`exenta ${causa||'—'}`,c,b:bi,q:0})}
+ if(d.na)o.push({s:'no sujeta art. 7, 14, otros',c:'R.NAC.NS',b:d.na,q:0});
+ if(d.nl)o.push({s:'no sujeta por reglas de localización',c:UE.has(String(d.pa).toUpperCase())?'R.UE.S':'R.EX.S',b:d.nl,q:0});
+ return o}
+// una línea del libro como lo que debería llevar el SII
+function cseSiiDeLibro(l){const c=String(l.codigo||''),t=+l.base<0?'R1':'F1';let x;
+ if(/^R\.RC\./.test(c))x=`recargo de equivalencia ${CAT_E[c][0]} %`;
+ else if(c==='R.NC.EX')x='exenta E1 (art. 20)';
+ else if(c==='R.EX')x='exenta E2 · exportación (art. 21) · clave 02';
+ else if(c==='R.UE')x='exenta E5 (art. 25)';
+ else if(c==='R.ISP')x='no exenta S2 · inversión sujeto pasivo';
+ else if(c==='R.NAC.NS')x='no sujeta art. 7, 14, otros';
+ else if(c==='R.UE.S'||c==='R.EX.S')x='no sujeta por reglas de localización';
+ else if(/^R\.NC\./.test(c)&&CAT_E[c])x=`no exenta S1 al ${CAT_E[c][0]} %`;
+ else x='código no reconocido: revisarlo';
+ return `${t} · ${x}`}
+function cseCalcula(){const L=cseLibro(),S=cseSii(),A=[],B=[],C=[],ej=CSE.ej,mes=CSE.mes;let ok=0;
+ const en=(y,m)=>y===ej&&(!mes||m===mes),dif=(a,b)=>Math.abs(a-b)>.011,vacio=d=>!dif(d.b,0)&&!dif(d.ex,0)&&!dif(d.ns,0)&&!dif(d.rec,0)&&!dif(d.q,0);
+ for(const d of L.values()){if(!d.l.length||vacio(d))continue;const s=S.get(d.n),[y,m]=cseYM(d.ff),lib=en(y,m),sii=s?en(s.ej,s.per):false;
+  if(!lib&&!sii)continue;
+  if(!s){if(lib)A.push({d});continue}
+  const ds=[];for(const [k,a,b] of [['base',d.b,s.b],['cuota',d.q,s.q],['recargo',d.rec,s.rec],['exenta',d.ex,s.ex],['no sujeto',d.ns,s.ns]])if(dif(a,b))ds.push({k,lib:a,sii:b});
+  if(y!==s.ej||m!==s.per)ds.push({k:'periodo',txt:`libro ${String(m).padStart(2,'0')}/${y} · SII ${String(s.per).padStart(2,'0')}/${s.ej}`});
+  if(ds.length)C.push({d,s,ds});else ok++}
+ for(const s of S.values()){if(!en(s.ej,s.per))continue;const d=L.get(s.n);if(d&&d.l.length&&!vacio(d))continue;if(!dif(s.b,0)&&!dif(s.ex,0)&&!dif(s.ns,0)&&!dif(s.rec,0))continue;B.push({s})}
+ const ord=(a,b)=>String(a).localeCompare(String(b),'es',{numeric:true});
+ A.sort((a,b)=>ord(a.d.ff,b.d.ff)||ord(a.d.n,b.d.n));B.sort((a,b)=>ord(a.s.fe,b.s.fe)||ord(a.s.n,b.s.n));C.sort((a,b)=>ord(a.d.ff,b.d.ff)||ord(a.d.n,b.d.n));
+ return {A,B,C,ok,otros:L.otros,nL:L.size,nS:S.size}}
+const CSE_CSS=`<style>.cse-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 12px}.cse-sel{border:1px solid #9ec1f0;background:#e8f0fe;border-radius:10px;padding:4px 10px;display:inline-flex;align-items:center;gap:8px;color:#0b3d91;font-weight:600}.cse-sel select{border:1px solid #9ec1f0;background:#fff;border-radius:8px;padding:2px 8px}.cse-chip{border-radius:99px;padding:3px 13px;font-weight:600;border:1px solid}.cse-b{border:1px solid;border-radius:14px;padding:10px;margin:0 0 14px}.cse-bh{font-weight:700;margin:0 4px 2px;font-size:14px}.cse-bs{margin:0 4px 8px;font-size:12px;color:#5c6f99}.cse-t{overflow:auto;border-radius:12px;background:#fff}.cse-t table{width:100%;border-collapse:separate;border-spacing:0}.cse-t th{text-align:left;font-weight:600;padding:5px 8px;font-size:12px}.cse-t td{padding:4px 8px;border-top:1px solid #eef1f6;vertical-align:top}.cse-t .n{text-align:right;white-space:nowrap}.cse-t .est{background:#fff3f2}.cse-t .deb{background:#e9f7ee}.cse-t small{display:block;color:#5c6f99;font-size:11px}.cse-t td div+div{margin-top:2px}.cse-mas{margin:8px 4px 0;border:1px solid #1a73e8;background:#fff;border-radius:99px;padding:4px 14px;font-weight:600;color:#0b3d91;cursor:pointer}</style>`;
+function pintaCse(){const e=empActiva(),el=document.getElementById('pmodc');
+ if(!e){el.innerHTML='<h2>Conciliación Libro Repercutido - SII Emitidas</h2><p class="msg">Crea y activa una empresa en Configuración → Crear empresa.</p>';return}
+ const nL=(LIBS.E||[]).length,nS=(LIBS.SE||[]).length;
+ if(!nL||!nS){el.innerHTML=`<h2>Conciliación Libro Repercutido - SII Emitidas · ${esc(e.nombre)}</h2><p class="msg err">${!nL?'Falta el libro de facturas cliente (Fiscal → Libros IVA o Configuración).':''} ${!nS?'Falta el libro SII emitidas (Fiscal → Libros SII).':''}</p>`;return}
+ const ys=[...new Set([...(LIBS.E||[]).map(l=>cseYM(l.ff||l.fecha)[0]),...(LIBS.SE||[]).map(x=>+x.ej)])].filter(Boolean).sort((a,b)=>b-a);
+ if(!CSE.ej||!ys.includes(CSE.ej))CSE.ej=ys.includes(+A.ejercicio)?+A.ejercicio:ys[0];
+ if(CSE.mes<0){const ms=(LIBS.SE||[]).filter(x=>+x.ej===CSE.ej).map(x=>+x.per).filter(Boolean);CSE.mes=ms.length?Math.max(...ms):0}
+ const R=cseCalcula(),MN=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+ const sel=(t,k,ops,v)=>`<label class="cse-sel">${t}<select data-cses="${k}">${ops.map(([a,b])=>`<option value="${a}"${+a===+v?' selected':''}>${b}</option>`).join('')}</select></label>`;
+ const chip=(c,bg,fg,t)=>`<span class="cse-chip" style="border-color:${c};background:${bg};color:${fg}">${t}</span>`;
+ const col=(arr,f)=>arr.map(f).join('');
+ const cli=(n,f,nif,nom)=>`<td>${esc(n)}<small>${esc(cseFec(f))}${nif?' · '+esc(nif):''}${nom?' · '+esc(nom):''}</small></td>`;
+ const lib=(d)=>`<td class="est">${col(d.l,l=>`<div title="${esc(CAT_E[l.codigo]?CAT_E[l.codigo][2]:'')}">${esc(l.codigo)}</div>`)}</td><td class="n est">${col(d.l,l=>`<div>${fnum(l.base)}</div>`)}</td><td class="n est">${col(d.l,l=>`<div>${fnum(l.cuota)}</div>`)}</td>`;
+ const sh=(c1,c2,fg,bg,xtra)=>`<thead><tr style="background:${bg};color:${fg}"><th>Factura · cliente</th><th class="est">${c1}</th><th class="n est">Base</th><th class="n est">Cuota</th><th class="deb">${c2}</th><th class="n deb">Base</th><th class="n deb">Cuota</th>${xtra||''}</tr></thead>`;
+ const bloque=(k,col1,bg,fg,tit,sub,cab,filas,n)=>`<div class="cse-b" style="border-color:${col1};background:${bg}"><div class="cse-bh" style="color:${fg}">${tit} <span style="font-weight:400">(${n})</span></div><div class="cse-bs">${sub}</div>${n?`<div class="cse-t"><table>${cab}<tbody>${filas.slice(0,CSE.lim[k]).join('')}</tbody></table></div>${n>CSE.lim[k]?`<button class="cse-mas" data-csem="${k}">Mostrar más (${n-CSE.lim[k]} sin ver)</button>`:''}`:'<p class="msg" style="margin:4px">Nada en este periodo.</p>'}</div>`;
+ const fA=R.A.map(({d})=>`<tr>${cli(d.n,d.ff,d.nif,d.nom)}${lib(d)}<td class="deb">${col(d.l,l=>`<div>${esc(cseSiiDeLibro(l))}</div>`)}</td><td class="n deb">${col(d.l,l=>`<div>${fnum(l.base)}</div>`)}</td><td class="n deb">${col(d.l,l=>`<div>${fnum(l.cuota)}</div>`)}</td></tr>`);
+ const fB=R.B.map(({s})=>{const f=cseFilasSii(s);return `<tr>${cli(s.n,s.fe,s.nif,s.nom)}<td class="est">${col(f,x=>`<div>${esc(x.s)}</div>`)}</td><td class="n est">${col(f,x=>`<div>${fnum(x.b)}</div>`)}</td><td class="n est">${col(f,x=>`<div>${fnum(x.q)}</div>`)}</td><td class="deb">${col(f,x=>`<div title="${esc(CAT_E[x.c]?CAT_E[x.c][2]:'')}">${esc(x.c)}</div>`)}</td><td class="n deb">${col(f,x=>`<div>${fnum(x.b)}</div>`)}</td><td class="n deb">${col(f,x=>`<div>${fnum(x.q)}</div>`)}</td></tr>`});
+ const fC=R.C.map(({d,s,ds})=>{const f=cseFilasSii(s);return `<tr>${cli(d.n,d.ff,d.nif,d.nom)}${lib(d)}<td class="deb">${col(f,x=>`<div title="${esc(x.s)}">${esc(x.c)}</div>`)}</td><td class="n deb">${col(f,x=>`<div>${fnum(x.b)}</div>`)}</td><td class="n deb">${col(f,x=>`<div>${fnum(x.q)}</div>`)}</td><td>${ds.map(z=>z.txt?`<div>${esc(z.k)}: ${esc(z.txt)}</div>`:`<div>${esc(z.k)}: libro ${fnum(z.lib)} · SII ${fnum(z.sii)} (${z.sii-z.lib>0?'+':''}${fnum(z.sii-z.lib)})</div>`).join('')}</td></tr>`});
+ el.innerHTML=`${CSE_CSS}<h2>Conciliación Libro Repercutido - SII Emitidas · ${esc(e.nombre)}</h2>
+ <div class="cse-bar">${sel('Ejercicio','ej',ys.map(y=>[y,y]),CSE.ej)}${sel('Mes','mes',[[0,'Todo el ejercicio'],...MN.map((n,i)=>[i+1,n])],CSE.mes)}
+ ${chip('#d93025','#fdecea','#8c1a11','A · Libro sin SII: '+R.A.length)}${chip('#1a73e8','#e8f0fe','#0b3d91','B · SII sin libro: '+R.B.length)}${chip('#c9a400','#fff6cf','#6b5600','C · Importes distintos: '+R.C.length)}${chip('#188038','#e4f5ec','#0d5c28','Coinciden: '+R.ok)}</div>
+ <p class="msg">Se cruza por número de factura. ${R.otros?`No cuentan las ${R.otros} líneas autorrepercutidas y retenciones del libro: no van en emitidas. `:''}Las facturas anuladas en el SII se ignoran.</p>
+ ${bloque('A','#d93025','rgba(253,236,234,.4)','#8c1a11','A · Está en el libro repercutido y no en el SII emitidas','Hay que suministrarla al SII con el desglose de la derecha.',sh('Está en el libro','Debería estar en el SII','#8c1a11','#fdecea'),fA,R.A.length)}
+ ${bloque('B','#1a73e8','rgba(232,240,254,.45)','#0b3d91','B · Está en el SII emitidas y no en el libro repercutido','Hay que contabilizarla en el libro con el código que corresponde a su desglose del SII.',sh('Está en el SII','Debería estar en el libro','#0b3d91','#e8f0fe'),fB,R.B.length)}
+ ${bloque('C','#c9a400','rgba(255,246,207,.5)','#6b5600','C · Está en ambos con importes distintos','«Debería ser» es lo presentado en el SII. Si el error está en el SII, se corrige con una rectificación.',sh('Está en el libro','Debería ser (SII)','#6b5600','#fff6cf','<th>Diferencias</th>'),fC,R.C.length)}`}
+function cseClick(t){const b=t.closest&&t.closest('[data-csem]');if(b){CSE.lim[b.dataset.csem]+=300;pintaCse()}}
+function cseChange(t){if(!(t.dataset&&t.dataset.cses))return;const k=t.dataset.cses;CSE[k]=+t.value;if(k==='ej')CSE.mes=-1;CSE.lim={A:150,B:150,C:150};pintaCse()}
+
 function cerrarMod(){pmod.classList.remove('show');document.getElementById('back').style.opacity=VISTA<0?.3:1}
 pmod.addEventListener('dragover',ev=>{if(MOD.id==='INT'||MOD.id==='NOM'||MOD.id==='RLC')ev.preventDefault()});pmod.addEventListener('drop',ev=>{if(MOD.id==='INT'||MOD.id==='NOM'||MOD.id==='RLC'){ev.preventDefault();if(ev.dataTransfer.files.length)(MOD.id==='NOM'?LOTES.nom:MOD.id==='RLC'?LOTES.rlc:LOTES.int)([...ev.dataTransfer.files])}});
-pmod.addEventListener('click',ev=>{if(ev.target===pmod)return cerrarMod();const t=ev.target,em=empActiva();if(t.closest&&t.closest('[data-exp]'))return drDescarga();if(MOD.id==='TAR'){const b=t.closest&&t.closest('[data-tarl]');if(b&&!b.disabled)tarLanza(b.dataset.tarl);return}if(!em)return;const reg=modReg(em),ej=+A.ejercicio;
+pmod.addEventListener('click',ev=>{if(ev.target===pmod)return cerrarMod();const t=ev.target,em=empActiva();{const cm=t.closest&&t.closest('[data-mod]');if(cm&&MOD.id==='CFI')return abrirMod(cm.dataset.mod);if(MOD.id==='CSE')return cseClick(t)}if(t.closest&&t.closest('[data-exp]'))return drDescarga();if(MOD.id==='TAR'){const b=t.closest&&t.closest('[data-tarl]');if(b&&!b.disabled)tarLanza(b.dataset.tarl);return}if(!em)return;const reg=modReg(em),ej=+A.ejercicio;
 
  if(MOD.id==='PRE')return preClick(t);
  if(MOD.id==='RLC'){if(t.closest('#rlcdrop'))return document.getElementById('rlcfile').click();const dr=t.closest('[data-rlcdel]');if(dr&&em){delete (em.rlc||{})[dr.dataset.rlcdel];save();pintaRlc()}return}
@@ -2319,6 +2407,7 @@ pmod.addEventListener('click',ev=>{if(ev.target===pmod)return cerrarMod();const 
  const d=t.closest('[data-d349]');if(d){const[l,i]=d.dataset.d349.split('§');if(l==='o'){if(!(reg.ops&&reg.ops.length))reg.ops=op349Auto(em,ej,MOD.per);reg.ops.splice(+i,1);if(!reg.ops.length)reg.ops=[{pais:'',nif:'',nombre:'',clave:'E',base:0}].slice(1)}else reg.rec.splice(+i,1);save();return pintaMod()}});
 pmod.addEventListener('change',ev=>{const t=ev.target,em=empActiva();
   if(MOD.id==='TAR'){const i=t.closest&&t.closest('[data-tarv]');if(i){if(i.dataset.tarv==='emp'){TAR.emp=i.value;return pintaTar()}TAR.vals[i.dataset.tarv]=i.value}return}
+ if(MOD.id==='CSE')return cseChange(t);
  if(MOD.id==='PRE')return preChange(t);
   if(MOD.id==='NAN'){if(t.id==='nanper'){NAN.per=t.value;return pintaNomAnual()}if(t.id==='nanej'){NAN.ej=+t.value;return pintaNomAnual()}return}
  if(MOD.id==='RLC'){if(t.id==='rlcfile'&&t.files.length)return LOTES.rlc(archivosDe(t));return}
