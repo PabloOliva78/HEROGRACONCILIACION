@@ -22,7 +22,13 @@ header{position:fixed;top:0;left:0;right:0;z-index:25;display:grid;grid-template
 .lang{justify-self:end;position:relative;font-size:12px;color:var(--tx)}.empsel{border:1px solid #1a73e8;background:#e8f0fe;color:#0b3d91;border-radius:99px;padding:5px 14px;font:700 14px 'Pathway',sans-serif;cursor:pointer}.empmenu{display:none;position:absolute;right:0;top:calc(100% + 6px);width:300px;max-height:70vh;overflow:auto;background:#fff;border:1px solid #1a73e8;border-radius:14px;padding:6px;box-shadow:0 6px 18px rgba(20,38,77,.12);z-index:30}.empmenu.on{display:block}.empmenu button{display:flex;width:100%;gap:10px;align-items:center;text-align:left;padding:7px 10px;border-radius:10px;border:1px solid transparent;background:none;cursor:pointer;font:inherit;font-size:12.5px;color:var(--tx)}.empmenu button:hover{background:#f1f6ff}.empmenu button.act{background:#e4f5ec;border-color:#188038}.empmenu b{width:42px;flex:none}.empmenu em{margin-left:auto;font-style:normal;font-size:11px;color:#0d5c28}
 .back{position:fixed;top:98px;left:24px;z-index:20;width:38px;height:38px;display:grid;place-items:center;font-size:24px;line-height:1;padding:0 0 3px !important;background:#fff !important;background:none;border:1px solid var(--line);color:var(--ac);border-radius:99px;padding:6px 14px;cursor:pointer;font:inherit;font-size:12px}
 .wall.few{width:100vw}.wall.few .row,.wall.few .row:nth-child(2){margin-left:0;justify-content:center;width:100%}
-.stage{position:fixed;inset:0;display:flex;align-items:flex-start;padding-top:88px}
+.stage{position:fixed;inset:0;display:flex;align-items:flex-start;padding-top:88px;overflow-y:auto;overflow-x:hidden}
+.wall.tree .row{gap:44px;margin:0 0 64px;justify-content:center;width:100%;flex-wrap:nowrap}.wall.tree .row:nth-child(2){margin-left:0}
+.tsvg{position:absolute;left:0;top:0;pointer-events:none;overflow:visible}
+.tl{fill:none;stroke:#1f5fe0;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.tl.an{stroke-dasharray:1;stroke-dashoffset:1;animation:tdib .45s ease-out forwards}
+@keyframes tdib{to{stroke-dashoffset:0}}
+.c.nuevo{opacity:0;animation:tap .4s ease-out forwards}@keyframes tap{from{opacity:0;transform:translateY(-10px) scale(.94)}to{opacity:1;transform:none}}
+.wall.tree .c.dim{opacity:.55}.wall.tree .c.sel{border-color:var(--ac);box-shadow:0 0 0 2px #9ec1f0,0 22px 44px rgba(31,95,224,.35)}
 .stage.drag{cursor:grabbing}
 .wall{position:relative;left:0;top:0}
 .row{display:flex;gap:16px;margin:18px 0;width:max-content}
@@ -276,7 +282,45 @@ document.addEventListener('click',ev=>{const m=document.getElementById('empmenu'
 const ordenaCtas=e=>{if(e&&Array.isArray(e.cuentas))e.cuentas.sort((x,y)=>ordCta(x.c,y.c));return e};
 const ordCta=(a,b)=>{const n=t=>String(t||'').replace(/\D/g,'').padEnd(12,'0'),x=n(a),y=n(b);return x<y?-1:x>y?1:String(a).length-String(b).length||String(a).localeCompare(String(b))};
 const cardC=(c,j)=>`<div class="c on" data-cta="${j}"><h3>${esc(c.c||'—')}</h3><div class="f"><i>${esc(String(c.c||'').slice(0,2))}</i><span><b>${esc(c.t||'')}</b></span></div></div>`;
+let ARB={v:-1,s:''};
+const SUBMAP={'Cuentas contables':'cuentas','Libros SII':'sii','Libros IVA':'iva','Autoliquidaciones':'auto','Informativas':'info'};
+// Con un bloque abierto: las tarjetas se encadenan con una línea continua (bloque → módulos → subtarjetas); la última abre su página
+function pintaArbol(){
+ const e=empActiva(),cl=(h,c)=>h.replace('class="c ','class="c '+c+' ');
+ const per=Math.max(2,Math.floor((innerWidth-140)/194));
+ const row0=BLOQUES.map((b,k)=>cl(cardB(b,k),k===VISTA?'sel':'dim'));
+ const row1=BLOQUES[VISTA].h.map(m=>{const h=card(m),sm=SUBMAP[m[0]];return !SUBV||!sm?h:cl(h,sm===SUBV?'sel':'dim')});
+ const row2=!SUBV?[]:SUBS[SUBV]?SUBS[SUBV].map(card):SUBV==='auto'?AUTOS.map(cardM):SUBV==='info'?INFOS.map(cardM):SUBV==='cuentas'?(e?[...(ordenaCtas(e).cuentas||[]).map((c,j)=>cardC(c,j)),`<div class="c on" data-cta-edit="1"><h3>Editar cuentas</h3><div class="f"><i>＋</i><span><b>Añadir, quitar o cambiar</b></span></div></div>`]:[`<div class="c off"><h3>Sin empresa activa</h3><div class="f"><i>!</i><span><b>Crea una en Configuración</b></span></div></div>`]):[];
+ const filas=[{l:0,h:row0}];
+ const trozos=(a,l)=>{for(let i=0;i<a.length;i+=per)filas.push({l,h:a.slice(i,i+per)})};trozos(row1,1);trozos(row2,2);
+ wall.classList.add('few','tree');wall.classList.remove('compact');
+ wall.innerHTML=filas.map(r=>`<div class="row">${r.h.join('')}</div>`).join('')+'<svg class="tsvg"></svg>';
+ cards=[];T=x=0;TY=Y=0;
+ const rs=[...wall.querySelectorAll('.row')],W=wall.offsetWidth,svg=wall.querySelector('.tsvg');
+ const desde=ARB.v!==VISTA?1:(ARB.s!==SUBV&&SUBV)?2:99;
+ const cx=c=>c.offsetLeft+c.offsetWidth/2,rt=r=>[...r.querySelectorAll('.c')];
+ let d='',t=.05;
+ filas.forEach((fr,i)=>{if(i===0)return;const cs=rt(rs[i]);if(!cs.length)return;
+  const prev=rs[i-1],pf=filas[i-1];
+  const par=fr.l>pf.l?rt(prev).concat(rt(rs[i-2]||prev)).find(c=>c.classList.contains('sel'))||rt(prev)[0]:rt(prev)[0];
+  const an=fr.l>=desde,n=cs.length,paso=Math.min(.45,2.4/n);
+  const seg=(p,dl)=>{d+=`<path class="tl${an?' an':''}" pathLength="1" d="${p}"${an?` style="animation-delay:${dl.toFixed(2)}s"`:''}/>`};
+  const py=par.offsetTop+par.offsetHeight,cy=cs[0].offsetTop,my=Math.round((py+cy)/2);
+  seg(cx(par)===cx(cs[0])?`M${cx(par)} ${py} L${cx(cs[0])} ${cy}`:`M${cx(par)} ${py} L${cx(par)} ${my} L${cx(cs[0])} ${my} L${cx(cs[0])} ${cy}`,t);
+  if(an){cs[0].classList.add('nuevo');cs[0].style.animationDelay=(t+.3).toFixed(2)+'s';t+=.5}
+  for(let j=1;j<n;j++){const a=cs[j-1],b=cs[j],yy=b.offsetTop+b.offsetHeight/2;
+   seg(`M${a.offsetLeft+a.offsetWidth} ${yy} L${b.offsetLeft} ${yy}`,t);
+   if(an){b.classList.add('nuevo');b.style.animationDelay=(t+.3).toFixed(2)+'s';t+=paso}}
+ });
+ svg.setAttribute('width',W);svg.setAttribute('height',wall.offsetHeight);svg.innerHTML=d;
+ ARB={v:VISTA,s:SUBV};
+ document.getElementById('back').style.opacity=1;
+ pintaMid();
+ apply();
+}
 function pintaMuro(){
+ if(VISTA>=0)return pintaArbol();
+ ARB={v:-1,s:''};wall.classList.remove('tree');
  const e=empActiva();
  const items=VISTA<0?BLOQUES.map(cardB):SUBS[SUBV]?SUBS[SUBV].map(card):SUBV==='auto'?AUTOS.map(cardM):SUBV==='info'?INFOS.map(cardM):SUBV==='cuentas'?(e?[...(ordenaCtas(e).cuentas||[]).map((c,j)=>cardC(c,j)),`<div class="c on" data-cta-edit="1"><h3>Editar cuentas</h3><div class="f"><i>＋</i><span><b>Añadir, quitar o cambiar</b></span></div></div>`]:[`<div class="c off"><h3>Sin empresa activa</h3><div class="f"><i>!</i><span><b>Crea una en Configuración</b></span></div></div>`]):BLOQUES[VISTA].h.map(card);
  wall.classList.add('few');wall.classList.toggle('compact',items.length>6);
@@ -301,11 +345,11 @@ function pintaCab(){}
 function abrir(){pintaModo();pintaEntorno();pintaCopia();document.getElementById('back').style.opacity=1;for(const k in A)if(form.elements[k])form.elements[k].value=A[k];document.getElementById('ok').textContent='';panel.classList.add('show')}
 function cerrar(){panel.classList.remove('show');document.getElementById('back').style.opacity=VISTA<0?.3:1}
 wall.addEventListener('click',e=>{if(moved>=6)return;
- const b=e.target.closest('[data-b]');if(b){VISTA=+b.dataset.b;SUBV='';return pintaMuro()}
+ const b=e.target.closest('[data-b]');if(b){const k=+b.dataset.b;VISTA=VISTA===k?-1:k;SUBV='';return pintaMuro()}
  const mo=e.target.closest('[data-mod]');if(mo)return abrirMod(mo.dataset.mod);
  const ca=e.target.closest('[data-cta]');if(ca)return abrirExt(+ca.dataset.cta);
  if(e.target.closest('[data-cta-edit]'))return abrirCta();
- const c=e.target.closest('[data-open]');if(c)c.dataset.open==='Ajustes'?abrir():c.dataset.open==='Crear empresa'?abrirEmp():c.dataset.open==='Empresa'?abrirVer():c.dataset.open==='Calendario fiscal'?abrirObl():c.dataset.open==='Cuentas contables'?(SUBV='cuentas',pintaMuro()):c.dataset.open==='Libros SII'?(SUBV='sii',pintaMuro()):c.dataset.open==='Libros IVA'?(SUBV='iva',pintaMuro()):c.dataset.open==='Autoliquidaciones'?(SUBV='auto',pintaMuro()):c.dataset.open==='Informativas'?(SUBV='info',pintaMuro()):c.dataset.open==='Liquidaciones presentadas'?abrirMod('PRE'):c.dataset.open==='Tareas'?abrirMod('TAR'):NOMS.some(m=>m[0]===c.dataset.open)?abrirMod(NOMS.find(m=>m[0]===c.dataset.open)[2]):CONCS.some(m=>m[0]===c.dataset.open)?abrirMod(CONCS.find(m=>m[0]===c.dataset.open)[2]):/^Libro SII/.test(c.dataset.open)?abrirSii(c.dataset.open):c.dataset.open==='Modelo 303'?abrir303():abrirLib(c.dataset.open)});
+ const c=e.target.closest('[data-open]');if(c)c.dataset.open==='Ajustes'?abrir():c.dataset.open==='Crear empresa'?abrirEmp():c.dataset.open==='Empresa'?abrirVer():c.dataset.open==='Calendario fiscal'?abrirObl():c.dataset.open==='Cuentas contables'?(SUBV=SUBV==='cuentas'?'':'cuentas',pintaMuro()):c.dataset.open==='Libros SII'?(SUBV=SUBV==='sii'?'':'sii',pintaMuro()):c.dataset.open==='Libros IVA'?(SUBV=SUBV==='iva'?'':'iva',pintaMuro()):c.dataset.open==='Autoliquidaciones'?(SUBV=SUBV==='auto'?'':'auto',pintaMuro()):c.dataset.open==='Informativas'?(SUBV=SUBV==='info'?'':'info',pintaMuro()):c.dataset.open==='Liquidaciones presentadas'?abrirMod('PRE'):c.dataset.open==='Tareas'?abrirMod('TAR'):NOMS.some(m=>m[0]===c.dataset.open)?abrirMod(NOMS.find(m=>m[0]===c.dataset.open)[2]):CONCS.some(m=>m[0]===c.dataset.open)?abrirMod(CONCS.find(m=>m[0]===c.dataset.open)[2]):/^Libro SII/.test(c.dataset.open)?abrirSii(c.dataset.open):c.dataset.open==='Modelo 303'?abrir303():abrirLib(c.dataset.open)});
 document.getElementById('cerrar').onclick=cerrar;
 panel.addEventListener('click',e=>{if(e.target===panel)cerrar()});
 form.addEventListener('submit',e=>{e.preventDefault();const d=Object.fromEntries(new FormData(form));A=Object.assign(A,d,{ejercicio:+d.ejercicio});save();pintaCab();document.getElementById('ok').textContent='Guardado'});
