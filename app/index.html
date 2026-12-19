@@ -1250,7 +1250,7 @@ function pintaMod(){
   if(MOD.id==='CSR')return pintaCsr();
   if(MOD.id==='TAR')return pintaTar();
  if(!e){el.innerHTML=`<h2>${M[0]}</h2><p class="msg">Crea y activa una empresa en Configuración → Crear empresa.</p>`;return}
- if(CONCS.some(m=>m[2]===MOD.id)){el.innerHTML=`<h2>Conciliación · ${M[0]}</h2><div class="f303 ancho"><section class="s3"><h3><span>Identificación</span><em>Ejercicio ${ej}</em></h3><div class="idf"><label>NIF<input value="${esc(e.nif||'')}" readonly></label><label class="w">Apellidos y nombre o razón social<input value="${esc(e.nombre)}" readonly></label><label>Ejercicio<input value="${ej}" readonly></label></div></section></div>${MOD.id==='CFI'?`<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;margin-top:12px">${CONCT.map(cardM).join('')}</div>`:''}`;return}
+ if(CONCS.some(m=>m[2]===MOD.id)){el.innerHTML=`<h2>Conciliación · ${M[0]}</h2>${MOD.id==='CFI'?`<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;margin-top:12px">${CONCT.map(cardM).join('')}</div>`:''}`;return}
  if(INFOS.some(m=>m[2]===MOD.id))return pintaInf();
  CAS={};MOD.cas=CAS;const esIS=MOD.id==='202';
  if(!MOD.per)MOD.per=esIS?'1P':(MOD.id==='115'||e.iva!=='M')?'1T':String(Math.max(1,new Date().getMonth())).padStart(2,'0');

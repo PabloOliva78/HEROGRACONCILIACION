@@ -12,7 +12,7 @@ const RAIZ = path.resolve(__dirname, '..');
 const CARPETA = process.env.CONTA_DATOS ? path.resolve(process.env.CONTA_DATOS) : path.join(RAIZ, 'DATOS');
 const APP = path.join(RAIZ, 'app');
 const BD = path.join(CARPETA, 'conta.sqlite');
-const COPIAS_MAX = 30;
+const COPIAS_MAX = 1; // una sola copia de seguridad: la nueva machaca a la anterior
 // Orígenes desde los que se permite usar la API (además de la propia página servida por este servidor)
 const ORIGENES = new Set([`http://127.0.0.1:${PUERTO}`, `http://localhost:${PUERTO}`, 'https://pablooliva78.github.io']);
 
