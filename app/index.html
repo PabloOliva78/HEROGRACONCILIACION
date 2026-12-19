@@ -16,10 +16,10 @@
 html,body{height:100%;margin:0;overflow:hidden}
 body{font:14px/1.4 'Pathway','Segoe UI',system-ui,sans-serif;color:var(--tx);background:linear-gradient(180deg,#ffffff 0,#f1f6ff 45%,#cfe0ff 130%);user-select:none}
 .glow{position:fixed;inset:auto 0 -20% 0;height:70%;background:radial-gradient(60% 70% at 50% 100%,#6fa3ff 0,transparent 70%);opacity:.45;pointer-events:none}
-header{position:fixed;top:0;left:0;right:0;z-index:5;display:grid;grid-template-columns:auto 1fr auto;gap:24px;align-items:center;padding:12px 28px}
+header{position:fixed;top:0;left:0;right:0;z-index:25;display:grid;grid-template-columns:auto 1fr auto;gap:24px;align-items:center;padding:12px 28px}
 .logo{font:700 17px 'Pathway';letter-spacing:.3px;white-space:nowrap;color:var(--tx)}@media(max-width:1100px){.logo{font-size:14px}}
 .mid{font-size:14px;display:flex;align-items:center;justify-content:center;gap:14px;min-width:0}.mid b{display:block;color:var(--ac);font-weight:600;font-size:24px;line-height:1.1}.mid .mt{line-height:1.15;min-width:0}.mid .mt span{display:block;margin-top:2px}
-.lang{justify-self:end;font-size:12px;color:var(--tx)}
+.lang{justify-self:end;position:relative;font-size:12px;color:var(--tx)}.empsel{border:1px solid #1a73e8;background:#e8f0fe;color:#0b3d91;border-radius:99px;padding:5px 14px;font:700 14px 'Pathway',sans-serif;cursor:pointer}.empmenu{display:none;position:absolute;right:0;top:calc(100% + 6px);width:300px;max-height:70vh;overflow:auto;background:#fff;border:1px solid #1a73e8;border-radius:14px;padding:6px;box-shadow:0 6px 18px rgba(20,38,77,.12);z-index:30}.empmenu.on{display:block}.empmenu button{display:flex;width:100%;gap:10px;align-items:center;text-align:left;padding:7px 10px;border-radius:10px;border:1px solid transparent;background:none;cursor:pointer;font:inherit;font-size:12.5px;color:var(--tx)}.empmenu button:hover{background:#f1f6ff}.empmenu button.act{background:#e4f5ec;border-color:#188038}.empmenu b{width:42px;flex:none}.empmenu em{margin-left:auto;font-style:normal;font-size:11px;color:#0d5c28}
 .back{position:fixed;top:98px;left:24px;z-index:20;width:38px;height:38px;display:grid;place-items:center;font-size:24px;line-height:1;padding:0 0 3px !important;background:#fff !important;background:none;border:1px solid var(--line);color:var(--ac);border-radius:99px;padding:6px 14px;cursor:pointer;font:inherit;font-size:12px}
 .wall.few{width:100vw}.wall.few .row,.wall.few .row:nth-child(2){margin-left:0;justify-content:center;width:100%}
 .stage{position:fixed;inset:0;display:flex;align-items:center;}
@@ -183,7 +183,7 @@ table.mov td:first-child input{min-width:92px}table.mov td:nth-child(2) input{mi
 <body>
 <div class="glow"></div>
 <div id="toast" style="display:none;position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:50;background:#d63b3b;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px"></div>
-<header><div class="logo">CONCILIACIÓN FISCAL - CONTABLE</div><div class="mid" id="mid"></div><div class="lang">ESP ⌄</div></header>
+<header><div class="logo">CONCILIACIÓN FISCAL - CONTABLE</div><div class="mid" id="mid"></div><div class="lang" id="empsel"></div></header>
 <button class="back" id="back" title="Volver" aria-label="Volver">←</button>
 <div class="stage" id="stage"><div class="wall" id="wall"></div></div>
 
@@ -268,7 +268,11 @@ addEventListener('resize',apply);
 let VISTA=-1;
 const empActiva=()=>EMP.find(e=>e.id===EMPA)||null;
 let SUBV='';
-function pintaMid(){const e=empActiva();const ruta=VISTA>=0?`${BLOQUES[VISTA].n}${SUBV==='cuentas'?' · Cuentas contables':''}${SUBV==='auto'?' · Autoliquidaciones':''}${SUBN[SUBV]?' · '+SUBN[SUBV]:''}${SUBV==='info'?' · Informativas':''}`:'';document.getElementById('mid').innerHTML=e?`${e.logo?`<img class="hlogo" src="${e.logo}" alt="">`:''}<div class="mt"><b>${esc(e.nombre)}</b>${ruta?`<span>${ruta}</span>`:''}</div>`:ruta;}
+function pintaMid(){const e=empActiva();const ruta=VISTA>=0?`${BLOQUES[VISTA].n}${SUBV==='cuentas'?' · Cuentas contables':''}${SUBV==='auto'?' · Autoliquidaciones':''}${SUBN[SUBV]?' · '+SUBN[SUBV]:''}${SUBV==='info'?' · Informativas':''}`:'';document.getElementById('mid').innerHTML=e?`${e.logo?`<img class="hlogo" src="${e.logo}" alt="">`:''}<div class="mt"><b>${esc(e.nombre)}</b>${ruta?`<span>${ruta}</span>`:''}</div>`:ruta;pintaEmpSel()}
+const sigEmp=e=>(e.siglas||String(e.nombre||'').replace(/[^A-Za-zÁÉÍÓÚÑáéíóúñ0-9]/g,'').slice(0,3)).toUpperCase();
+function pintaEmpSel(){const n=document.getElementById('empsel');if(!n)return;const e=empActiva();if(!EMP.length){n.innerHTML='';return}
+ n.innerHTML=`<button type="button" class="empsel" id="empselb" aria-haspopup="listbox" title="Empresa con la que trabajas">${esc(e?sigEmp(e):'—')} ⌄</button><div class="empmenu" id="empmenu">${EMP.map(x=>`<button type="button" data-empsel="${esc(x.id)}" class="${x.id===EMPA?'act':''}"><b>${esc(sigEmp(x))}</b><span>${esc(x.nombre)}</span>${x.id===EMPA?'<em>activa ✓</em>':''}</button>`).join('')}</div>`}
+document.addEventListener('click',ev=>{const m=document.getElementById('empmenu');if(!m)return;const T=ev.target;if(T.closest&&T.closest('#empselb'))return m.classList.toggle('on');m.classList.remove('on');const b=T.closest&&T.closest('[data-empsel]');if(b&&b.dataset.empsel!==EMPA){cambiarEmpresa(b.dataset.empsel);for(let i=0;i<10&&document.querySelector('.panel.show');i++)volver();pintaMid()}});
 const ordenaCtas=e=>{if(e&&Array.isArray(e.cuentas))e.cuentas.sort((x,y)=>ordCta(x.c,y.c));return e};
 const ordCta=(a,b)=>{const n=t=>String(t||'').replace(/\D/g,'').padEnd(12,'0'),x=n(a),y=n(b);return x<y?-1:x>y?1:String(a).length-String(b).length||String(a).localeCompare(String(b))};
 const cardC=(c,j)=>`<div class="c on" data-cta="${j}"><h3>${esc(c.c||'—')}</h3><div class="f"><i>${esc(String(c.c||'').slice(0,2))}</i><span><b>${esc(c.t||'')}</b></span></div></div>`;
