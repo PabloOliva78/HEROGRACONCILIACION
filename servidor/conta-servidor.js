@@ -159,3 +159,9 @@ http.createServer((req, res) => {
     fin(200, fs.readFileSync(f), MIME[path.extname(f).toLowerCase()] || 'application/octet-stream');
   } catch (e) { fin(500, JSON.stringify({ error: e.message })); }
 }).listen(PUERTO, '127.0.0.1', () => console.log(`Conta: servidor en http://127.0.0.1:${PUERTO}  ·  base de datos: ${BD}`));
+
+// El servidor no debe caerse por un error suelto: se anota en DATOS\servidor.log y sigue funcionando
+const _log = (m) => { try { fs.appendFileSync(path.join(path.dirname(BD), 'servidor.log'), new Date().toISOString() + ' ' + m + '\n'); } catch (_) {} };
+process.on('uncaughtException', (e) => _log('error no controlado: ' + (e && e.stack || e)));
+process.on('unhandledRejection', (e) => _log('promesa rechazada: ' + (e && e.stack || e)));
+_log('arranque pid ' + process.pid);

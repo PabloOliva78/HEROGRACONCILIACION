@@ -1846,6 +1846,8 @@ async function srvIntenta(){if(SRV_S||location.protocol==='file:')return false;
    else av('Servidor conectado, pero no se ha guardado nada en él. Recarga la página para cargar sus datos.')}
   else av('Servidor local encendido. Recarga la página (F5) para trabajar con la base de datos.');
   return true}catch(_){return false}}
+// comprobación puntual sin tocar el estado (para las tarjetas que necesitan el servidor)
+async function srvDirecto(){try{const p=await fetch(SRV_URL+'/api/ping',{cache:'no-store'});const j=p.ok?await p.json():null;if(!j||j.app!=='conta-sqlite')return null;const r=await fetch(SRV_URL+'/api/estado',{cache:'no-store'});return r.ok?await r.json():null}catch(_){return null}}
 setInterval(srvIntenta,10000);
 const BKK='conta-bk';let BK={};try{BK=JSON.parse(localStorage.getItem(BKK)||'{}')}catch(_){}BK.auto??=true;BK.cambios??=false;
 const bkGuarda=()=>{try{localStorage.setItem(BKK,JSON.stringify(BK))}catch(_){}};
@@ -2244,7 +2246,8 @@ async function preLeeUno(pdfjs,e,f){
  return{ok:true,txt:`modelo ${modelo} · ${ej} · ${per||'—'} · ${Object.entries(val).slice(0,4).map(([c,v])=>c+' '+fnum(v)).join(', ')}`}}
 async function preLee(){
  const e=empActiva();if(!e||PRE.leyendo)return;
- if(!SRV_S){PRE.msg=['Esta tarjeta necesita el servidor local encendido (Iniciar servidor Conta.bat): es el que lee la carpeta IMPUESTOS EMPRESAS.',1];return pintaPre()}
+ if(!SRV_S&&!(await srvIntenta()))SRV_S=SRV_S||await srvDirecto();
+ if(!SRV_S){PRE.msg=[location.protocol==='file:'?'Esta página está abierta como archivo suelto y no puede hablar con el servidor. Ábrela en http://127.0.0.1:8741/ (o desde la web).':'No se alcanza el servidor local desde esta página (el servidor puede estar encendido y el navegador bloquear el acceso desde la web). Abre la app en http://127.0.0.1:8741/ y vuelve a pulsar el botón.',1];return pintaPre()}
  const d=Math.min(PRE.d,PRE.h),h=Math.max(PRE.d,PRE.h),lista=[];
  PRE.leyendo=true;PRE.msg=['Buscando los PDF…',0];pintaPre();
  try{for(let y=d;y<=h;y++){const r=await fetch(SRV_URL+'/api/imp/lista?anio='+y,{cache:'no-store'});if(!r.ok)continue;for(const f of await r.json()){const x=preNombre(f.n);if(x&&normEmp(x.emp)===normEmp(e.nombre))lista.push({...f,anio:y,x})}}}
