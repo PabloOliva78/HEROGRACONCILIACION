@@ -2390,7 +2390,7 @@ const CT=(()=>{
       tipo: (a, d, h, S) => (P2(a, S) ? 'S' : P2(a, 'DEV') ? 'DEV' : P2(a, 'RS') ? 'RS' : 'OD'), codes: ['S', 'OD', 'RS', 'DEV'],
       cols: [['c', 'S', '{S} - Liquidaciones IVA'], ['c', 'OD', 'OD - Otros Mov. Debe'], ['c', 'RS', 'RS - Reclasificaciones de Saldo'], ['c', 'DEV', 'DEV - Devoluciones de IVA', 'DY'],
         ['f', 'T', 'Total movimientos ({S} + OD − RS − DEV)', (v) => v.S + v.OD - v.RS - v.DEV], ['a', 'SC', 'Saldo Cuenta', 'T'],
-        ['x', 'M', 'Modelo 303 Presentado', '303neg'], ['f', 'D', 'Diferencia ({S} − Modelo 303; en diciembre a devolver: DEV − Modelo 303)', (v) => (v.M === null ? null : v._devolver ? v.DEV - v.M : v.S - v.M), true], ['a', 'AC', 'Acumulado diferencias', 'D']] },
+        ['x', 'M', 'Modelo 303 Presentado', '303neg'], ['x', 'C110', 'A compensar de ejercicios anteriores', '303c110'], ['x', 'C87', 'Queda por compensar', '303c87'], ['f', 'D', 'Diferencia ({S} − Modelo 303; en diciembre a devolver: DEV − Modelo 303)', (v) => (v.M === null ? null : v._devolver ? v.DEV - v.M : v.S - v.M), true], ['a', 'AC', 'Acumulado diferencias', 'D']] },
     c4709: { cta: '4709.01', desc: 'H.P. deudora por IS - Modelo 200', tit: 'RESUMEN MENSUAL H.P. DEUDORA POR IS - MODELO 200', per: 'ano',
       tipo: (a, d) => (P2(a, 'DEV') ? 'DEV' : P2(a, 'I-') ? 'I' : d ? 'OD' : 'OH'), codes: ['I', 'OD', 'OH', 'DEV'],
       cols: [['c', 'I', 'I - Impuesto Devengado'], ['c', 'OD', 'OD - Otros Mov. Debe'], ['c', 'OH', 'OH - Otros Mov. Haber'], ['c', 'DEV', 'DEV - Devoluciones de IS (cobradas ejercicio siguiente)', 'Y'],
@@ -2409,7 +2409,7 @@ const CT=(()=>{
       tipo: (a, d, h, S) => (P2(a, S) ? 'S' : P2(a, 'PM') ? 'PM' : P2(a, 'RS') ? 'RS' : 'OH'), codes: ['PM', 'RS', 'OH', 'S'],
       cols: [['c', 'PM', 'PM - Pago Modelo 303', 1], ['c', 'RS', 'RS - Reclasificaciones de Saldo'], ['c', 'OH', 'OH - Otros Mov. Haber'], ['c', 'S', '{S} - Liquidaciones IVA'],
         ['f', 'T', 'Total movimientos (PM + RS − OH − {S})', (v) => v.PM + v.RS - v.OH - v.S], ['a', 'SC', 'Saldo Cuenta', 'T'],
-        ['x', 'M', 'Modelo 303 Presentado', '303pos'], ['f', 'D', 'Diferencia ({S} − Modelo 303)', (v) => (v.M === null ? null : v.S - v.M), true], ['a', 'AC', 'Acumulado diferencias', 'D']] },
+        ['x', 'M', 'Modelo 303 Presentado', '303pos'], ['x', 'C110', 'A compensar de ejercicios anteriores', '303c110'], ['x', 'C87', 'Queda por compensar', '303c87'], ['f', 'D', 'Diferencia ({S} − Modelo 303)', (v) => (v.M === null ? null : v.S - v.M), true], ['a', 'AC', 'Acumulado diferencias', 'D']] },
     c47511: { cta: '4751.01', desc: 'H.P. acreedora por retenciones - modelo 111', tit: 'RESUMEN MENSUAL H.P. ACREEDORA POR RETENCIONES PROFESIONALES Y RDTOS. TRABAJO - MODELO 111', per: 'mes',
       tipo: (a, d, h, S) => (P2(a, 'PN') ? 'PN' : P2(a, 'PP') ? 'PP' : P2(a, S) ? 'S' : P2(a, 'OD') ? 'OD' : P2(a, 'OH') ? 'OH' : P2(a, 'N') ? 'N' : 'OTROS'), codes: ['PN', 'N', 'PP', 'S', 'OD', 'OH', 'OTROS'],
       cols: [['c', 'PN', 'PN - Pago nóminas retenciones', 1], ['c', 'N', 'N - Nóminas retenciones'], ['f', 'D1', 'Diferencia (PN − N)', (v) => v.PN - v.N, true],
@@ -2521,6 +2521,14 @@ function calcResumen(e,k,C,mov,ovR){ovR=ovR||{};
      else q=pv(y,'303',kP,'liq');
      if(q!==undefined){val=xs==='303neg'?rr(Math.max(0,-q)):rr(Math.max(0,q));
       if(xs==='303neg'&&q<0){const ult=esT?/-4T$/.test(key):/-12$/.test(key),c87=pv(y,'303',kP,'c87');if(ult&&((v.DEV||0)>0.005||!(c87>0.005)))v._devolver=true}}
+    }else if(xs==='303c110'||xs==='303c87'){
+     // casilla 110 (cuotas a compensar de ejercicios anteriores); lo que queda: si la liquidación sale a compensar, 110 + resultado (71); si no, la casilla 87
+     const kP=esT?key.slice(5):(T==='mes'&&e.tipo==='PYME'?(+key.slice(5)%3===0?(+key.slice(5)/3)+'T':null):key.slice(5));
+     if(kP===null){v[c]=null;return}
+     const comp=pv(y,'303',kP,'comp'),liq=pv(y,'303',kP,'liq'),c87=pv(y,'303',kP,'c87');
+     if(xs==='303c110'){if(comp!==undefined&&Math.abs(comp)>0.004)val=rr(comp)}
+     else if(liq!==undefined&&liq<0)val=rr((comp||0)+(-liq));
+     else if(c87!==undefined&&Math.abs(c87)>0.004)val=rr(c87);
     }else if(xs==='man'){
      const q=(k==='c4709'||k==='c4752')?pv(y+1,'200','A','res'):k==='c4730'?pv(y,'202',key.slice(5),'res'):undefined;
      if(q!==undefined)val=k==='c4709'?rr(Math.max(0,-q)):k==='c4752'?rr(Math.max(0,q)):rr(q)}
