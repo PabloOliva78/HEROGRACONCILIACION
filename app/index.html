@@ -28,7 +28,7 @@ header{position:fixed;top:0;left:0;right:0;z-index:25;display:grid;grid-template
 .tl{fill:none;stroke:#1f5fe0;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.tl.an{stroke-dasharray:1;stroke-dashoffset:1;animation:tdib .45s ease-out forwards}
 @keyframes tdib{to{stroke-dashoffset:0}}
 .c.nuevo{opacity:0;animation:tap .4s ease-out forwards}@keyframes tap{from{opacity:0;transform:translateY(-10px) scale(.94)}to{opacity:1;transform:none}}
-.wall.tree .c.k{position:absolute;width:180px;height:98px;padding:10px 14px;justify-content:space-between}.wall.tree .c.k h3{font-size:15px;line-height:1.1}.wall.tree .c.k .f i{width:22px;height:22px}
+.wall.tree .c.k{position:absolute}
 .wall.tree .c.dim{opacity:.55}.wall.tree .c.sel{border-color:var(--ac);box-shadow:0 0 0 2px #9ec1f0,0 22px 44px rgba(31,95,224,.35)}
 .stage.drag{cursor:grabbing}
 .wall{position:relative;left:0;top:0}
@@ -38,6 +38,9 @@ header{position:fixed;top:0;left:0;right:0;z-index:25;display:grid;grid-template
 .c h3{font:400 18px/1.1 'Pathway','Segoe UI',system-ui,sans-serif;margin:0}
 .c .f{display:flex;align-items:center;gap:8px;font-size:10px;color:var(--mu)}
 .c .f i{width:26px;height:26px;border-radius:50%;background:#dce9ff;display:grid;place-items:center;font:normal 11px 'Pathway';color:var(--tx)}
+.c[data-b]{background:linear-gradient(165deg,#e3f8d2 0%,#c4eed6 55%,#e6f9ee 100%);border-color:#9fdcbb;box-shadow:0 14px 34px rgba(110,205,160,.28)}
+.c[data-b] h3{color:#0f4a2c}.c[data-b] .f{color:#2d6a4a}.c[data-b] .f i{background:rgba(255,255,255,.85);color:#1d6b43}.c[data-b] .f span b{color:#0f4a2c}
+.wall.tree .c.sel[data-b]{border-color:#7fcf9f;box-shadow:0 0 0 3px rgba(150,220,180,.45),0 14px 34px rgba(110,205,160,.4)}
 .c .f span{display:block;line-height:1.2}.c .f span b{display:block;color:var(--tx);font-weight:500;font-size:10px}
 .c.off{opacity:.8}
 .c.on{border-color:var(--ac);cursor:pointer}
@@ -294,7 +297,7 @@ function pintaArbol(){
  wall.classList.add('few','tree');wall.classList.remove('compact');
  wall.innerHTML=`<svg class="tsvg"></svg>${blks.join('')}${mods.join('')}${items.join('')}`;
  cards=[];T=x=0;TY=Y=0;
- const W=innerWidth,CW=180,CH=98,GY=40,svg=wall.querySelector('.tsvg');
+ const W=innerWidth,CW=150,CH=165,GY=40,svg=wall.querySelector('.tsvg');
  const all=[...wall.querySelectorAll('.c.k')],cb=all.slice(0,blks.length),cm=all.slice(blks.length,blks.length+mods.length),ci=all.slice(blks.length+mods.length);
  const GX=Math.max(24,Math.min(56,Math.floor((W-24-blks.length*CW)/(blks.length-1))));
  const x0=Math.max(12,Math.round((W-(blks.length*CW+(blks.length-1)*GX))/2));
@@ -303,25 +306,24 @@ function pintaArbol(){
  const seg=(p,an,dl)=>{d+=`<path class="tl${an?' an':''}" pathLength="1" d="${p}"${an?` style="animation-delay:${dl.toFixed(2)}s"`:''}/>`};
  const pon=(c,l,tp)=>{c.style.left=l+'px';c.style.top=tp+'px';bottom=Math.max(bottom,tp+CH)};
  const nuevo=(c,an,dl)=>{if(an){c.classList.add('nuevo');c.style.animationDelay=dl.toFixed(2)+'s'}};
+ const bus=(px,py,cx,top,par,an,dl)=>{const my=Math.round((py+top)/2);seg(`M${px} ${py} L${px} ${my} L${cx} ${my} L${cx} ${top}`+(par?` L${cx} ${top+CH/2}`:''),an,dl)};
  const enlace=(px,py,cx,cy,an,dl)=>{const my=Math.round((py+cy)/2);seg(px===cx?`M${px} ${py} L${cx} ${cy}`:`M${px} ${py} L${px} ${my} L${cx} ${my} L${cx} ${cy}`,an,dl)};
  // fila 0: los cinco bloques, siempre a la vista
  cb.forEach((c,j)=>pon(c,x0+j*(CW+GX),0));
  // fila 1: los módulos del bloque elegido, en horizontal y unidos con la línea
- const bx=x0+VISTA*(CW+GX);let mx0=bx,per1=cm.length;
- if(mx0+cm.length*CW+(cm.length-1)*GX>W-12)mx0=Math.max(12,W-12-(cm.length*CW+(cm.length-1)*GX));
- const y1=CH+GY;
+ const bx=x0+VISTA*(CW+GX);let mx0=Math.max(12,Math.round((W-(cm.length*CW+(cm.length-1)*GX))/2));
+  const y1=CH+GY;
  cm.forEach((c,j)=>{const l=mx0+j*(CW+GX);pon(c,l,y1);
-  if(j===0)enlace(bx+CW/2,CH,l+CW/2,y1,desde1,t);else seg(`M${l-GX} ${y1+CH/2} L${l} ${y1+CH/2}`,desde1,t);
+  if(j===0)bus(bx+CW/2,CH,mx0+(cm.length*CW+(cm.length-1)*GX)/2,y1,cm.length%2===0,desde1,t);else seg(`M${l-GX} ${y1+CH/2} L${l} ${y1+CH/2}`,desde1,t);
   nuevo(c,desde1,t+.3);t+=Math.min(.45,2.4/Math.max(1,cm.length))});
  // fila 2: las subtarjetas del módulo elegido cuelgan debajo, en fila y encadenadas
  const M=cm.find(c=>c.classList.contains('sel'));
  if(M&&ci.length){
-  const mx=parseFloat(M.style.left);let xs=mx,per=Math.floor((W-24-xs+GX)/(CW+GX));
-  if(per<Math.min(4,ci.length)){xs=12;per=Math.max(1,Math.floor((W-24-xs+GX)/(CW+GX)))}
+  const mx=parseFloat(M.style.left),per=Math.max(1,Math.floor((W-24+GX)/(CW+GX))),fila=r=>Math.min(per,ci.length-r*per),xsr=r=>Math.round((W-(fila(r)*CW+(fila(r)-1)*GX))/2);
   const y2=y1+CH+GY,paso=Math.min(.45,2.4/ci.length);let t2=t;
-  ci.forEach((c,j)=>{const col=j%per,r=Math.floor(j/per),l=xs+col*(CW+GX),tp=y2+r*(CH+GY);pon(c,l,tp);
-   if(j===0)enlace(mx+CW/2,y1+CH,l+CW/2,y2,desde2,t2);
-   else if(col===0)seg(`M${l+CW/2} ${tp-GY} L${l+CW/2} ${tp}`,desde2,t2);
+  ci.forEach((c,j)=>{const col=j%per,r=Math.floor(j/per),l=xsr(r)+col*(CW+GX),tp=y2+r*(CH+GY);pon(c,l,tp);
+   if(j===0)bus(mx+CW/2,y1+CH,xsr(0)+(fila(0)*CW+(fila(0)-1)*GX)/2,y2,fila(0)%2===0,desde2,t2);
+   else if(col===0)bus(xsr(r-1)+(fila(r-1)*CW+(fila(r-1)-1)*GX)/2,tp-GY,xsr(r)+(fila(r)*CW+(fila(r)-1)*GX)/2,tp,fila(r)%2===0,desde2,t2);
    else{const yy=tp+CH/2;seg(`M${l-GX} ${yy} L${l} ${yy}`,desde2,t2)}
    nuevo(c,desde2,t2+.3);t2+=j===0?.5:paso});
  }
