@@ -133,6 +133,15 @@ table.lt{border-collapse:collapse;width:100%;font-size:13px}table.lt th,table.lt
 table.lt .lt-m{min-width:110px}table.lt td.tc{text-align:center}table.lt td.lt-c.on{background:#e3eeff}table.lt select{padding:4px 6px;font-size:13px}table.lt input[type=checkbox]{width:auto;margin-right:3px}
 table.sii{width:max-content;min-width:100%;font-size:12px}table.sii td,table.sii th{white-space:nowrap;padding:3px 8px}table.sii td:first-child,table.sii th:first-child{position:sticky;left:0;background:#f4f8ff;z-index:1}
 .siiw{max-height:60vh}
+table.sii tbody tr[data-sii]{cursor:pointer}table.sii tbody tr[data-sii]:hover td{background:#e8f0fe}
+#siif{position:fixed;inset:0;z-index:40;background:rgba(11,35,80,.35);display:none;align-items:center;justify-content:center;padding:16px}#siif.on{display:flex}
+#siif .fm{background:#fff;border:1px solid #c9d3e3;border-radius:18px;box-shadow:0 30px 70px rgba(11,35,80,.35);width:min(980px,96vw);max-height:92vh;overflow:auto;padding:20px 26px}
+#siif h2{margin:0;color:#0b3d91;font-size:26px}#siif h3{margin:14px 0 6px;color:#0b3d91;font-size:16px;border-top:1px solid #dbe6f7;padding-top:8px}#siif h3:first-of-type{border-top:0;padding-top:0}
+#siif .fg{display:grid;grid-template-columns:repeat(4,1fr);gap:8px 12px}#siif label{display:flex;flex-direction:column;gap:2px;font-size:12px;color:#5f7aa8}
+#siif input{border:1px solid #9ec1f0;background:#f7faff;border-radius:10px;padding:5px 9px;font:inherit;font-size:14px;color:#0b2350;width:100%;box-sizing:border-box}#siif input.mod{background:#fff6cf;border-color:#c9a400}
+.sfbar{margin-top:12px;border-radius:12px;padding:6px 12px;font-size:14px;border:1px solid}.sfbar.ok{border-color:#188038;background:#e4f5ec;color:#0d5c28}.sfbar.ko{border-color:#d93025;background:#fdecea;color:#a32b2b}.sfbar.av{border-color:#c9a400;background:#fff6cf;color:#6b5600}
+.sfbt{display:flex;justify-content:space-between;align-items:center;margin-top:16px}.sfb{border-radius:99px;padding:6px 20px;font:inherit;font-size:15px;border:1px solid;cursor:pointer}.sfb.g{border-color:#188038;background:#e4f5ec;color:#0d5c28}.sfb.a{border-color:#1a73e8;background:#e8f0fe;color:#0b3d91}.sfb.y{border-color:#c9a400;background:#fff6cf;color:#6b5600}
+@media(max-width:900px){#siif .fg{grid-template-columns:repeat(2,1fr)}}
 table.sii th{position:sticky;top:0;z-index:2;background:#e8f0fe;white-space:normal;word-break:break-word;line-height:1.15;vertical-align:bottom;text-align:center;width:92px;min-width:92px;max-width:92px;border-bottom:2px solid #9ec1f0}
 table.sii th:first-child{z-index:4;min-width:120px;text-align:left}
 .f303{display:flex;flex-direction:column;gap:12px;max-width:980px;margin:0 auto}
@@ -214,6 +223,7 @@ table.mov td:first-child input{min-width:92px}table.mov td:nth-child(2) input{mi
 <div class="panel" id="p303"><div class="box big"><div id="p303c"></div></div></div>
 <div class="panel" id="pmod"><div class="box big"><div id="pmodc"></div></div></div>
 <div class="panel" id="psii"><div class="box big"><h2 id="siit"></h2><div id="siic"></div></div></div>
+<div id="siif"></div>
 <div class="panel" id="pver"><div class="box big"><div id="verc"></div></div></div>
 <div class="panel" id="pemp"><div class="box big"><div id="empc"></div></div></div>
 <div class="panel" id="pdet"><div class="box big"><div id="detc"></div></div></div>
@@ -1098,8 +1108,9 @@ function pintaSii(){
  const miles=v=>{const m=/^(-?)(\d+)(,\d+)?$/.exec(String(v).replace(/\./g,''));return m?m[1]+m[2].replace(/\B(?=(\d{3})+(?!\d))/g,'.')+(m[3]||''):v};
  const conMiles=cols.map((n,k)=>esNum[k]&&!/Tipo|%/i.test(n)&&(/(Base|Cuota|Importe|Recargo|Total)/i.test(n)||vis.some(e=>String(val(e,n)).includes(','))));
  const sumas=cols.map((n,k)=>esNum[k]&&/(Base|Cuota|Importe)/i.test(n)&&!/Tipo|%/.test(n)?rr(f.reduce((a,e)=>a+(parseES(val(e,n))||0),0)):null);
+ const ix0=new Map(S0.map((e,i)=>[e,i]));
  const filas=vis.map(e=>{const r=res.get(e);
-  return `<tr class="${r.tipo==='difiere'?'er':r.tipo!=='coincide'?'av':''}">${cols.map((n,k)=>`<td class="${esNum[k]?'n':''}">${esc(conMiles[k]?miles(val(e,n)):val(e,n))}</td>`).join('')}<td title="${esc(r.dif.join(' | '))}">${r.tipo==='coincide'?'✔ coincide':esc(r.tipo)}${r.dif.length?': '+esc(r.dif.join(' · ')):''}</td></tr>`}).join('');
+  return `<tr data-sii="${ix0.get(e)}" class="${r.tipo==='difiere'?'er':r.tipo!=='coincide'?'av':''}">${cols.map((n,k)=>`<td class="${esNum[k]?'n':''}">${esc(conMiles[k]?miles(val(e,n)):val(e,n))}</td>`).join('')}<td title="${esc(r.dif.join(' | '))}">${e.orig?'✎ ':''}${r.tipo==='coincide'?'✔ coincide':esc(r.tipo)}${r.dif.length?': '+esc(r.dif.join(' · ')):''}</td></tr>`}).join('');
  document.getElementById('siic').innerHTML=`
  <div class="drop" id="siidrop">Suelta aquí el CSV del libro SII de la AEAT (${E?'facturas emitidas':'facturas recibidas'}) o haz clic para elegirlo<input type="file" id="siifile" accept=".csv,.txt" hidden multiple></div>
  <p class="msg ${SIIMSG[1]?'err':''}">${esc(SIIMSG[0])}</p>
@@ -1110,7 +1121,42 @@ function pintaSii(){
  ${cols.length?`<div class="tw siiw"><table class="dl sii"><thead><tr>${cols.map((n,k)=>`<th class="${esNum[k]?'n':''}">${esc(n)}</th>`).join('')}<th>Libro</th></tr></thead><tbody>${filas}
  <tr class="tot">${cols.map((n,k)=>`<td class="n">${k===0?'Total ('+f.length+')':sumas[k]!==null?fnum(sumas[k]):''}</td>`).join('')}<td></td></tr>${f.length>vis.length?`<tr><td colspan="${cols.length+1}" style="text-align:center;padding:10px">Se muestran ${vis.length} de ${f.length}. <button class="pill" data-sq="mas|">Mostrar 1000 más</button></td></tr>`:''}</tbody></table></div>`:'<p class="msg">Vuelve a cargar el CSV para ver todas las columnas.</p>'}`:'<p class="msg">Aún no hay datos del SII para esta empresa.</p>'}`;
 }
-async function cargaSii(file){progIni(3);await progPaso(0);
+// ---------- formulario para modificar una factura del libro SII (se abre al pulsar la factura) ----------
+const SIIF={i:-1,todas:false,msg:''};
+const siiFEl=document.getElementById('siif');
+function cierraSiiF(){siiFEl.classList.remove('on');SIIF.i=-1;SIIF.msg=''}
+function abrirSiiF(i){SIIF.i=i;SIIF.todas=false;SIIF.msg='';pintaSiiF();siiFEl.classList.add('on')}
+function pintaSiiF(){
+ const K=siiK(),e=(LIBS[K]||[])[SIIF.i];if(!e){cierraSiiF();return}
+ const H=(LIBS.SHL||[])[e.hi]||[],r=e.r||[],o=e.orig||r,v=(a,i)=>eF(a[i]);
+ const grupo=n=>{const m=/^\(([^)]+)\)/.exec(n);return m?m[1]:'Datos generales'};
+ const gr=new Map([['Datos generales',[]]]);let vac=0;
+ H.forEach((n,i)=>{const vacio=v(r,i)===''&&v(o,i)==='';if(vacio)vac++;if(vacio&&!SIIF.todas)return;const g=grupo(n);if(!gr.has(g))gr.set(g,[]);gr.get(g).push(i)});
+ const cmp=cruzaSii().res.get(e);
+ const barra=cmp?(cmp.tipo==='coincide'?'<div class="sfbar ok">✔ Frente al libro de IVA: coincide</div>':cmp.tipo==='difiere'?`<div class="sfbar ko">Frente al libro de IVA difiere · ${esc(cmp.dif.join(' · '))}</div>`:'<div class="sfbar av">Esta factura no está en el libro de IVA</div>'):'';
+ const campo=i=>`<label><span>${esc(H[i])}</span><input data-fi="${i}" value="${esc(r[i]??'')}" class="${v(r,i)!==v(o,i)?'mod':''}"></label>`;
+ const bloques=[...gr.entries()].filter(([,a])=>a.length).map(([g,a])=>`<h3>${esc(g)}</h3><div class="fg">${a.map(campo).join('')}</div>`).join('');
+ siiFEl.innerHTML=`<div class="fm"><h2>Factura ${esc(e.n)}</h2><div class="msg" style="margin:2px 0 12px">Libro SII ${SIIQ.tipo==='E'?'emitidas':'recibidas'} · ${esc(e.nom||'')} · ${e.ej}-${String(e.per).padStart(2,'0')}</div>${bloques}
+ ${vac?`<div style="margin-top:10px"><button class="sfb a" data-sf="t">${SIIF.todas?'Ocultar las columnas vacías':`Ver también las ${vac} columnas vacías`}</button></div>`:''}
+ ${barra}${SIIF.msg?`<div class="sfbar ko">${esc(SIIF.msg)}</div>`:''}
+ <div class="sfbt"><span>${e.orig?'<button class="sfb y" data-sf="r">↺ Restaurar lo cargado del SII</button>':''}</span><span><button class="sfb a" data-sf="c">Cancelar</button> <button class="sfb g" data-sf="g">Guardar</button></span></div></div>`}
+function reparseSiiF(e,r2){
+ const H=LIBS.SHL[e.hi],L=(SIIQ.tipo==='E'?leerSiiEmitidas:leerSiiRecibidas)([H,r2]);
+ if(!L||!L.length)return false;const n=L[0];delete n._f;Object.assign(e,n);e.r=r2;return true}
+function guardaSiiF(){
+ const e=(LIBS[siiK()]||[])[SIIF.i];if(!e)return;const r2=[...e.r];
+ siiFEl.querySelectorAll('[data-fi]').forEach(inp=>{r2[+inp.dataset.fi]=inp.value.trim()});
+ const orig=e.orig||[...e.r],prev=e.r;
+ if(!reparseSiiF(e,r2)){SIIF.msg='Faltan los datos básicos: el nº de factura y la fecha de expedición (o de registro) no pueden quedar vacíos.';reparseSiiF(e,prev);return pintaSiiF()}
+ if(r2.every((x,i)=>eF(x)===eF(orig[i])))delete e.orig;else e.orig=orig;
+ save();cierraSiiF();pintaSii()}
+function restauraSiiF(){
+ const e=(LIBS[siiK()]||[])[SIIF.i];if(!e||!e.orig)return;const o=[...e.orig];
+ if(reparseSiiF(e,o)){delete e.orig;save();cierraSiiF();pintaSii()}}
+siiFEl.addEventListener('click',ev=>{const t=ev.target;if(t===siiFEl)return cierraSiiF();const a=t.closest&&t.closest('[data-sf]');if(!a)return;
+ const k=a.dataset.sf;if(k==='c')cierraSiiF();else if(k==='g')guardaSiiF();else if(k==='r')restauraSiiF();else if(k==='t'){siiFEl.querySelectorAll('[data-fi]').forEach(inp=>{const e=LIBS[siiK()][SIIF.i];e.r[+inp.dataset.fi]=inp.value.trim()});SIIF.todas=!SIIF.todas;pintaSiiF()}});
+siiFEl.addEventListener('input',ev=>{const t=ev.target;if(!t.dataset||t.dataset.fi===undefined)return;const e=LIBS[siiK()][SIIF.i],o=e.orig||e.r;t.classList.toggle('mod',eF(t.value)!==eF(o[+t.dataset.fi]))});
+addEventListener('keydown',ev=>{if(ev.key==='Escape'&&siiFEl.classList.contains('on')){ev.stopImmediatePropagation();cierraSiiF()}},true);async function cargaSii(file){progIni(3);await progPaso(0);
  try{const filas=await filasExcel(file);await progPaso();const L=SIIQ.tipo==='E'?leerSiiEmitidas(filas):leerSiiRecibidas(filas);await progPaso();
   if(!L||!L.length){SIIMSG=['No reconozco el fichero: no es el CSV de '+(SIIQ.tipo==='E'?'facturas emitidas':'facturas recibidas')+' del SII.',1];return pintaSii()}
   const K=siiK(),pers=new Set(L.map(e=>e.ej+'|'+e.per));
@@ -1126,6 +1172,7 @@ async function cargaSii(file){progIni(3);await progPaso(0);
  pintaSii();
 }
 psii.addEventListener('click',e=>{const t=e.target;if(t===psii)return cerrarSii();
+ const tr=t.closest&&t.closest('tr[data-sii]');if(tr&&!t.closest('button'))return abrirSiiF(+tr.dataset.sii);
  if(t.closest('#siidrop'))return document.getElementById('siifile').click();
  if(t.dataset.sq){const [k,v]=t.dataset.sq.split('|');if(k==='x'){SIIQ.cmp='';SIIQ.est='';SIIQ.ej='';SIIQ.mes=''}else if(k==='mas')SIIQ.lim=(SIIQ.lim||800)+1000;else{SIIQ[k]=SIIQ[k]===v?'':v;SIIQ.lim=800}pintaSii()}});
 psii.addEventListener('change',e=>{if(e.target.id==='siiej'||e.target.id==='siimes'){SIIQ[e.target.id==='siiej'?'ej':'mes']=e.target.value;SIIQ.lim=800;return pintaSii()}if(e.target.id==='siifile'&&e.target.files.length)LOTES.sii(archivosDe(e.target))});
