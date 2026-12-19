@@ -28,7 +28,7 @@ header{position:fixed;top:0;left:0;right:0;z-index:25;display:grid;grid-template
 .tl{fill:none;stroke:#1f5fe0;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.tl.an{stroke-dasharray:1;stroke-dashoffset:1;animation:tdib .45s ease-out forwards}
 @keyframes tdib{to{stroke-dashoffset:0}}
 .c.nuevo{opacity:0;animation:tap .4s ease-out forwards}@keyframes tap{from{opacity:0;transform:translateY(-10px) scale(.94)}to{opacity:1;transform:none}}
-.wall.tree .c.k{position:absolute;width:210px;height:78px;padding:10px 14px;justify-content:space-between}.wall.tree .c.k h3{font-size:16px}.wall.tree .c.k .f i{width:22px;height:22px}
+.wall.tree .c.k{position:absolute;width:180px;height:98px;padding:10px 14px;justify-content:space-between}.wall.tree .c.k h3{font-size:15px;line-height:1.1}.wall.tree .c.k .f i{width:22px;height:22px}
 .wall.tree .c.dim{opacity:.55}.wall.tree .c.sel{border-color:var(--ac);box-shadow:0 0 0 2px #9ec1f0,0 22px 44px rgba(31,95,224,.35)}
 .stage.drag{cursor:grabbing}
 .wall{position:relative;left:0;top:0}
@@ -288,41 +288,37 @@ const SUBMAP={'Fiscales':'cfi','Cuentas contables':'cuentas','Libros SII':'sii',
 // Con un bloque abierto: las tarjetas se encadenan con una línea continua (bloque → módulos → subtarjetas); la última abre su página
 function pintaArbol(){
  const e=empActiva(),cl=(h,c)=>h.replace('class="c ','class="c '+c+' '),kc=h=>cl(h,'k');
- const row0=BLOQUES.map((b,i)=>cl(cardB(b,i),i===VISTA?'sel':'dim'));
+ const blk=kc(cl(cardB(BLOQUES[VISTA],VISTA),'sel'));
  const mods=BLOQUES[VISTA].h.map(m=>{const h=kc(card(m)),sm=SUBMAP[m[0]];return !SUBV||!sm?h:cl(h,sm===SUBV?'sel':'dim')});
  const items=(!SUBV?[]:SUBS[SUBV]?SUBS[SUBV].map(card):SUBV==='cfi'?CONCT.map(cardM):SUBV==='auto'?AUTOS.map(cardM):SUBV==='info'?INFOS.map(cardM):SUBV==='cuentas'?(e?[...(ordenaCtas(e).cuentas||[]).map((c,j)=>cardC(c,j))]:[`<div class="c off"><h3>Sin empresa activa</h3><div class="f"><i>!</i><span><b>Crea una en Configuración</b></span></div></div>`]):[]).map(kc);
  wall.classList.add('few','tree');wall.classList.remove('compact');
- wall.innerHTML=`<div class="row">${row0.join('')}</div><svg class="tsvg"></svg>${mods.join('')}${items.join('')}`;
+ wall.innerHTML=`<svg class="tsvg"></svg>${blk}${mods.join('')}${items.join('')}`;
  cards=[];T=x=0;TY=Y=0;
- const W=innerWidth,CW=210,CH=78,GY=30,GX=64,svg=wall.querySelector('.tsvg');
- const all=[...wall.querySelectorAll('.c.k')],cm=all.slice(0,mods.length),ci=all.slice(mods.length);
- const main=wall.querySelectorAll('.row .c')[VISTA],px=main.offsetLeft+main.offsetWidth/2,py=main.offsetTop+main.offsetHeight;
+ const W=innerWidth,CW=180,CH=98,GY=40,svg=wall.querySelector('.tsvg');
+ const all=[...wall.querySelectorAll('.c.k')],cb=all[0],cm=all.slice(1,1+mods.length),ci=all.slice(1+mods.length),n=1+cm.length;
+ const GX=n>1?Math.max(24,Math.min(56,Math.floor((W-24-n*CW)/(n-1)))):56;
+ const total=n*CW+(n-1)*GX,x0=Math.max(12,Math.round((W-total)/2));
  const desde1=ARB.v!==VISTA,desde2=desde1||(ARB.s!==SUBV&&!!SUBV);
- let d='',t=.05,bottom=py;
+ let d='',t=.05,bottom=CH;
  const seg=(p,an,dl)=>{d+=`<path class="tl${an?' an':''}" pathLength="1" d="${p}"${an?` style="animation-delay:${dl.toFixed(2)}s"`:''}/>`};
  const pon=(c,l,tp)=>{c.style.left=l+'px';c.style.top=tp+'px';bottom=Math.max(bottom,tp+CH)};
  const nuevo=(c,an,dl)=>{if(an){c.classList.add('nuevo');c.style.animationDelay=dl.toFixed(2)+'s'}};
- // columna 1: los módulos del bloque, apilados bajo la tarjeta elegida
- const x1=Math.min(Math.max(12,px-CW/2),W-CW-12),y1=py+GY+14;
- cm.forEach((c,j)=>pon(c,x1,y1+j*(CH+GY)));
- const m0=x1+CW/2;
- seg(Math.abs(px-m0)<1?`M${px} ${py} L${m0} ${y1}`:`M${px} ${py} L${px} ${Math.round((py+y1)/2)} L${m0} ${Math.round((py+y1)/2)} L${m0} ${y1}`,desde1,t);
- nuevo(cm[0],desde1,t+.3);t+=.5;
- for(let j=1;j<cm.length;j++){const yy=y1+(j-1)*(CH+GY)+CH;seg(`M${m0} ${yy} L${m0} ${yy+GY}`,desde1,t);nuevo(cm[j],desde1,t+.3);t+=.45}
- // columna 2: las subtarjetas del módulo elegido, a su lado, también apiladas
+ // línea principal en horizontal: el bloque y sus módulos, uno a continuación del otro
+ pon(cb,x0,0);
+ cm.forEach((c,j)=>{const l=x0+(j+1)*(CW+GX);pon(c,l,0);
+  seg(`M${l-GX} ${CH/2} L${l} ${CH/2}`,desde1,t);nuevo(c,desde1,t+.3);t+=Math.min(.45,2.4/Math.max(1,cm.length))});
+ // las subtarjetas del módulo elegido cuelgan debajo, también en fila y encadenadas
  const M=cm.find(c=>c.classList.contains('sel'));
  if(M&&ci.length){
-  const mx=parseFloat(M.style.left),my=parseFloat(M.style.top),dir=(mx+CW+GX+CW>W-12)?-1:1,per=Math.max(4,Math.floor((innerHeight-120)/(CH+GY)));
-  const xs=c=>dir>0?mx+CW+GX+c*(CW+GX):mx-GX-CW-c*(CW+GX);
-  ci.forEach((c,j)=>pon(c,xs(Math.floor(j/per)),my+(j%per)*(CH+GY)));
-  const tm=t;let t2=tm;
-  seg(dir>0?`M${mx+CW} ${my+CH/2} L${xs(0)} ${my+CH/2}`:`M${mx} ${my+CH/2} L${xs(0)+CW} ${my+CH/2}`,desde2,t2);
-  nuevo(ci[0],desde2,t2+.3);t2+=.5;
-  const paso=Math.min(.45,2.4/ci.length);
-  for(let j=1;j<ci.length;j++){const col=Math.floor(j/per),r=j%per,cx=xs(col)+CW/2;
-   if(r===0){const a=xs(col-1),b=xs(col),yy=my+CH/2;seg(dir>0?`M${a+CW} ${yy} L${b} ${yy}`:`M${a} ${yy} L${b+CW} ${yy}`,desde2,t2)}
-   else{const yy=my+(r-1)*(CH+GY)+CH;seg(`M${cx} ${yy} L${cx} ${yy+GY}`,desde2,t2)}
-   nuevo(ci[j],desde2,t2+.3);t2+=paso}
+  const mx=parseFloat(M.style.left);let xs=mx,per=Math.floor((W-24-xs+GX)/(CW+GX));
+  if(per<Math.min(4,ci.length)){xs=x0;per=Math.max(1,Math.floor((W-24-xs+GX)/(CW+GX)))}
+  const y1=CH+GY,paso=Math.min(.45,2.4/ci.length);let t2=t;
+  ci.forEach((c,j)=>{const col=j%per,r=Math.floor(j/per),l=xs+col*(CW+GX),tp=y1+r*(CH+GY);pon(c,l,tp);
+   if(j===0){const px=mx+CW/2,cx=l+CW/2,my=Math.round((CH+y1)/2);
+    seg(px===cx?`M${px} ${CH} L${cx} ${y1}`:`M${px} ${CH} L${px} ${my} L${cx} ${my} L${cx} ${y1}`,desde2,t2)}
+   else if(col===0){const cx=l+CW/2;seg(`M${cx} ${tp-CH-GY+CH} L${cx} ${tp}`,desde2,t2)}
+   else{const yy=tp+CH/2;seg(`M${l-GX} ${yy} L${l} ${yy}`,desde2,t2)}
+   nuevo(c,desde2,t2+.3);t2+=j===0?.5:paso});
  }
  wall.style.minHeight=(bottom+40)+'px';
  svg.setAttribute('width',W);svg.setAttribute('height',bottom+40);svg.innerHTML=d;
