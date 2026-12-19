@@ -1093,9 +1093,11 @@ function pintaSii(){
  const val=(e,n)=>{const i=HM[e.hi]?.get(n);return i===undefined?'':(e.r?.[i]??'')};
  const vis=f.slice(0,SIIQ.lim||800),NUM=/^-?\d[\d.]*(,\d+)?$/;
  const esNum=cols.map(n=>{let hay=false;for(const e of vis){const v=val(e,n);if(v==='')continue;hay=true;if(!NUM.test(v))return false}return hay});
+ const miles=v=>{const m=/^(-?)(\d+)(,\d+)?$/.exec(String(v).replace(/\./g,''));return m?m[1]+m[2].replace(/\B(?=(\d{3})+(?!\d))/g,'.')+(m[3]||''):v};
+ const conMiles=cols.map((n,k)=>esNum[k]&&!/Tipo|%/i.test(n)&&(/(Base|Cuota|Importe|Recargo|Total)/i.test(n)||vis.some(e=>String(val(e,n)).includes(','))));
  const sumas=cols.map((n,k)=>esNum[k]&&/(Base|Cuota|Importe)/i.test(n)&&!/Tipo|%/.test(n)?rr(f.reduce((a,e)=>a+(parseES(val(e,n))||0),0)):null);
  const filas=vis.map(e=>{const r=res.get(e);
-  return `<tr class="${r.tipo==='difiere'?'er':r.tipo!=='coincide'?'av':''}">${cols.map((n,k)=>`<td class="${esNum[k]?'n':''}">${esc(val(e,n))}</td>`).join('')}<td title="${esc(r.dif.join(' | '))}">${r.tipo==='coincide'?'✔ coincide':esc(r.tipo)}${r.dif.length?': '+esc(r.dif.join(' · ')):''}</td></tr>`}).join('');
+  return `<tr class="${r.tipo==='difiere'?'er':r.tipo!=='coincide'?'av':''}">${cols.map((n,k)=>`<td class="${esNum[k]?'n':''}">${esc(conMiles[k]?miles(val(e,n)):val(e,n))}</td>`).join('')}<td title="${esc(r.dif.join(' | '))}">${r.tipo==='coincide'?'✔ coincide':esc(r.tipo)}${r.dif.length?': '+esc(r.dif.join(' · ')):''}</td></tr>`}).join('');
  document.getElementById('siic').innerHTML=`
  <div class="drop" id="siidrop">Suelta aquí el CSV del libro SII de la AEAT (${E?'facturas emitidas':'facturas recibidas'}) o haz clic para elegirlo<input type="file" id="siifile" accept=".csv,.txt" hidden multiple></div>
  <p class="msg ${SIIMSG[1]?'err':''}">${esc(SIIMSG[0])}</p>
