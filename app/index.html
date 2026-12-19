@@ -2398,10 +2398,12 @@ const CSR_RD={21:'NR',10:'RD',4:'SR'};
 function csrLibro(){const m=new Map();let otros=0;
  for(const l of (LIBS.R||[])){const c=String(l.codigo||''),g=CAT_R[c]?CAT_R[c][1]:'',k=String(l.factura??'').trim();if(!k)continue;
   const d=m.get(k)||m.set(k,{n:k,l:[],b:0,q:0,ff:'',nif:'',nom:''}).get(k);
-  if(/^I\./.test(c)||g==='NS'&&!/\.S$/.test(c)){otros++;continue}
+  if(/^I\./.test(c)){otros++;continue}
   d.l.push(l);if(!d.ff)d.ff=l.fecha||l.ff||'';if(!d.nif)d.nif=l.nif||'';if(!d.nom)d.nom=l.nombre||'';d.b+=+l.base||0;d.q+=+l.cuota||0}
  for(const d of m.values()){d.b=rr(d.b);d.q=rr(d.q)}
  m.otros=otros;return m}
+// no sujeta nacional: el SII la suele traer con tipo 0 %; solo cuenta como «falta en el SII» si trae algo mas
+const csrNS=l=>{const c=String(l.codigo||''),g=CAT_R[c]?CAT_R[c][1]:'';return g==='NS'&&!/\.S$/.test(c)};
 function csrSii(){const m=new Map();
  for(const e of (LIBS.SR||[])){if(/anulad/i.test(e.es||''))continue;const k=String(e.n??'').trim();if(!k)continue;
   const d=m.get(k)||m.set(k,{n:k,l:[],b:0,q:0,ded:0,per:+e.per||0,ej:+e.ej||0,nif:e.nif||'',nom:e.nom||'',pa:e.pa||'',tp:e.tp||'',cl:e.cl||'',fr:e.fr||e.fe||''}).get(k);
@@ -2414,7 +2416,7 @@ function csrFilasSii(d){const o=[],ue=UE.has(String(d.pa).toUpperCase()),ex=d.pa
   if(d.tp==='F5'){o.push({s:`F5 · DUA · IVA ${t} %`,c:t===10?'DUARED':'DUA',b,q});continue}
   const r=CSR_RD[t]||'NR';
   if(g===1){o.push({s:`ISP al ${t} %`,c:ue?`S.UE.${r}`:ex?`S.EX.${r}.S`:'S.NC.ISP',b,q});continue}
-  o.push({s:`NO ISP al ${t} %${bi?' · bien de inversión':''}`,c:bi?`IN.${r}`:({21:'S.NC.NR',10:'S.NC.RD',5:'S.NC.RDN',4:'S.NC.SR',2:'S.NC.SRN'}[t]||`S.NC.? (${t} %)`),b,q})}
+  o.push({s:`NO ISP al ${t} %${bi?' · bien de inversión':''}${t===0&&!bi?' · no sujeta':''}`,c:t===0&&!bi?'S.NAC.NS':bi?`IN.${r}`:({21:'S.NC.NR',10:'S.NC.RD',5:'S.NC.RDN',4:'S.NC.SR',2:'S.NC.SRN'}[t]||`S.NC.? (${t} %)`),b,q})}
  return o}
 // una línea del libro como lo que debería llevar el SII
 function csrSiiDeLibro(l){const c=String(l.codigo||''),i=CAT_R[c];let x;
@@ -2431,7 +2433,7 @@ function csrCalcula(){const L=csrLibro(),S=csrSii(),A=[],B=[],C=[],ej=CSR.ej,mes
  const en=(y,m)=>y===ej&&(!mes||m===mes),dif=(a,b)=>Math.abs(a-b)>.011;
  for(const d of L.values()){if(!d.l.length||(!dif(d.b,0)&&!dif(d.q,0)))continue;const s=S.get(d.n),[y,m]=cseYM(d.ff),lib=en(y,m),sii=s?en(s.ej,s.per):false;
   if(!lib&&!sii)continue;
-  if(!s){if(lib)A.push({d});continue}
+  if(!s){if(lib&&d.l.some(l=>!csrNS(l)))A.push({d});continue}
   const ds=[];for(const [k,a,b] of [['base',d.b,s.b],['cuota',d.q,s.q]])if(dif(a,b))ds.push({k,lib:a,sii:b});
   if(y!==s.ej||m!==s.per)ds.push({k:'periodo',txt:`libro ${String(m).padStart(2,'0')}/${y} · SII ${String(s.per).padStart(2,'0')}/${s.ej}`});
   if(ds.length)C.push({d,s,ds});else ok++}
@@ -2460,7 +2462,7 @@ function pintaCsr(){const e=empActiva(),el=document.getElementById('pmodc');
  el.innerHTML=`${CSE_CSS}<h2>Conciliación Libro Soportado - SII Recibidas · ${esc(e.nombre)}</h2>
  <div class="cse-bar">${sel('Ejercicio','ej',ys.map(y=>[y,y]),CSR.ej)}${sel('Mes','mes',[[0,'Todo el ejercicio'],...MN.map((n,i)=>[i+1,n])],CSR.mes)}
  ${chip('#d93025','#fdecea','#8c1a11','A · Libro sin SII: '+R.A.length)}${chip('#1a73e8','#e8f0fe','#0b3d91','B · SII sin libro: '+R.B.length)}${chip('#c9a400','#fff6cf','#6b5600','C · Importes distintos: '+R.C.length)}${chip('#188038','#e4f5ec','#0d5c28','Coinciden: '+R.ok)}</div>
- <p class="msg">Se cruza por número de factura y se compara el total de base y cuota (el SII reparte distinto lo que es ISP). El periodo es el de registro contable. ${R.otros?`No cuentan las ${R.otros} líneas de retenciones y no sujetas nacionales del libro. `:''}Las facturas anuladas en el SII se ignoran.</p>
+ <p class="msg">Se cruza por número de factura y se compara el total de base y cuota (el SII reparte distinto lo que es ISP). El periodo es el de registro contable. ${R.otros?`No cuentan las ${R.otros} líneas de retenciones del libro. Las no sujetas nacionales solo se reclaman si el SII las trae. `:''}Las facturas anuladas en el SII se ignoran.</p>
  ${bloque('A','#d93025','rgba(253,236,234,.4)','#8c1a11','A · Está en el libro soportado y no en el SII recibidas','Hay que suministrarla al SII con el desglose de la derecha.',sh('Está en el libro','Debería estar en el SII','#8c1a11','#fdecea'),fA,R.A.length)}
  ${bloque('B','#1a73e8','rgba(232,240,254,.45)','#0b3d91','B · Está en el SII recibidas y no en el libro soportado','Hay que contabilizarla en el libro con el código que corresponde a su desglose del SII.',sh('Está en el SII','Debería estar en el libro','#0b3d91','#e8f0fe'),fB,R.B.length)}
  ${bloque('C','#c9a400','rgba(255,246,207,.5)','#6b5600','C · Está en ambos con importes distintos','«Debería ser» es lo presentado en el SII. Si el error está en el SII, se corrige con una rectificación.',sh('Está en el libro','Debería ser (SII)','#6b5600','#fff6cf','<th>Diferencias</th>'),fC,R.C.length)}`}
