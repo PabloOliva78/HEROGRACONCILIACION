@@ -77,6 +77,7 @@ function leer() {
 function guardar(texto, stamp) {
   const d = JSON.parse(texto);
   if (!d || typeof d !== 'object' || !Array.isArray(d.emp)) throw new Error('Estado no válido');
+  if (d.parcial) return guardarParcial(d, stamp);
   db.exec('BEGIN IMMEDIATE');
   try {
     // copia del día ANTES de cambiar nada, para poder volver atrás
@@ -100,6 +101,32 @@ function guardar(texto, stamp) {
   } catch (e) { db.exec('ROLLBACK'); throw e; }
 }
 
+// Guardado parcial: la app solo envia los libros que han cambiado (como texto JSON ya hecho) y la lista de los que se mantienen.
+// No relee ni compara los libros que no han cambiado, asi que cuesta lo mismo aunque la base pese cientos de MB.
+function guardarParcial(d, stamp) {
+  db.exec('BEGIN IMMEDIATE');
+  try {
+    const dia = new Date().toISOString().slice(0, 10);
+    if (!db.prepare('SELECT 1 FROM copias WHERE dia=?').get(dia)) {
+      const previo = leer();
+      if (previo.datos) { q.copia.run(dia, new Date().toISOString(), JSON.stringify(previo.datos)); q.podaCopias.run(COPIAS_MAX); }
+    }
+    q.setMeta.run('ajustes', JSON.stringify(d.ajustes || {}));
+    q.setMeta.run('empa', String(d.empa || ''));
+    const idsEmp = new Set();
+    d.emp.forEach((e, i) => { const id = String((e && e.id) ?? '#' + i); idsEmp.add(id); const t = JSON.stringify(e); const a = db.prepare('SELECT datos,orden FROM empresas WHERE id=?').get(id); if (!a || a.datos !== t || a.orden !== i) q.setEmp.run(id, i, t); });
+    for (const r of q.empresas.all()) if (!idsEmp.has(r.id)) q.delEmp.run(r.id);
+    for (const [emp, libros] of Object.entries(d.libs || {})) for (const [lib, texto] of Object.entries(libros || {})) {
+      if (typeof texto !== 'string' || !/^[\[{]/.test(texto)) throw new Error('Libro no válido');
+      q.setLib.run(emp, lib, texto);
+    }
+    const mant = d.mant || {};
+    for (const r of db.prepare('SELECT empresa,libro FROM libros').all()) if (!(mant[r.empresa] || []).includes(r.libro)) q.delLib.run(r.empresa, r.libro);
+    q.setMeta.run('actualizado', stamp);
+    db.exec('COMMIT');
+  } catch (e) { db.exec('ROLLBACK'); throw e; }
+}
+
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.pdf': 'application/pdf', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.woff': 'font/woff', '.ttf': 'font/ttf' };
 const hostOk = h => h === `127.0.0.1:${PUERTO}` || h === `localhost:${PUERTO}`;
 
@@ -118,7 +145,7 @@ http.createServer((req, res) => {
     }
     if (req.method === 'OPTIONS') return fin(204, '');
     const url = new URL(req.url, 'http://x');
-    if (url.pathname === '/api/ping') return fin(200, JSON.stringify({ ok: true, app: 'conta-sqlite', bd: BD }));
+    if (url.pathname === '/api/ping') return fin(200, JSON.stringify({ ok: true, app: 'conta-sqlite', bd: BD, parcial: 1 }));
     if (url.pathname === '/api/estado' && req.method === 'GET') return fin(200, JSON.stringify(leer()));
     if (url.pathname === '/api/estado' && req.method === 'PUT') {
       const trozos = []; let n = 0;

@@ -237,10 +237,11 @@ table.mov td:first-child input{min-width:92px}table.mov td:nth-child(2) input{mi
 <div class="panel" id="plib"><div class="box big"><h2 id="libt">Libro repercutido</h2><div id="libc"></div></div></div>
 <script>
 // Servidor local SQLite (DATOS\conta.sqlite): si está encendido, es el sitio principal de los datos y el navegador solo guarda una copia si le cabe.
+var SRV_PARC=false,SRV_H=Object.create(null);const srvHash=t=>{let h1=0x811c9dc5|0,h2=0x1b873593|0;for(let i=0;i<t.length;i++){const c=t.charCodeAt(i);h1=Math.imul(h1^c,16777619);h2=(Math.imul(h2+c,2246822519)^(h2>>>13))|0}return t.length+':'+(h1>>>0)+':'+(h2>>>0)};
 var SRV_LS0='',SRV_S=null,SRV_URL='',SRV_FROM=false;try{SRV_LS0=localStorage.getItem('conta-lastsave')||''}catch(_){}
 try{if(location.protocol!=='file:'){SRV_URL=(location.protocol==='http:'&&(location.hostname==='127.0.0.1'||location.hostname==='localhost'))?'':'http://127.0.0.1:8741';
  const p=new XMLHttpRequest();p.open('GET',SRV_URL+'/api/ping',false);p.send();
- if(p.status===200&&JSON.parse(p.responseText).app==='conta-sqlite'){const x=new XMLHttpRequest();x.open('GET',SRV_URL+'/api/estado',false);x.send();if(x.status===200)SRV_S=JSON.parse(x.responseText)}}}catch(_){SRV_S=null}
+ if(p.status===200&&JSON.parse(p.responseText).app==='conta-sqlite'){SRV_PARC=!!JSON.parse(p.responseText).parcial;const x=new XMLHttpRequest();x.open('GET',SRV_URL+'/api/estado',false);x.send();if(x.status===200)SRV_S=JSON.parse(x.responseText)}}}catch(_){SRV_S=null}
 const KEY='conta-v1';
 let LIB=[],LIBS={E:[],R:[]},SEN='E',EMP=[],EMPA='';
 const esRetC=c=>/^(R\.)?I\./.test(c);
@@ -251,7 +252,7 @@ let _src=null;try{_src=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(SRV_S&&SRV_S.datos){ // el servidor tiene datos: se usan salvo que los de este navegador sean más recientes
  let usaSrv=!_src||SRV_S.actualizado>=SRV_LS0;
  if(_src&&!SRV_LS0)usaSrv=confirm('El servidor local ya tiene datos guardados y este navegador tiene otros distintos.\n\nAceptar = usar los del servidor (los de este navegador se sustituyen).\nCancelar = quedarse con los de este navegador y subirlos al servidor (el servidor guarda antes una copia).');
- if(usaSrv){_src=SRV_S.datos;SRV_FROM=true}}
+ if(usaSrv){_src=SRV_S.datos;SRV_FROM=true;try{for(const [em,B] of Object.entries(SRV_S.datos.libs||{}))for(const [lb,fl] of Object.entries(B||{}))SRV_H[em+'\u0000'+lb]=srvHash(JSON.stringify(fl))}catch(_){}}}
 try{const d=_d=_src;if(d&&d.ajustes)A=Object.assign(A,d.ajustes);if(d&&Array.isArray(d.emp))EMP=d.emp;if(d&&d.empa)EMPA=d.empa;if(d&&d.libs&&typeof d.libs==='object')LIBALL=d.libs}catch(e){}
 if(!EMP.length&&A.empresa){EMP.push({id:'e'+Date.now(),nombre:A.empresa,nif:A.nif||''});EMPA=EMP[0].id}
 // versión anterior: un solo par de libros → pasan a la empresa activa (o a «sin empresa»)
@@ -2040,7 +2041,8 @@ var SRV=null,SRV_DIRTY,SRV_ST,SRV_LSFAIL;
 function srvAviso(){const t=document.getElementById('toast');if(t){t.textContent='No se pudo guardar en el servidor local (¿está encendido?). Los últimos cambios solo están en esta pantalla: no la cierres.';t.style.display='block';setTimeout(()=>t.style.display='none',9000)}}
 var SRV_CAMB=0;function srvTick(lsOk){if(!SRV_S){SRV_CAMB++;return}SRV_ST=new Date().toISOString();SRV_LSFAIL=lsOk===false;if(!SRV){SRV_DIRTY=true;return}clearTimeout(SRV.t);SRV.t=setTimeout(srvPush,1200)}
 var SRV_VUELO=false,SRV_OTRA=false;
-async function srvPush(){if(!SRV)return;clearTimeout(SRV.t);if(SRV_VUELO){SRV_OTRA=true;return}SRV_VUELO=true;try{const st=SRV_ST||localStorage.getItem('conta-lastsave')||new Date().toISOString();const r=await fetch(SRV.url+'/api/estado',{method:'PUT',headers:{'Content-Type':'application/json','X-Stamp':st},body:estadoTxt()});if(!r.ok)throw new Error(r.status);SRV.fail=0;if(SRV_LSFAIL){try{localStorage.removeItem(KEY)}catch(_){}}}catch(_){SRV.fail=(SRV.fail||0)+1;if(SRV_LSFAIL||SRV.fail>2)srvAviso();SRV.t=setTimeout(srvPush,15000)}finally{SRV_VUELO=false;if(SRV_OTRA){SRV_OTRA=false;clearTimeout(SRV.t);SRV.t=setTimeout(srvPush,1500)}}}
+async function srvPush(){if(!SRV)return;clearTimeout(SRV.t);if(SRV_VUELO){SRV_OTRA=true;return}SRV_VUELO=true;try{const st=SRV_ST||localStorage.getItem('conta-lastsave')||new Date().toISOString();const all=(LIBALL[claveEmp()]=LIBS,LIBALL),libs={},mant={},nuevoH={};for(const [em,B] of Object.entries(all))for(const [lb,fl] of Object.entries(B||{})){const k=em+'\u0000'+lb;(mant[em]??=[]).push(lb);const t=JSON.stringify(fl),h=srvHash(t);if(SRV_H[k]!==h){(libs[em]??={})[lb]=t;nuevoH[k]=h}}
+  const r=await fetch(SRV.url+'/api/estado',{method:'PUT',headers:{'Content-Type':'application/json','X-Stamp':st},body:SRV_PARC?JSON.stringify({parcial:1,ajustes:A,empa:EMPA,emp:EMP,libs,mant}):estadoTxt()});if(!r.ok)throw new Error(r.status);if(SRV_PARC){Object.assign(SRV_H,nuevoH);for(const k of Object.keys(SRV_H)){const [em,lb]=k.split('\u0000');if(!(mant[em]||[]).includes(lb))delete SRV_H[k]}}SRV.fail=0;if(SRV_LSFAIL){try{localStorage.removeItem(KEY)}catch(_){}}}catch(_){SRV.fail=(SRV.fail||0)+1;if(SRV_LSFAIL||SRV.fail>2)srvAviso();SRV.t=setTimeout(srvPush,15000)}finally{SRV_VUELO=false;if(SRV_OTRA){SRV_OTRA=false;clearTimeout(SRV.t);SRV.t=setTimeout(srvPush,1500)}}}
 function srvInit(){if(!SRV_S)return;SRV={url:SRV_URL,ok:true,t:null,fail:0};if(!SRV_S.datos||!SRV_FROM||SRV_DIRTY)srvPush()}
 srvInit();
 // Si la página se abrió con el servidor apagado, lo busca cada 10 s: al encenderse, guarda en él lo que haya cambiado en esta pantalla (preguntando antes de sustituir sus datos)
