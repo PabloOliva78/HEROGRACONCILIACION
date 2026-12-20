@@ -2965,17 +2965,17 @@ function liqDelMes(e,m,liq){
   for(const r of movCuenta(e,xx)){if(String(r[0]).slice(0,7)!==m||!(+r[5]>0)||!liq.test(String(r[2]||'')))continue;const a=String(r[2]);if(!vistos[a]){vistos[a]=1;const o=cnt[a]||(cnt[a]={a,n:0,fecha:r[0]});o.n++;if(r[0]>o.fecha)o.fecha=r[0]}}}
  return Object.values(cnt).sort((p,q)=>q.n-p.n||(q.fecha>p.fecha?1:-1))[0]||null}
 function reglasIva(e,x,L){
- const R=IVA_COD[x.c];if(!R)return L;
+ const R=IVA_COD[x.c];if(!R)return L;const CFq=ctaCfg(e,x).quit||{};
  const sg=String(e.siglas||'').toUpperCase().replace(/-+$/,''),liq=sg?new RegExp('^'+sg+'-\\d{4}$','i'):null,pre=sg?sg+'-':'';
  // 1) prefijos del nº de asiento: 02… lleva las siglas; 01… lleva OD- en el debe y OH- en el haber
- for(const l of L){const a=String(l.asiento||'').trim();if(!a)continue;
-  if(/^02/.test(a)&&sg)l.asiento=pre+a;else if(/^01/.test(a))l.asiento=((l.haber>0&&!(l.debe>0))?'OH-':'OD-')+a}
+ const pf=l=>{const a=String(l.asiento||'').trim();if(!a)return;
+  if(/^02/.test(a)&&sg)l.asiento=pre+a;else if(/^01/.test(a))l.asiento=((l.haber>0&&!(l.debe>0))?'OH-':'OD-')+a};L.forEach(pf)
  // 2) notas de abono: lo que está al haber con asiento de la empresa y que no es una liquidación pasa al debe con el signo cambiado
  if(sg)for(const l of L){if(l.haber>0&&!(l.debe>0)&&/^[A-Z]+-/i.test(l.asiento||'')&&new RegExp('^'+sg+'-','i').test(l.asiento)&&!liq.test(l.asiento)){l.debe=rr(-l.haber);l.haber=0;l.ed=[...(l.ed||[]),'debe','haber']}}
  // 3) apuntes nuevos desde el libro soportado
  const nuevos=[];for(const l of LIBS.R||[]){if(!R[0].includes(String(l.codigo||'').trim())||!(+l.cuota))continue;
-  nuevos.push({f:'iva|'+(l.asiento||'')+'|'+l.fecha+'|'+l.cuota+'|'+(l.factura||''),cuenta:x.c.replace(/\D/g,'').padEnd(9,'0'),fecha:l.fecha,asiento:l.asiento||'',desc:R[2],debe:rr(+l.cuota),haber:0,ed:[],libro:1})}
- const ks=new Set(nuevos.map(n=>ivaK(n.asiento)).filter(Boolean));
+  const fi='iva|'+(l.asiento||'')+'|'+l.fecha+'|'+l.cuota+'|'+(l.factura||'');if(CFq[fi])continue;nuevos.push({f:fi,cuenta:x.c.replace(/\D/g,'').padEnd(9,'0'),fecha:l.fecha,asiento:l.asiento||'',desc:R[2],debe:rr(+l.cuota),haber:0,ed:[],libro:1})}
+ nuevos.forEach(pf);const ks=new Set(nuevos.map(n=>ivaK(n.asiento)).filter(Boolean));
  // 4) los que ya estaban (generados desde libro, o con el mismo asiento) se sustituyen
  const mes=l=>String(l.fecha).slice(0,7),delta={},quita=[];
  L=L.filter(l=>{const a=String(l.asiento||'');if(liq&&liq.test(a))return true;if(R[1].test(l.desc||'')||(ks.size&&ks.has(ivaK(a)))){quita.push(l);return false}return true});
