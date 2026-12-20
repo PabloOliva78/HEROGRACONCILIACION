@@ -2957,11 +2957,37 @@ function movDeLibros(d){
 const ctaCfg=(e,x)=>{e.ctaCfg??={};return e.ctaCfg[x.c]??={quit:{},ov:{},manual:[],comp:{},balance:{},res:{},ambito:'todo'}};
 const firmaM=m=>[m[1],m[0],m[2],m[4],m[5],m[3]].join('|');
 // movimientos de la cuenta con las correcciones aplicadas, ordenados
+// ---- reglas de IVA de la 472.0 (ISP) y la 4722.0 (S.UE): los apuntes se rehacen a partir del libro soportado y de las liquidaciones ya existentes
+const IVA_COD={'472.0':[['S.NC.ISP','S.ISP.RD','S.ISP.NR'],/ISP generado desde libro/i,'ISP generado desde libro IVA'],'4722.0':[['S.UE.NR','S.UE.RD','S.UE.NR.SR'],/intracomunitarias generad/i,'Adquisición intracomunitaria generada desde libro IVA']};
+const ivaK=a=>String(a||'').trim().toUpperCase().replace(/^[A-Z]+-/,'');
+function reglasIva(e,x,L){
+ const R=IVA_COD[x.c];if(!R)return L;
+ const sg=String(e.siglas||'').toUpperCase().replace(/-+$/,''),liq=sg?new RegExp('^'+sg+'-\\d{4}$','i'):null,pre=sg?sg+'-':'';
+ // 1) prefijos del nº de asiento: 02… lleva las siglas; 01… lleva OD- en el debe y OH- en el haber
+ for(const l of L){const a=String(l.asiento||'').trim();if(!a)continue;
+  if(/^02/.test(a)&&sg)l.asiento=pre+a;else if(/^01/.test(a))l.asiento=((l.haber>0&&!(l.debe>0))?'OH-':'OD-')+a}
+ // 2) notas de abono: lo que está al haber con asiento de la empresa y que no es una liquidación pasa al debe con el signo cambiado
+ if(sg)for(const l of L){if(l.haber>0&&!(l.debe>0)&&/^[A-Z]+-/i.test(l.asiento||'')&&new RegExp('^'+sg+'-','i').test(l.asiento)&&!liq.test(l.asiento)){l.debe=rr(-l.haber);l.haber=0;l.ed=[...(l.ed||[]),'debe','haber']}}
+ // 3) apuntes nuevos desde el libro soportado
+ const nuevos=[];for(const l of LIBS.R||[]){if(!R[0].includes(String(l.codigo||'').trim())||!(+l.cuota))continue;
+  nuevos.push({f:'iva|'+(l.asiento||'')+'|'+l.fecha+'|'+l.cuota+'|'+(l.factura||''),cuenta:x.c.replace(/\D/g,'').padEnd(9,'0'),fecha:l.fecha,asiento:l.asiento||'',desc:R[2],debe:rr(+l.cuota),haber:0,ed:[],libro:1})}
+ const ks=new Set(nuevos.map(n=>ivaK(n.asiento)).filter(Boolean));
+ // 4) los que ya estaban (generados desde libro, o con el mismo asiento) se sustituyen
+ const mes=l=>String(l.fecha).slice(0,7),delta={},quita=[];
+ L=L.filter(l=>{const a=String(l.asiento||'');if(liq&&liq.test(a))return true;if(R[1].test(l.desc||'')||(ks.size&&ks.has(ivaK(a)))){quita.push(l);return false}return true});
+ for(const l of quita)delta[mes(l)]=rr((delta[mes(l)]||0)-((l.debe||0)-(l.haber||0)));
+ for(const n of nuevos)delta[mes(n)]=rr((delta[mes(n)]||0)+n.debe);
+ L=L.concat(nuevos);
+ // 5) liquidación de fin de mes: mismo nº de asiento, con el importe cambiado por lo que se ha sustituido
+ if(liq)for(const m of Object.keys(delta)){if(Math.abs(delta[m])<.005)continue;
+  const ls=L.filter(l=>mes(l)===m&&liq.test(l.asiento||'')&&l.haber>0);if(!ls.length)continue;
+  const t=ls.filter(l=>/liquidaci/i.test(l.desc||'')).pop()||ls[ls.length-1],nv=rr(t.haber+delta[m]);if(nv<0)continue;t.haber=nv;t.ed=[...(t.ed||[]),'haber']}
+ return L}
 function movsCuenta(e,x){
  const CF=ctaCfg(e,x),out=[];
  for(const m of movCuenta(e,x)){const f=firmaM(m);if(CF.quit[f])continue;const o=CF.ov[f]||{};out.push({f,cuenta:m[1],fecha:o.fecha??m[0],asiento:o.asiento??m[2],desc:o.desc??m[3],debe:o.debe??m[4],haber:o.haber??m[5],ed:Object.keys(o)})}
  for(const m of CF.manual||[])out.push({f:m.f,cuenta:m.cuenta||x.c,fecha:m.fecha,asiento:m.asiento,desc:m.desc,debe:m.debe,haber:m.haber,ed:[],manual:1});
- return out.sort((a,b)=>a.fecha<b.fecha?-1:a.fecha>b.fecha?1:String(a.asiento).localeCompare(String(b.asiento),'es',{numeric:true}));
+ return reglasIva(e,x,out).sort((a,b)=>a.fecha<b.fecha?-1:a.fecha>b.fecha?1:String(a.asiento).localeCompare(String(b.asiento),'es',{numeric:true}));
 }
 const aArr=l=>[l.fecha,l.cuenta,l.asiento,l.desc,l.debe,l.haber];
 const colCls=([t,c,lab])=>/^Diferencia \(/.test(lab)?' col-dif':t==='a'&&/^(Total )?Saldo (cuenta|acumulado)$/i.test(lab)?' col-sal':'';
