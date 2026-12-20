@@ -2961,6 +2961,11 @@ function evalFormula(f,vals){
  try{const r=Function('"use strict";return ('+ex+')')();return Number.isFinite(r)?rr(r):null}catch{return null}
 }
 // resumen con las columnas del editor
+// importe de la nómina (Excel de la gestoría) de los meses del tramo [a,b) para la columna «Importe de nómina»
+function nomSum(e,a,b,campo){let t=0,hay=false;
+ for(const [ym,x] of Object.entries(e.nom||{})){const ms=Date.UTC(+ym.slice(0,4),+ym.slice(5)-1,1);if(ms<a||ms>=b)continue;hay=true;
+  const ss=x.ss||0,dt=x.dtoss||0,v={'Líquido':x.liq,'Total devengado':x.dev,'Total Seguridad Social':ss+dt,'Salarios':(x.dev||0)-(x.km||0)-(x.dietas||0)-(x.indem||0),'Retenciones':x.irpf,'SS empresa':ss,'SS trabajador':dt,'SS empresa + trabajador':ss+dt}[campo];t+=+v||0}
+ return hay?rr(t):null}
 function calcCustom(e,x,cols,perSel,movObjs,ovr){
  const sigla=(e.siglas||'').toUpperCase();ovr=ovr||{};
  const T=perSel==='empresa'||!perSel?(e.tipo==='PYME'?'tri':'mes'):perSel;
@@ -2980,6 +2985,7 @@ function calcCustom(e,x,cols,perSel,movObjs,ovr){
    else if(c.op==='saldo'){v[i]=hayMes>=0?'__sm':rr(nat*todos.filter(l=>l.ms<t1).reduce((s,l)=>s+l.debe-l.haber,0))}
    else if(OPS_LIB[c.op]!==undefined){const n=paso(c);let a=t0,b=t1;if(n){[a,b]=rangoDe(T,shift(T,key,n))}
     v[i]=c.op==='librep'?libSum(LIBS.E,a,b,()=>true):libSum(LIBS.R,a,b,cd=>c.op==='libsi'?/^S\.UE/.test(cd):c.op==='libsd'?/DUA|\.IM/.test(cd):!/^S\.UE|DUA|\.IM|^I\./.test(cd))||null}
+   else if(c.op==='nomina'){const n=paso(c);let a=t0,b=t1;if(n){[a,b]=rangoDe(T,shift(T,key,n))}v[i]=nomSum(e,a,b,c.f||'Líquido')}
    else v[i]=null;
    const o=ovr[key]?.[i];if(o!==undefined&&o!==null&&o!==''&&c.op!=='formula'&&c.op!=='acum'){v[i]=+o;ov[i]=1}});
   cols.forEach((c,i)=>{if(c.op==='saldo'&&v[i]==='__sm'){sal[i]=rr((sal[i]||0)+(v[hayMes]||0));v[i]=sal[i];const o=ovr[key]?.[i];if(o!==undefined&&o!==null&&o!==''){v[i]=+o;sal[i]=v[i];ov[i]=1}}});
