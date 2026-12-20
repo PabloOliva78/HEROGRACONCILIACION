@@ -1810,12 +1810,22 @@ const ccCfg=(e,x)=>{const L=e.centros||[],cod=String(x.c||'').trim().toUpperCase
  return L.find(y=>String(y.c||'').trim().toUpperCase()===cod&&cod)||L.find(y=>codCC(y.c)===codCC(x.c)&&codCC(x.c))||L.find(y=>nomCC(y.n)&&nomCC(y.n)===nomCC(x.n))||null};
 // centros del archivo que NO están configurados en la empresa (no se añaden solos)
 const centrosSinConfig=(em,cen)=>(cen||[]).filter(x=>!ccCfg(em,x));
+// Varios Excel del mismo mes (atrasos, modificaciones): se suman. Cada Excel (archivo+hoja) es una «parte»; volver a cargar el mismo Excel solo sustituye su parte
+const NOM_NUM=['dev','base','irpf','dtoss','ss','liq','km','dietas','indem','neto'];
+function nomSuma(partes){const P=Object.values(partes),cen=[],kc=c=>codCC(c.c)||nomCC(c.n),
+ idx=P.map(p=>(p.centros||[]).map(c=>{let i=cen.findIndex(y=>kc(y)===kc(c));if(i<0){cen.push({c:c.c,n:c.n});i=cen.length-1}return i})),out={};
+ for(const q of NOM_NUM)out[q]=rr(P.reduce((a,p)=>a+(p[q]||0),0));
+ const F=new Map();P.forEach((p,pi)=>{for(const f of p.filas||[]){let g=F.get(f.k);if(!g){g={k:f.k,lab:f.lab,v:cen.map(()=>0),t:0};F.set(f.k,g)}
+  (f.v||[]).forEach((x,j)=>{const t=idx[pi][j];if(t!==undefined)g.v[t]=rr(g.v[t]+(x||0))});g.t=rr(g.t+(f.t||0))}});
+ return{...out,centros:cen,filas:[...F.values()]}}
 async function cargaNomina(f){progIni(2);await progPaso(0);try{const buf=await f.arrayBuffer();await progPaso(0);const wb=XLSX.read(buf),res=[];let ok=0;if(!PROG.lote)PROG.total=2+wb.SheetNames.length;await progPaso();
  const gest=leeNominaGestion(wb);for(const n of (gest?[(f.name||'').replace(/\.xlsx?$/i,'')]:wb.SheetNames)){await progPaso();const h=gest||leeHojaNomina(XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,defval:null,raw:true}));if(!h){res.push(`${n.trim()}: no reconocida`);continue}
   const em=EMP.find(x=>{const a=normEmp(x.nombre),b=normEmp(h.titulo);return a&&b&&(a===b||a.includes(b)||b.includes(a))});
   if(!em){res.push(`${n.trim()} (${h.titulo}): no hay empresa dada de alta con ese nombre`);continue}
-  (em.nom??={})[`${h.anio}-${String(h.mes).padStart(2,'0')}`]={dev:h.dev,base:h.base,irpf:h.irpf,dtoss:h.dtoss,ss:h.ss,liq:h.liq,km:h.km,dietas:h.dietas,indem:h.indem,neto:h.neto,centros:h.centros,filas:h.filas,hoja:n.trim()};ok++;
-  const sin=centrosSinConfig(em,h.centros);res.push(`${n.trim()} → ${em.nombre}: ${MESES_ES[h.mes-1]} ${h.anio}${sin.length?` (centro${sin.length===1?'':'s'} que no ${sin.length===1?'está':'están'} configurado${sin.length===1?'':'s'} en la empresa: ${sin.map(x=>x.c+(x.n?' '+x.n:'')).join(', ')})`:''}`)}
+  const kn=`${h.anio}-${String(h.mes).padStart(2,'0')}`,ant=(em.nom??={})[kn],leg=!!ant&&!ant.partes,partes=ant&&ant.partes?ant.partes:{},np0=Object.keys(partes).length;
+  partes[(f.name||'')+'|'+n.trim()]={dev:h.dev,base:h.base,irpf:h.irpf,dtoss:h.dtoss,ss:h.ss,liq:h.liq,km:h.km,dietas:h.dietas,indem:h.indem,neto:h.neto,centros:h.centros,filas:h.filas,hoja:n.trim()};
+  em.nom[kn]={...nomSuma(partes),hoja:Object.values(partes).map(p=>p.hoja).join(' + '),partes};ok++;const np=Object.keys(partes).length;
+  const sin=centrosSinConfig(em,h.centros);res.push(`${n.trim()} → ${em.nombre}: ${MESES_ES[h.mes-1]} ${h.anio}${np>1?` (suma de ${np} Excel de ese mes)`:''}${leg?' (había una carga anterior de ese mes sin detalle, que se ha sustituido: si tenía más de un Excel, vuelve a cargarlos todos)':''}${sin.length?` (centro${sin.length===1?'':'s'} que no ${sin.length===1?'está':'están'} configurado${sin.length===1?'':'s'} en la empresa: ${sin.map(x=>x.c+(x.n?' '+x.n:'')).join(', ')})`:''}`)}
  save();NOM.msg=[(ok?`${ok} hoja${ok===1?'':'s'} cargada${ok===1?'':'s'}. `:'')+res.join(' · '),ok?0:1];pintaNom()}finally{progFin()}}
 let NOM={msg:['',0],mes:''};
 function nomDesglose(e,k){const x=(e.nom||{})[k];if(!x)return '';if(!x.filas)return '<p class="msg">Este mes se cargó con una versión anterior: vuelve a cargar el Excel para ver el desglose por centros.</p>';
