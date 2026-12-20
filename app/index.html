@@ -3084,6 +3084,8 @@ function calcCustom(e,x,cols,perSel,movObjs,ovr){
  const keys=new Set();todos.forEach(l=>{const p=perDe(T,new Date(l.ms));keys.add(p);for(const c of cols){const n=paso(c);if(n)keys.add(shift(T,p,-n))}});
  if(cols.some(c=>/^m200/.test(c.op)))for(const yy of Object.keys(e.prs||{})){if(((e.prs[yy]||{})['200|A']||{}).res!==undefined&&+yy>1)keys.add(perDe(T,new Date(Date.parse((yy-1)+'-12-31'))))}
  const nat=ACREEDORA(x.c)?-1:1,hayMes=cols.findIndex(c=>c.op==='saldomes');
+ const asMay=new Set(todos.map(l=>String(l.ast||'').replace(/^[A-Z]+-/,'')).filter(Boolean));
+ const libSumE=(t0,t1,ok)=>rr((LIBS.E||[]).filter(l=>{const m=Date.parse(l.fecha);if(!(m>=t0&&m<t1))return false;const cd=String(l.codigo||'');return /^S\./.test(cd)&&!/ISP/.test(cd)&&ok(cd)&&asMay.has(String(l.asiento||'').trim().toUpperCase().replace(/^[A-Z]+-/,''))}).reduce((s,l)=>s+(+l.cuota||0),0));
  const libSum=(arr,t0,t1,ok)=>rr((arr||[]).filter(l=>{const m=Date.parse(l.fecha);return m>=t0&&m<t1&&ok(String(l.codigo||''))}).reduce((s,l)=>s+(+l.cuota||0),0));
  const acum={},sal={},filas=[];
  [...keys].sort().forEach(key=>{const [t0,t1]=rangoDe(T,key),v=[],ov={};
@@ -3092,7 +3094,8 @@ function calcCustom(e,x,cols,perSel,movObjs,ovr){
     if(c.op==='debe'||c.op==='haber')v[i]=suma(i,a,b,c.op);else if(c.op==='suma')v[i]=rr(suma(i,a,b,'debe')+suma(i,a,b,'haber'));else if(c.op==='resta')v[i]=rr(-(suma(i,a,b,'debe')+suma(i,a,b,'haber')));else v[i]=rr(nat*(suma(i,a,b,'debe')-suma(i,a,b,'haber')))}
    else if(c.op==='saldo'){v[i]=hayMes>=0?'__sm':rr(nat*todos.filter(l=>l.ms<t1).reduce((s,l)=>s+l.debe-l.haber,0))}
    else if(OPS_LIB[c.op]!==undefined){const n=paso(c);let a=t0,b=t1;if(n){[a,b]=rangoDe(T,shift(T,key,n))}
-    v[i]=c.op==='librep'?libSum(LIBS.E,a,b,()=>true):libSum(LIBS.R,a,b,cd=>c.op==='libsi'?/^S\.UE/.test(cd):c.op==='libsd'?/DUA|\.IM/.test(cd):!/^S\.UE|DUA|\.IM|^I\./.test(cd))||null}
+    {const fs=cd=>c.op==='libsi'?/^S\.UE/.test(cd):c.op==='libsd'?/DUA|\.IM/.test(cd):!/^S\.UE|DUA|\.IM|^I\./.test(cd);
+    v[i]=c.op==='librep'?libSum(LIBS.E,a,b,()=>true):rr(libSum(LIBS.R,a,b,fs)+libSumE(a,b,fs))||null}}
    else if(/^m\d/.test(c.op)){const n=paso(c);v[i]=modOp(e,c.op,n?shift(T,key,n):key)}
    else if(c.op==='nomina'){const n=paso(c);let a=t0,b=t1;if(n){[a,b]=rangoDe(T,shift(T,key,n))}v[i]=nomSum(e,a,b,c.f||'Líquido')}
    else v[i]=null;
