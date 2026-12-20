@@ -3059,7 +3059,7 @@ function calcCustom(e,x,cols,perSel,movObjs,ovr){
    else if(/^m\d/.test(c.op)){const n=paso(c);v[i]=modOp(e,c.op,n?shift(T,key,n):key)}
    else if(c.op==='nomina'){const n=paso(c);let a=t0,b=t1;if(n){[a,b]=rangoDe(T,shift(T,key,n))}v[i]=nomSum(e,a,b,c.f||'Líquido')}
    else v[i]=null;
-   const o=ovr[key]?.[i];if(o!==undefined&&o!==null&&o!==''&&c.op!=='formula'&&c.op!=='acum'){v[i]=+o;ov[i]=1}});
+   const o=ovr[key]?.[i];if(o!==undefined&&o!==null&&o!==''&&c.op!=='formula'&&c.op!=='acum'&&!((/^m\d/.test(c.op)||c.op==='nomina')&&Math.abs(+o)<.005)){v[i]=+o;ov[i]=1}});
   cols.forEach((c,i)=>{if(c.op==='saldo'&&v[i]==='__sm'){sal[i]=rr((sal[i]||0)+(v[hayMes]||0));v[i]=sal[i];const o=ovr[key]?.[i];if(o!==undefined&&o!==null&&o!==''){v[i]=+o;sal[i]=v[i];ov[i]=1}}});
   cols.forEach((c,i)=>{if(c.op==='formula'){v[i]=evalFormula(c.f,v);const o=ovr[key]?.[i];if(o!==undefined&&o!==null&&o!==''){v[i]=+o;ov[i]=1}}});
   cols.forEach((c,i)=>{if(c.op==='acum'){const dI=cols.findIndex((q,j)=>j!==i&&/^dif/i.test(q.n||'')),r=c.ref!==undefined?c.ref:dI>=0?dI:i-1,b=v[r];if(b!==null&&b!==undefined)acum[i]=rr((acum[i]||0)+b);v[i]=b===null||b===undefined?null:acum[i]||0;const o=ovr[key]?.[i];if(o!==undefined&&o!==null&&o!==''){v[i]=+o;acum[i]=v[i];ov[i]=1}}});
@@ -3208,7 +3208,7 @@ pext.addEventListener('change',ev=>{const t=ev.target,e=empActiva();
  if(t.id==='excomp'){EXT.comp=t.value;return pintaExt()}
  if(t.id==='exbal'){const v=t.value.trim();CF.balance[ej]=v===''?'':parseES(v);save();return pintaExt()}
  if(t.dataset.comp){const [f,v]=t.dataset.comp.split('§'),fr=decodeURIComponent(f);if(t.checked)CF.comp[fr]=v;else if(CF.comp[fr]===v)delete CF.comp[fr];save();return pintaExt()}
- if(t.dataset.rs){const [k,key,c]=t.dataset.rs.split('§'),v=t.value.trim();((CF.res[k]??={})[key]??={});if(v==='')delete CF.res[k][key][c];else{const n=parseES(v);if(isNaN(n))return pintaExt();CF.res[k][key][c]=n}save();return pintaExt()}
+ if(t.dataset.rs){const [k,key,c]=t.dataset.rs.split('§'),v=t.value.trim();((CF.res[k]??={})[key]??={});const cc=k==='cust'?colsEfectivas(e,x,CF)[+c]:null,vuelve=!!cc&&(/^m\d/.test(cc.op)||cc.op==='nomina');if(v==='')delete CF.res[k][key][c];else{const n=parseES(v);if(isNaN(n))return pintaExt();if(vuelve&&Math.abs(n)<.005)delete CF.res[k][key][c];else CF.res[k][key][c]=n}save();return pintaExt()}
  if(t.dataset.ov){const [f0,campo]=t.dataset.ov.split('§'),f=decodeURIComponent(f0);let v=t.value.trim();
   if(campo==='fecha'){const iso=fIso(v);if(!iso)return pintaExt();v=iso}else if(campo==='debe'||campo==='haber'){v=v===''?0:parseES(v);if(isNaN(v))return pintaExt();v=rr(v)}
   if(f.startsWith('m:')){const m=CF.manual.find(y=>y.f===f);if(m)m[campo]=v}else{(CF.ov[f]??={})[campo]=v}
