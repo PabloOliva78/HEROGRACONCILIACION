@@ -685,7 +685,7 @@ function pintaLib(){
  document.getElementById('libc').innerHTML=`
  <div class="drop" id="drop">Suelta aquí el libro de IVA ${SEN==='E'?'repercutido':'soportado'} <small>(Excel del ERP o CSV) o haz clic para elegirlo</small><input type="file" id="file" accept=".xlsx,.xls,.csv,.txt" hidden multiple></div>
  <p class="msg ${MSG[1]?'err':''}" id="msg">${esc(MSG[0])}</p>
- <div class="bar"><label style="flex-direction:row;align-items:center;gap:6px">Ver <select id="per">${per}</select></label>
+ <div class="bar"><label style="flex-direction:row;align-items:center;gap:6px">Ejercicio <select id="libej">${(()=>{const ys=new Set([+ej]);for(const l of LIB)ys.add(+String(l.fecha).slice(0,4));return [...ys].filter(y=>y>1990).sort((a,b)=>b-a).map(y=>`<option value="${y}"${y===+ej?' selected':''}>${y}</option>`).join('')})()}</select></label><label style="flex-direction:row;align-items:center;gap:6px">Ver <select id="per">${per}</select></label>
   ${fi('factura','Nº factura')}${fi('nif','NIF')}${fi('nombre','Nombre')}${fi('fecha','Fecha')}${fi('codigo','Código')}${fi('base','Base')}${fi('cuota','Cuota')}
   <span class="msg" style="margin:0" id="cuenta"></span>
   <button class="ghost" id="ctrl">Control de reglas</button><button class="ghost" id="nvb">＋ Añadir factura</button><button class="ghost" id="cerrarlib">Cerrar</button></div>
@@ -735,6 +735,7 @@ pl.addEventListener('click',e=>{const t=e.target;
 });
 pl.addEventListener('input',e=>{const t=e.target;if(t.dataset.f){F[t.dataset.f]=t.value;LIM=5000;pintaTabla()}if(t.dataset.nv)NV[t.dataset.nv]=t.value});
 pl.addEventListener('change',e=>{const t=e.target;
+ if(t.id==='libej'){A.ejercicio=+t.value;P='';LIM=5000;save();return pintaLib()}
  if(t.id==='per'){P=t.value;LIM=5000;pintaTabla()}
  if(t.id==='file'&&t.files.length)LOTES.lib(archivosDe(t));
  if(t.dataset.e){const[i,k]=t.dataset.e.split('|'),l=LIB[+i];let v=t.value;
