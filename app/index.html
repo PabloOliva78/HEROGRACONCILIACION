@@ -3046,6 +3046,7 @@ function calcCustom(e,x,cols,perSel,movObjs,ovr){
  const shift=(T,key,n)=>{let kk=key;const f=n>0?(k)=>{const [a,b]=rangoDe(T,k);return perDe(T,new Date(b))}:(k)=>perAnterior(T,k);for(let z=0;z<Math.abs(n);z++)kk=f(kk);return kk};
  const paso=c=>c.mes===12?(T==='mes'?12:T==='tri'?4:1):c.mes===1?1:0;
  const keys=new Set();todos.forEach(l=>{const p=perDe(T,new Date(l.ms));keys.add(p);for(const c of cols){const n=paso(c);if(n)keys.add(shift(T,p,-n))}});
+ if(cols.some(c=>/^m200/.test(c.op)))for(const yy of Object.keys(e.prs||{})){if(((e.prs[yy]||{})['200|A']||{}).res!==undefined&&+yy>1)keys.add(perDe(T,new Date(Date.parse((yy-1)+'-12-31'))))}
  const nat=ACREEDORA(x.c)?-1:1,hayMes=cols.findIndex(c=>c.op==='saldomes');
  const libSum=(arr,t0,t1,ok)=>rr((arr||[]).filter(l=>{const m=Date.parse(l.fecha);return m>=t0&&m<t1&&ok(String(l.codigo||''))}).reduce((s,l)=>s+(+l.cuota||0),0));
  const acum={},sal={},filas=[];
