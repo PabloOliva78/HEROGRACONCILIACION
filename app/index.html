@@ -2960,6 +2960,10 @@ const firmaM=m=>[m[1],m[0],m[2],m[4],m[5],m[3]].join('|');
 // ---- reglas de IVA de la 472.0 (ISP) y la 4722.0 (S.UE): los apuntes se rehacen a partir del libro soportado y de las liquidaciones ya existentes
 const IVA_COD={'472.0':[['S.NC.ISP','S.ISP.RD','S.ISP.NR'],/ISP generado desde libro/i,'ISP generado desde libro IVA'],'4722.0':[['S.UE.NR','S.UE.RD','S.UE.NR.SR'],/intracomunitarias generad/i,'Adquisición intracomunitaria generada desde libro IVA']};
 const ivaK=a=>String(a||'').trim().toUpperCase().replace(/^[A-Z]+-/,'');
+function liqDelMes(e,m,liq){
+ const cnt={};for(const c of ['472.0','4722.0','4722.1']){const xx=(e.cuentas||[]).find(q=>q.c===c);if(!xx)continue;const vistos={};
+  for(const r of movCuenta(e,xx)){if(String(r[0]).slice(0,7)!==m||!(+r[5]>0)||!liq.test(String(r[2]||'')))continue;const a=String(r[2]);if(!vistos[a]){vistos[a]=1;const o=cnt[a]||(cnt[a]={a,n:0,fecha:r[0]});o.n++;if(r[0]>o.fecha)o.fecha=r[0]}}}
+ return Object.values(cnt).sort((p,q)=>q.n-p.n||(q.fecha>p.fecha?1:-1))[0]||null}
 function reglasIva(e,x,L){
  const R=IVA_COD[x.c];if(!R)return L;
  const sg=String(e.siglas||'').toUpperCase().replace(/-+$/,''),liq=sg?new RegExp('^'+sg+'-\\d{4}$','i'):null,pre=sg?sg+'-':'';
@@ -2980,7 +2984,8 @@ function reglasIva(e,x,L){
  L=L.concat(nuevos);
  // 5) liquidación de fin de mes: mismo nº de asiento, con el importe cambiado por lo que se ha sustituido
  if(liq)for(const m of Object.keys(delta)){if(Math.abs(delta[m])<.005)continue;
-  const ls=L.filter(l=>mes(l)===m&&liq.test(l.asiento||'')&&l.haber>0);if(!ls.length)continue;
+  const ls=L.filter(l=>mes(l)===m&&liq.test(l.asiento||'')&&l.haber>0);
+  if(!ls.length){if(delta[m]>0){const o=liqDelMes(e,m,liq);if(o)L.push({f:'iva|liq|'+m+'|'+x.c,cuenta:x.c.replace(/\D/g,'').padEnd(9,'0'),fecha:o.fecha,asiento:o.a,desc:'Liquidación IVA generada',debe:0,haber:rr(delta[m]),ed:[],libro:1})}continue}
   const t=ls.filter(l=>/liquidaci/i.test(l.desc||'')).pop()||ls[ls.length-1],nv=rr(t.haber+delta[m]);if(nv<0)continue;t.haber=nv;t.ed=[...(t.ed||[]),'haber']}
  return L}
 function movsCuenta(e,x){
