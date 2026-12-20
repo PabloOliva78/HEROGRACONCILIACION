@@ -3155,7 +3155,7 @@ function resumenHTML(e,x,todosArr,CF,movObjs){
  return (!sigla?'<p class="msg err">Falta la sigla de la empresa (Empresa → Siglas): es la que usan los asientos de liquidación.</p>':'')+keys.filter(k=>CT.CTAS_BASE[k]).map(k=>resumenTabla(e,x,k,todosArr,CF)).join('')
   +'<p class="msg" style="margin-top:6px">El tipo de cada movimiento se deduce del asiento (PN-, N-, la sigla de la empresa…). Cualquier importe del resumen se puede escribir a mano (queda en azul); vacío = vuelve al calculado.</p>';
 }
-function pintaExt(){
+function pintaExt0(){
  const e=empActiva(),el=document.getElementById('extc');if(!e)return;
  const x=e.cuentas[EXT.j];if(!x){el.innerHTML='';return}
  const CF=ctaCfg(e,x),ej=+A.ejercicio,todosL=movsCuenta(e,x),todosArr=todosL.map(aArr);
@@ -3205,7 +3205,18 @@ function pintaExt(){
   <div class="hrr"><section class="xcols"><h3 class="rt" id="excolt" style="cursor:pointer">${EXT.edCols?'▾':'▸'} Columnas del resumen <span class="msg" style="font:14px 'Pathway'">· ${nCols} columnas${CF.cols?' · personalizadas':''}</span></h3>${EXT.edCols?editorColsHTML(e,x,CF):''}</section></div>
   <div class="hrr">${resH}</div></section></div>`;
 }
-function abrirExt(j){EXT={j,desde:'',hasta:'',q:'',msg:['',0],lim:600,comp:'',vis:[],nv:null,edCols:false};pintaExt();pext.classList.add('show');document.getElementById('back').style.opacity=1}
+// repinta el extracto/resumen sin perder la posición: guarda el scroll de cada zona (tablas, panel) y lo devuelve
+let EXT_TOP=false;
+function pintaExt(){
+ const el=document.getElementById('extc'),box=el&&el.closest('.box'),cl=n=>n.tagName+'.'+(n.className&&n.className.baseVal===undefined?n.className:''),
+  tomar=()=>{const m=new Map(),c=new Map();if(el)for(const n of el.querySelectorAll('*')){const k=cl(n),i=c.get(k)||0;c.set(k,i+1);if(n.scrollTop||n.scrollLeft)m.set(k+'#'+i,[n.scrollTop,n.scrollLeft])}return m};
+ const g=EXT_TOP?null:{m:tomar(),b:box?[box.scrollTop,box.scrollLeft]:null,w:[el?el.scrollTop:0]};EXT_TOP=false;
+ pintaExt0();
+ if(!g||!el)return;
+ const c=new Map();for(const n of el.querySelectorAll('*')){const k=cl(n),i=c.get(k)||0;c.set(k,i+1);const v=g.m.get(k+'#'+i);if(v){n.scrollTop=v[0];n.scrollLeft=v[1]}}
+ if(box&&g.b){box.scrollTop=g.b[0];box.scrollLeft=g.b[1]}
+}
+function abrirExt(j){EXT={j,desde:'',hasta:'',q:'',msg:['',0],lim:600,comp:'',vis:[],nv:null,edCols:false};EXT_TOP=true;pintaExt();pext.classList.add('show');document.getElementById('back').style.opacity=1}
 function cerrarExt(){pext.classList.remove('show');document.getElementById('back').style.opacity=VISTA<0?.3:1}
 async function cargaMayor(f){progIni(2);
  try{const hojasT=await hojasExcel(f),hojas=hojasT.map(leerMayorXls).filter(Boolean),todas=[].concat(...hojas);if(!todas.length){EXT.msg=['No reconozco el fichero: faltan las columnas fecha, cuenta y debe/haber.',1];return pintaExt()}
