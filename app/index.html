@@ -282,7 +282,7 @@ const save=()=>{let txt;try{txt=estadoTxt()}catch(e){return}
 // Módulos: los que tengan on:true son funcionales. Añadir aquí cada módulo nuevo.
 // Bloques principales; al abrir uno salen sus módulos. [nombre, descripción, siglas, activo]
 const BLOQUES=[
- {n:'Contabilidad',d:'Libros y cuentas',ic:'CO',h:[['Cuentas contables','Cuentas de la empresa','CC',1],['Libros IVA','Facturas de clientes y proveedores','LI',1]]},
+ {n:'Contabilidad',d:'Libros y cuentas',ic:'CO',h:[['Cuentas contables','Cuentas de la empresa','CC',1],['Libros IVA','Facturas de clientes y proveedores','LI',1],['Clientes - Proveedores','Clientes, proveedores y transacciones','CP',1]]},
  {n:'Fiscal',d:'IVA y modelos',ic:'FI',h:[['Libros SII','Emitidas y recibidas','LS',1],['Autoliquidaciones','303, 111, 115, 123, 202, 349','AU',1],['Informativas','180, 190, 193, 232, Intrastat','IN',1],['Liquidaciones presentadas','Importes presentados por modelo','LP',1],['Calendario fiscal','Plazos y estado','CF',1]]},
  {n:'Laboral',d:'Nóminas y personal',ic:'LA',h:[['Nómina mes','Resumen contable de nómina','NM',1],['Nómina anual','Cuadrante por mes y concepto','NA',1],['RLC Liquidación de cotizaciones','Seguridad Social por mes','RL',1]]},
  {n:'Conciliación',d:'Cruces y control',ic:'CN',h:[['Fiscales','Conciliación de impuestos','CF',1],['Laborales','Conciliación de nóminas y seguros sociales','CL',1],['Contables','Conciliación de cuentas','CC',1]]},
@@ -322,7 +322,7 @@ const ordenaCtas=e=>{if(e&&Array.isArray(e.cuentas))e.cuentas.sort((x,y)=>ordCta
 const ordCta=(a,b)=>{const n=t=>String(t||'').replace(/\D/g,'').padEnd(12,'0'),x=n(a),y=n(b);return x<y?-1:x>y?1:String(a).length-String(b).length||String(a).localeCompare(String(b))};
 const cardC=(c,j)=>`<div class="c on" data-cta="${j}"><h3>${esc(c.c||'—')}</h3><div class="f"><i>${esc(String(c.c||'').slice(0,2))}</i><span><b>${esc(c.t||'')}</b></span></div></div>`;
 let ARB={v:-1,s:''};
-const SUBMAP={'Fiscales':'cfi','Cuentas contables':'cuentas','Libros SII':'sii','Libros IVA':'iva','Autoliquidaciones':'auto','Informativas':'info'};
+const SUBMAP={'Fiscales':'cfi','Cuentas contables':'cuentas','Libros SII':'sii','Libros IVA':'iva','Clientes - Proveedores':'cp','Autoliquidaciones':'auto','Informativas':'info'};
 // Con un bloque abierto: las tarjetas se encadenan con una línea continua (bloque → módulos → subtarjetas); la última abre su página
 // ---------- tarjetas de los modelos con el importe del periodo y dos vistos (presentado / coincide con la contabilidad) ----------
 const IMPT={m:(new Date().getMonth()||12)};
@@ -438,7 +438,7 @@ wall.addEventListener('click',e=>{if(moved>=6)return;
  const mo=e.target.closest('[data-mod]');if(mo)return abrirMod(mo.dataset.mod);
  const ca=e.target.closest('[data-cta]');if(ca)return abrirExt(+ca.dataset.cta);
  if(e.target.closest('[data-cta-edit]'))return abrirCta();
- const c=e.target.closest('[data-open]');if(c)c.dataset.open==='Ajustes'?abrir():c.dataset.open==='Crear empresa'?abrirEmp():c.dataset.open==='Empresa'?abrirVer():c.dataset.open==='Calendario fiscal'?abrirObl():c.dataset.open==='Cuentas contables'?(SUBV=SUBV==='cuentas'?'':'cuentas',pintaMuro()):c.dataset.open==='Libros SII'?(SUBV=SUBV==='sii'?'':'sii',pintaMuro()):c.dataset.open==='Libros IVA'?(SUBV=SUBV==='iva'?'':'iva',pintaMuro()):c.dataset.open==='Autoliquidaciones'?(SUBV=SUBV==='auto'?'':'auto',pintaMuro()):c.dataset.open==='Informativas'?(SUBV=SUBV==='info'?'':'info',pintaMuro()):c.dataset.open==='Fiscales'?(SUBV=SUBV==='cfi'?'':'cfi',pintaMuro()):c.dataset.open==='Liquidaciones presentadas'?abrirMod('PRE'):c.dataset.open==='Tareas'?abrirMod('TAR'):NOMS.some(m=>m[0]===c.dataset.open)?abrirMod(NOMS.find(m=>m[0]===c.dataset.open)[2]):CONCS.some(m=>m[0]===c.dataset.open)?abrirMod(CONCS.find(m=>m[0]===c.dataset.open)[2]):/^Libro SII/.test(c.dataset.open)?abrirSii(c.dataset.open):c.dataset.open==='Modelo 303'?abrir303():abrirLib(c.dataset.open)});
+ const c=e.target.closest('[data-open]');if(c)c.dataset.open==='Ajustes'?abrir():c.dataset.open==='Crear empresa'?abrirEmp():c.dataset.open==='Empresa'?abrirVer():c.dataset.open==='Calendario fiscal'?abrirObl():c.dataset.open==='Cuentas contables'?(SUBV=SUBV==='cuentas'?'':'cuentas',pintaMuro()):c.dataset.open==='Libros SII'?(SUBV=SUBV==='sii'?'':'sii',pintaMuro()):c.dataset.open==='Libros IVA'?(SUBV=SUBV==='iva'?'':'iva',pintaMuro()):c.dataset.open==='Autoliquidaciones'?(SUBV=SUBV==='auto'?'':'auto',pintaMuro()):c.dataset.open==='Informativas'?(SUBV=SUBV==='info'?'':'info',pintaMuro()):c.dataset.open==='Fiscales'?(SUBV=SUBV==='cfi'?'':'cfi',pintaMuro()):c.dataset.open==='Liquidaciones presentadas'?abrirMod('PRE'):c.dataset.open==='Tareas'?abrirMod('TAR'):NOMS.some(m=>m[0]===c.dataset.open)?abrirMod(NOMS.find(m=>m[0]===c.dataset.open)[2]):CONCS.some(m=>m[0]===c.dataset.open)?abrirMod(CONCS.find(m=>m[0]===c.dataset.open)[2]):/^Libro SII/.test(c.dataset.open)?abrirSii(c.dataset.open):c.dataset.open==='Clientes - Proveedores'?(SUBV=SUBV==='cp'?'':'cp',pintaMuro()):CPS.some(m=>m[0]===c.dataset.open)?abrirMod(CPS.find(m=>m[0]===c.dataset.open)[2]):c.dataset.open==='Modelo 303'?abrir303():abrirLib(c.dataset.open)});
 document.getElementById('cerrar').onclick=cerrar;
 panel.addEventListener('click',e=>{if(e.target===panel)cerrar()});
 form.addEventListener('submit',e=>{e.preventDefault();const d=Object.fromEntries(new FormData(form));A=Object.assign(A,d,{ejercicio:+d.ejercicio});save();pintaCab();document.getElementById('ok').textContent='Guardado'});
@@ -1427,7 +1427,8 @@ let MOD={id:'',per:'',msg:''},CAS={};
 const AUTOS=[['Modelo 111','Retenciones IRPF','111'],['Modelo 115','Alquileres','115'],['Modelo 123','Capital mobiliario','123'],['Modelo 202','Pago fraccionado IS','202'],['Modelo 303','IVA','303'],['Modelo 349','Operaciones intracomunitarias','349']];
 const INFOS=[['Modelo 180','Retenciones de alquileres','180'],['Modelo 190','Retenciones del trabajo','190'],['Modelo 193','Capital mobiliario','193'],['Modelo 232','Operaciones vinculadas','232'],['Intrastat','Comercio intracomunitario','INT']];
 const CONCS=[['Fiscales','Conciliación de impuestos','CFI'],['Laborales','Conciliación de nóminas y seguros sociales','CLA'],['Contables','Conciliación de cuentas','CCO']];
-const SUBS={sii:[['Libro SII emitidas','Suministro inmediato','SE',1],['Libro SII recibidas','Suministro inmediato','SR',1]],iva:[['Libro facturas cliente','Facturas emitidas','FC',1],['Libro facturas proveedor','Facturas recibidas','FP',1]]},SUBN={sii:'Libros SII',iva:'Libros IVA'};
+const CPS=[['Clientes','Saldos y facturas por cliente','CLI'],['Proveedores','Saldos y facturas por proveedor','PRV'],['Transacciones proveedor','Pagos y cobros por proveedor','TRP']];
+const SUBS={cp:CPS.map(m=>[m[0],m[1],m[2].slice(0,2),1]),sii:[['Libro SII emitidas','Suministro inmediato','SE',1],['Libro SII recibidas','Suministro inmediato','SR',1]],iva:[['Libro facturas cliente','Facturas emitidas','FC',1],['Libro facturas proveedor','Facturas recibidas','FP',1]]},SUBN={sii:'Libros SII',iva:'Libros IVA',cp:'Clientes - Proveedores'};
 const cardM=m=>`<div class="c on" data-mod="${m[2]}"><h3>${m[0]}</h3><div class="f"><i>${m[2]}</i><span><b>${m[1]}</b></span></div></div>`;
 const modReg=e=>{e.mods??={};return e.mods[`${A.ejercicio}|${MOD.id}|${MOD.per}`]??={v:{},o:{},ops:[],rec:[]}};
 const fFecha=f=>{f=String(f||'');let m=f.match(/^(\d{4})-(\d{2})/);if(m)return[+m[1],+m[2]];m=f.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})/);return m?[+m[3],+m[2]]:[0,0]};
@@ -1451,7 +1452,7 @@ function pintaMod(){
   if(/^C(111|115|123|303|349)$/.test(MOD.id))return pintaConc();
   if(MOD.id==='CSE')return pintaCse();
   if(MOD.id==='CSR')return pintaCsr();
-  if(MOD.id==='TAR')return pintaTar();
+  if(MOD.id==='TAR')return pintaTar();if(CPS.some(m=>m[2]===MOD.id)){const m=CPS.find(x=>x[2]===MOD.id);el.innerHTML=`<h2>${m[0]}</h2><p class="msg">${e?esc(e.nombre)+' · ':''}${m[1]}. Pantalla en preparación: aquí irá el detalle.</p>`;return}
  if(!e){el.innerHTML=`<h2>${M[0]}</h2><p class="msg">Crea y activa una empresa en Configuración → Crear empresa.</p>`;return}
  if(CONCS.some(m=>m[2]===MOD.id)){el.innerHTML=`<h2>Conciliación · ${M[0]}</h2>${MOD.id==='CFI'?`<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;margin-top:12px">${CONCT.map(cardM).join('')}</div>`:''}`;return}
  if(INFOS.some(m=>m[2]===MOD.id))return pintaInf();
