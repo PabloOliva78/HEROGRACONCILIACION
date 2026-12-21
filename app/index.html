@@ -1428,7 +1428,7 @@ function pintaMod(){
  if(MOD.id==='NAN')return pintaNomAnual();
  if(MOD.id==='RLC')return pintaRlc();
  if(MOD.id==='PRE')return pintaPre();
-  if(/^C(111|115|123|303)$/.test(MOD.id))return pintaConc();
+  if(/^C(111|115|123|303|349)$/.test(MOD.id))return pintaConc();
   if(MOD.id==='CSE')return pintaCse();
   if(MOD.id==='CSR')return pintaCsr();
   if(MOD.id==='TAR')return pintaTar();
@@ -2547,7 +2547,7 @@ pmod.addEventListener('dblclick',ev=>{if(MOD.id!=='PRE')return;const tr=ev.targe
  PRE.msg=[`No hay PDF leído del modelo ${m} de este periodo: pulsa «Leer las casillas de los PDF».`,1];pintaPre()});
 
 // ================= Conciliación fiscal · Libro repercutido - SII emitidas: por factura y por meses, en tres bloques =================
-const CONCT=[['Conciliación Mod. 111','Modelo presentado frente a la contabilidad','C111'],['Conciliación Mod. 115','Modelo presentado frente a la contabilidad','C115'],['Conciliación Mod. 123','Modelo presentado frente a la contabilidad','C123'],['Conciliación Mod. 303','Modelo presentado frente a la contabilidad','C303'],['Conciliación Libro Repercutido - SII Emitidas','Libro de IVA frente al SII, por factura','CSE'],['Conciliación Libro Soportado - SII Recibidas','Libro de IVA frente al SII, por factura','CSR']];
+const CONCT=[['Conciliación Mod. 111','Modelo presentado frente a la contabilidad','C111'],['Conciliación Mod. 115','Modelo presentado frente a la contabilidad','C115'],['Conciliación Mod. 123','Modelo presentado frente a la contabilidad','C123'],['Conciliación Mod. 303','Modelo presentado frente a la contabilidad','C303'],['Conciliación Mod. 349 - Intrastat','Operaciones de bienes del 349 frente al Intrastat','C349'],['Conciliación Libro Repercutido - SII Emitidas','Libro de IVA frente al SII, por factura','CSE'],['Conciliación Libro Soportado - SII Recibidas','Libro de IVA frente al SII, por factura','CSR']];
 let CSE={ej:0,mes:-1,lim:{A:150,B:150,C:150}};
 const cseYM=f=>{const m=/^(\d{4})-(\d{2})/.exec(String(f||''));return m?[+m[1],+m[2]]:[0,0]};
 const cseFec=f=>{const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(String(f||''));return m?`${m[3]}/${m[2]}/${m[1]}`:''};
@@ -2616,8 +2616,50 @@ function pdfAjusta(){const c=document.getElementById('pmodc');if(!c)return;c.sty
 function pdfRestaura(){const c=document.getElementById('pmodc');if(c){c.style.zoom='';c.style.width=''}if(PDF_TIT!==null){document.title=PDF_TIT;PDF_TIT=null}}
 window.addEventListener('beforeprint',pdfAjusta);window.addEventListener('afterprint',pdfRestaura);
 document.addEventListener('click',ev=>{if(ev.target.closest&&ev.target.closest('#pdfb')){ev.stopPropagation();ev.preventDefault();window.print()}},true);
+
+// ---- Conciliación 349 - Intrastat: solo bienes (entregas E frente a expediciones, adquisiciones A frente a introducciones); los servicios solo existen en el 349 ----
+const C349_A=l=>/^S\.UE\.(NR|RD|SR)$/.test(String(l.codigo||''));
+function conc349Datos(e,ej){
+ const pyme=e.tipo==='PYME',N=v=>+v||0,mes=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'],out=[];
+ const INT=(LIBS.INT||[]).filter(l=>String(l.fecha).slice(0,4)==String(ej));
+ for(let i=1;i<=(pyme?4:12);i++){
+  const ms=pyme?[3*i-2,3*i-1,3*i]:[i],p=pyme?i+'T':String(i).padStart(2,'0'),r=((e.prs||{})[ej]||{})['349|'+p],pres=!!r&&Object.values(r).some(v=>v!==undefined&&v!==null&&v!==''),
+  d=INT.filter(l=>ms.includes(+String(l.fecha).slice(5,7))),sm=k=>rr(d.filter(l=>l.dir===k).reduce((a,l)=>a+N(l.imp),0)),X=sm('D'),L=sm('L'),
+  pE=pres?rr(N(r.E)):null,pA=pres?rr(N(r.A)):null,pS=pres?rr(N(r.S)+N(r.I)):null,dE=pres?rr(pE-X):null,dA=pres?rr(pA-L):null,hay=d.length>0;
+  let est='na';if(pres)est=(Math.abs(dE)<.105&&Math.abs(dA)<.105)?'ok':'ko';else if(hay)est='pend';
+  out.push({etq:pyme?i+'.er trimestre':mes[i-1],ms,pE,pA,pS,X,L,dE,dA,est,hay})}
+ return out}
+function conc349Facturas(e,ej,ms){
+ const N=v=>+v||0,en=l=>ms.includes(+String(l.fecha).slice(5,7))&&String(l.fecha).slice(0,4)==String(ej),res=[];
+ const INT=(LIBS.INT||[]).filter(en);
+ for(const dir of ['D','L']){
+  const fi=new Map();for(const l of INT.filter(x=>x.dir===dir)){const k=l.factura;const o=fi.get(k)||{f:l.factura,nif:l.nif||'',i:0};o.i+=N(l.imp);fi.set(k,o)}
+  const lb=dir==='D'?(LIBS.E||[]).filter(l=>/^R\.UE/.test(String(l.codigo||''))):(LIBS.R||[]).filter(C349_A),fl=new Map();
+  for(const l of lb){const k=l.factura;const o=fl.get(k)||{b:0,cod:new Set(),fe:l.fecha};o.b+=N(l.base);o.cod.add(l.codigo);fl.set(k,o)}
+  for(const [k,o] of fi){const q=fl.get(k),b=q?q.b:0,df=rr(o.i-b);if(Math.abs(df)>=.105)res.push({dir,f:o.f,nif:o.nif,i:rr(o.i),b:rr(b),df,cod:q?[...q.cod].join(' · '):'sin línea en el libro'})}
+  for(const [k,q] of fl){if(fi.has(k)||!en({fecha:q.fe})||Math.abs(q.b)<.105)continue;res.push({dir,f:k,nif:'',i:0,b:rr(q.b),df:rr(-q.b),cod:[...q.cod].join(' · ')+' · sin Intrastat'})}}
+ return res.sort((a,b)=>Math.abs(b.df)-Math.abs(a.df))}
+function pintaConc349(){const e=empActiva(),el=document.getElementById('pmodc');
+ if(!e){el.innerHTML='<h2>Conciliación Mod. 349 - Intrastat</h2><p class="msg">Crea y activa una empresa en Configuración → Crear empresa.</p>';return}
+ const ys=ejsConDatos();if(!CONC.ej||!ys.includes(CONC.ej))CONC.ej=ys.includes(+A.ejercicio)?+A.ejercicio:ys[0];
+ const R=conc349Datos(e,CONC.ej),z=v=>v===null?'—':fnum(v),bad=v=>v!==null&&Math.abs(v)>=.105,n=k=>R.filter(x=>x.est===k).length,
+  tot=k=>R.some(x=>x[k]!==null)?rr(R.reduce((s,x)=>s+(x[k]||0),0)):null;
+ if(CONC.mes<0||CONC.mes>=R.length||(CONC.mes===0&&R[0].est!=='ko')){const k=R.findIndex(x=>x.est==='ko');CONC.mes=k<0?0:k}
+ const sel=R[CONC.mes],F=conc349Facturas(e,CONC.ej,sel.ms);
+ const filas=R.map((x,i)=>{const cls=(x.est==='ko'?'er':x.est==='pend'?'av':'')+(i===CONC.mes?' sel':''),est=x.est==='ok'?'<span class="cn-ok">✔</span> coincide':x.est==='ko'?'<span class="cn-ko">✖</span> diferencia':x.est==='pend'?'<span class="cn-am">●</span> sin presentar':'<span class="cn-g">—</span>';
+  return `<tr class="${cls}" data-concm="${i}" title="Ver las facturas con diferencia"><td>${x.etq}</td><td class="n bl">${z(x.pE)}</td><td class="n">${z(x.pA)}</td><td class="n" style="color:#98a2b3">${z(x.pS)}</td><td class="n bl">${z(x.X)}</td><td class="n">${z(x.L)}</td><td class="n bl${bad(x.dE)?' bad':''}">${z(x.dE)}</td><td class="n${bad(x.dA)?' bad':''}">${z(x.dA)}</td><td class="bl">${est}</td></tr>`}).join('');
+ const det=F.length?F.slice(0,300).map(x=>`<tr><td>${x.dir==='D'?'Expedición':'Introducción'}</td><td>${esc(x.f)}</td><td>${esc(x.nif)}</td><td class="n bl">${z(x.i)}</td><td class="n">${z(x.b)}</td><td class="n bad">${z(x.df)}</td><td class="bl">${esc(x.cod)}</td></tr>`).join(''):'<tr><td colspan="7" style="padding:14px;color:#188038">Todas las facturas de este periodo coinciden con el Intrastat.</td></tr>';
+ el.innerHTML=`<style>${CN_CSS}</style><h2>Conciliación Mod. 349 · Intrastat · ${esc(e.nombre)}</h2><p class="msg">Operaciones de bienes del modelo 349 presentado frente a las declaraciones Intrastat, por periodo. Los servicios solo existen en el 349 y no se comparan (se admiten hasta 0,10 € de redondeo). Pulsa un periodo para ver sus facturas con diferencia.</p>
+ <div class="bar"><label style="flex-direction:row;align-items:center;gap:6px">Ejercicio <select id="concej">${ys.map(y=>`<option${y===CONC.ej?' selected':''}>${y}</option>`).join('')}</select></label><span class="cn-chip cn-c1">${n('ok')} coinciden</span><span class="cn-chip cn-c2">${n('ko')} con diferencia</span><span class="cn-chip cn-c3">${n('pend')} sin presentar</span></div>
+ <div class="cn-box"><table><thead><tr><th rowspan="2" class="l">Periodo</th><th colspan="3" class="g1 bl">Modelo 349 presentado<small>claves E · A · S + I</small></th><th colspan="2" class="g1 bl">Intrastat (solo bienes)<small>expediciones · introducciones</small></th><th colspan="2" class="g1 bl">Diferencia de bienes</th><th rowspan="2" class="l bl">Estado</th></tr>
+ <tr><th class="bl">Entregas (E)</th><th>Adquisiciones (A)</th><th>Servicios (S + I)</th><th class="bl">Expediciones</th><th>Introducciones</th><th class="bl">Entregas − Exped.</th><th>Adquis. − Introd.</th></tr></thead><tbody>${filas}
+ <tr class="tt"><td>Total ${CONC.ej}</td><td class="n bl">${z(tot('pE'))}</td><td class="n">${z(tot('pA'))}</td><td class="n" style="color:#98a2b3">${z(tot('pS'))}</td><td class="n bl">${z(tot('X'))}</td><td class="n">${z(tot('L'))}</td><td class="n bl">${z(tot('dE'))}</td><td class="n">${z(tot('dA'))}</td><td class="bl"></td></tr></tbody></table></div>
+ <h3 class="cn-h3">Facturas con diferencia entre Intrastat y libro de IVA · ${sel.etq} ${CONC.ej} (${F.length})</h3>
+ <div class="cn-box det"><table><thead><tr><th class="l">Tipo</th><th class="l">Factura</th><th class="l">NIF</th><th class="bl">Intrastat</th><th>Libro de IVA</th><th>Diferencia</th><th class="l bl">Líneas del libro</th></tr></thead><tbody>${det}</tbody></table></div>`}
+document.addEventListener('click',ev=>{const r=ev.target.closest&&ev.target.closest('tr[data-concm]');if(r&&MOD.id==='C349'){CONC.mes=+r.dataset.concm;const sc=document.querySelector('#pmod .box');pintaConc349()}});
 // ================= Conciliación de los modelos 111, 115, 123 y 303: lo presentado frente a la contabilidad, base y cuota por periodo =================
-const CONC={ej:0};
+const CONC={ej:0,mes:0};
+const CN_CSS=`.cn-chip{border-radius:99px;padding:4px 14px;font-weight:600;border:1px solid}.cn-c1{background:#e4f5ec;border-color:#188038;color:#0d5c28}.cn-c2{background:#fdecea;border-color:#d93025;color:#a32b2b}.cn-c3{background:#fff6cf;border-color:#f2c200;color:#7a5b00}.cn-box{border:1px solid #cfdcf3;border-radius:16px;background:#fff;overflow:auto}.cn-box table{width:100%;border-collapse:collapse}.cn-box th{background:#eef3fc;font-weight:600;padding:7px 12px;color:#3a4f80;font-size:12.5px;text-align:right}.cn-box th.l{text-align:left}.cn-box .g1{text-align:center;border-bottom:1px solid #b8c2d6}.cn-box .g1 small{display:block;font-weight:400;color:#5c6f99}.cn-box td{padding:6px 12px;border-top:1px solid #eef1f6}.cn-box td.n{text-align:right;white-space:nowrap}.cn-box .bl{border-left:2px solid #b8c2d6}.cn-box tr.er td{background:#fff3f2}.cn-box tr.av td{background:#fffbe6}.cn-box td.bad{color:#a32b2b;font-weight:700}.cn-box tr.tt td{font-weight:700;background:#f4f7fd}.cn-ok{color:#188038;font-weight:700}.cn-ko{color:#d93025;font-weight:700}.cn-am{color:#e0a800}.cn-g{color:#98a2b3}.cn-box tr[data-concm]{cursor:pointer}.cn-box tr.sel td{outline:0;box-shadow:inset 0 0 0 2px #1a73e8}.cn-box.det{margin-top:14px;max-height:340px}.cn-h3{margin:14px 0 6px;font-size:16px}`;
 const CONC_DEF={'111':{cta:'4751.01',pres:'casillas 02 + 08 (base) · 03 + 09 (retenciones)',cont:'nóminas y libro soportado · cuenta 4751.01'},'115':{cta:'4751.02',pres:'casillas 02 (base) · 03 (retenciones)',cont:'cuota de la cuenta 4751.02 ÷ 19 % (base)'},'123':{cta:'4751.04',pres:'casillas 06 (base) · 09 (retenciones)',cont:'cuota de la cuenta 4751.04 ÷ 19 % (base)'},'303':{cta:'4750.01 − 4700.01',pres:'casilla 71 (resultado de la liquidación)',cont:'liquidación del mes en 4750.01 menos 4700.01'}};
 function concDatos(e,mod,ej){
  const pyme=e.tipo==='PYME',N=v=>+v||0,mes=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
@@ -2642,14 +2684,14 @@ function concDatos(e,mod,ej){
   if(pres){est=((db===null||Math.abs(db)<.105)&&(dq===null||Math.abs(dq)<.105))?'ok':'ko'}else if(hayC)est='pend';
   out.push({etq:pyme?i+'.er trimestre':mes[i-1],pb,pq,cb,cq,db,dq,est})}
  return out}
-function pintaConc(){const e=empActiva(),el=document.getElementById('pmodc'),mod=MOD.id.slice(1),D=CONC_DEF[mod];
+function pintaConc(){if(MOD.id==='C349')return pintaConc349();const e=empActiva(),el=document.getElementById('pmodc'),mod=MOD.id.slice(1),D=CONC_DEF[mod];
  if(!e){el.innerHTML='<h2>Conciliación Mod. '+mod+'</h2><p class="msg">Crea y activa una empresa en Configuración → Crear empresa.</p>';return}
  const ys=ejsConDatos();if(!CONC.ej||!ys.includes(CONC.ej))CONC.ej=ys.includes(+A.ejercicio)?+A.ejercicio:ys[0];
  const R=concDatos(e,mod,CONC.ej),z=v=>v===null?'—':fnum(v),bad=v=>v!==null&&Math.abs(v)>=.105,
   n=k=>R.filter(x=>x.est===k).length,tot=k=>R.some(x=>x[k]!==null)?rr(R.reduce((s,x)=>s+(x[k]||0),0)):null,sb=mod==='303';
  const filas=R.map(x=>{const cls=x.est==='ko'?'er':x.est==='pend'?'av':'',est=x.est==='ok'?'<span class="cn-ok">✔</span> coincide':x.est==='ko'?'<span class="cn-ko">✖</span> diferencia':x.est==='pend'?'<span class="cn-am">●</span> sin presentar':'<span class="cn-g">—</span>';
   return `<tr class="${cls}"><td>${x.etq}</td><td class="n bl">${sb?'—':z(x.pb)}</td><td class="n">${z(x.pq)}</td><td class="n bl">${sb?'—':z(x.cb)}</td><td class="n">${z(x.cq)}</td><td class="n bl${bad(x.db)?' bad':''}">${sb?'—':z(x.db)}</td><td class="n${bad(x.dq)?' bad':''}">${z(x.dq)}</td><td class="bl">${est}</td></tr>`}).join('');
- el.innerHTML=`<style>.cn-chip{border-radius:99px;padding:4px 14px;font-weight:600;border:1px solid}.cn-c1{background:#e4f5ec;border-color:#188038;color:#0d5c28}.cn-c2{background:#fdecea;border-color:#d93025;color:#a32b2b}.cn-c3{background:#fff6cf;border-color:#f2c200;color:#7a5b00}.cn-box{border:1px solid #cfdcf3;border-radius:16px;background:#fff;overflow:auto}.cn-box table{width:100%;border-collapse:collapse}.cn-box th{background:#eef3fc;font-weight:600;padding:7px 12px;color:#3a4f80;font-size:12.5px;text-align:right}.cn-box th.l{text-align:left}.cn-box .g1{text-align:center;border-bottom:1px solid #b8c2d6}.cn-box .g1 small{display:block;font-weight:400;color:#5c6f99}.cn-box td{padding:6px 12px;border-top:1px solid #eef1f6}.cn-box td.n{text-align:right;white-space:nowrap}.cn-box .bl{border-left:2px solid #b8c2d6}.cn-box tr.er td{background:#fff3f2}.cn-box tr.av td{background:#fffbe6}.cn-box td.bad{color:#a32b2b;font-weight:700}.cn-box tr.tt td{font-weight:700;background:#f4f7fd}.cn-ok{color:#188038;font-weight:700}.cn-ko{color:#d93025;font-weight:700}.cn-am{color:#e0a800}.cn-g{color:#98a2b3}</style>
+ el.innerHTML=`<style>${CN_CSS}</style>
  <h2>Conciliación Mod. ${mod} · ${esc(e.nombre)}</h2><p class="msg">${sb?'Resultado del modelo 303 presentado frente a la contabilidad':'Bases y cuotas del modelo presentado frente a la contabilidad'}, por periodo. Cada periodo está bien solo si coincide todo lo que se compara (se admiten hasta 0,10 € de redondeo).</p>
  <div class="bar"><label style="flex-direction:row;align-items:center;gap:6px">Ejercicio <select id="concej">${ys.map(y=>`<option${y===CONC.ej?' selected':''}>${y}</option>`).join('')}</select></label><span class="cn-chip cn-c1">${n('ok')} coinciden</span><span class="cn-chip cn-c2">${n('ko')} con diferencia</span><span class="cn-chip cn-c3">${n('pend')} sin presentar</span></div>
  <div class="cn-box"><table><thead><tr><th rowspan="2" class="l">Periodo</th><th colspan="2" class="g1 bl">Modelo ${mod} presentado<small>${D.pres}</small></th><th colspan="2" class="g1 bl">Contabilidad<small>${D.cont}</small></th><th colspan="2" class="g1 bl">Diferencia</th><th rowspan="2" class="l bl">Estado</th></tr>
@@ -2786,7 +2828,7 @@ pmod.addEventListener('click',ev=>{if(ev.target===pmod)return cerrarMod();const 
  const d=t.closest('[data-d349]');if(d){const[l,i]=d.dataset.d349.split('§');if(l==='o'){if(!(reg.ops&&reg.ops.length))reg.ops=op349Auto(em,ej,MOD.per);reg.ops.splice(+i,1);if(!reg.ops.length)reg.ops=[{pais:'',nif:'',nombre:'',clave:'E',base:0}].slice(1)}else reg.rec.splice(+i,1);save();return pintaMod()}});
 pmod.addEventListener('change',ev=>{const t=ev.target,em=empActiva();
   if(MOD.id==='TAR'){const i=t.closest&&t.closest('[data-tarv]');if(i){if(i.dataset.tarv==='emp'){TAR.emp=i.value;return pintaTar()}TAR.vals[i.dataset.tarv]=i.value}return}
- if(/^C(111|115|123|303)$/.test(MOD.id)){if(t.id==='concej'){CONC.ej=+t.value;return pintaConc()}return}
+ if(/^C(111|115|123|303|349)$/.test(MOD.id)){if(t.id==='concej'){CONC.ej=+t.value;return pintaConc()}return}
  if(MOD.id==='CSE')return cseChange(t);
  if(MOD.id==='CSR')return csrChange(t);
  if(MOD.id==='PRE')return preChange(t);
