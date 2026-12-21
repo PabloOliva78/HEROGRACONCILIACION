@@ -1797,7 +1797,7 @@ function pintaInt(){
   const li=(t,a,f)=>a.length?`<li>${t}: ${a.length} · ${esc(a.slice(0,6).map(f).join(', '))}${a.length>6?'…':''}</li>`:'';
   return `<div class="sii-ko"><b>No cuadra con el ${d==='D'?'libro repercutido (R.UE)':'libro soportado (S.UE bienes) y los abonos R.UE'}</b><ul>${li('Facturas del Intrastat que no están en el libro',c.sinLib,x=>x[0])}${li('Facturas del libro que no están en el Intrastat',c.sinInt,x=>x[0])}${li('Importe distinto (Intrastat · libro)',c.dif,x=>`${x[0]} ${fnum(x[1])} · ${fnum(x[2])}`)}</ul></div>`};
  const secc=([d,tit])=>{const a=L.filter(l=>l.dir===d),g=agr(a),af=INT.q?a.filter(l=>l.factura===INT.q):a;return `<section class="s3"><h3><span>${tit}</span><em>${a.length} línea${a.length===1?'':'s'}</em></h3>
-  <div class="bar"><button class="ghost" data-intexp="${d}">⬇ Exportar fichero ${d==='D'?'de expediciones':'de introducciones'} para la AEAT (EDIFACT)</button></div>
+  <div class="bar"><button class="ghost" data-intexp="${d}">⬇ Exportar fichero ${d==='D'?'de expediciones':'de introducciones'} para la AEAT (.txt)</button></div>
   <div class="r1"><span class="lb">Número de líneas · declaración agrupada</span><span class="cs"><i>N</i><b>${g.length}</b></span></div>
   <div class="r1"><span class="lb">Masa neta (kg)</span><span class="cs"><i>kg</i><b>${fnumM(suma(a,'peso'))}</b></span></div>
   <div class="r1"><span class="lb">Valor facturado</span><span class="cs"><i>€</i><b>${fnumM(suma(a,'imp'))}</b></span></div>
@@ -1922,9 +1922,23 @@ function drIntrastat(e,dir,per,lineas,op){const avisos=[],falta=[],esc2=t=>Strin
  if(!op.inco)avisos.push('Sin condiciones de entrega (incoterm): es opcional salvo para grandes operadores');if(A==='D'&&!op.orig)avisos.push('País de origen de la mercancía: se ha usado ES');
  avisos.push('El fichero va sin unidades suplementarias; compruébalo si el código NC las exige');
  return {txt,avisos,falta:[...new Set(falta)],partidas:items.length}}
+// Fichero de lineas Intrastat (el mismo que genera ContaGestion): una linea por linea de Dynamics, separada por «;».
+// EM;Provincia;Incoterm;Naturaleza;Transporte;Puerto;NC;Pais origen;Regimen;Masa kg;Unid.supl.;Valor facturado;Valor estadistico;NIF IVA;
+// Un importe negativo se declara en el flujo contrario (sin signo); los servicios (categoria SERVICIOS) no van al fichero.
+const INTRA_EM={AUT:'AT',BEL:'BE',BGR:'BG',CYP:'CY',CZE:'CZ',DEU:'DE',DNK:'DK',EST:'EE',ESP:'ES',FIN:'FI',FRA:'FR',GRC:'GR',HRV:'HR',HUN:'HU',IRL:'IE',ITA:'IT',LTU:'LT',LUX:'LU',LVA:'LV',MLT:'MT',NLD:'NL',POL:'PL',PRT:'PT',ROU:'RO',SWE:'SE',SVN:'SI',SVK:'SK',GBR:'XI',XI:'XI'};
+function lineaIntra(l,op){const tx=x=>String(x==null?'':x).trim().replace(/\s+/g,'').toUpperCase(),n=(v,d)=>(Math.abs(+v||0)).toFixed(d).replace('.',',');
+ const pa=String(l.pais||'').trim().toUpperCase(),em=pa===''?'':pa.length===2?pa:(INTRA_EM[pa]||''),pf=em==='GR'?'EL':em;
+ const pr=String(l.prov||'').trim(),prov=pr===''?'':(/^\d+$/.test(pr)?pr.padStart(2,'0'):tx(pr)),cn=String(l.trans||'').trim(),nat=/^\d+$/.test(cn)?cn.padStart(2,'0'):tx(cn);
+ const x=String(l.nif||'').toUpperCase().replace(/[\s.-]/g,''),i3=INTRA_EM[x.slice(0,3)]||'',nif=x===''?'':(i3&&Number.isNaN(+x.charAt(2)))?(i3==='GR'?'EL':i3)+x.slice(3):(/^\d+$/.test(x)?pf+x:x);
+ const err=[];if(em==='')err.push('país no reconocido');if(pr==='')err.push('sin provincia');if(!(Math.abs(+l.peso||0)>0))err.push('peso 0');
+ if(l.dirF==='D'&&(nif.length<4||nif.length>14||nif.slice(0,2)!==pf))err.push('NIF IVA no válido');
+ return {txt:[em,prov,tx(op.inco||'DDP'),nat,tx(l.transp),'',tx(l.nc8)||'31052090',em,tx(op.reg||'1'),n(l.peso,3),'',n(l.imp,2),n(l.est,2),nif].join(';')+';',err}}
 function exportaInt(dir){const e=empActiva();if(!e)return;const per=INT.per;if(!/^\d{4}-\d{2}$/.test(per||'')){MOD.msgExp='Elige un mes concreto en Período para exportar.';INT.msg=['Elige un mes concreto en Período para exportar.',1];return pintaInt()}
- const L=(LIBS.INT||[]).filter(l=>l.dir===dir&&l.fecha.slice(0,7)===per),op=e.intr||{},r=drIntrastat(e,dir,per,L,op),nombre=`INTRASTAT_${dir==='D'?'EXPEDICIONES':'INTRODUCCIONES'}_${per.slice(2,4)}${per.slice(5,7)}.txt`;
- if(drGuarda(r.txt,nombre,r.avisos,r.falta)){INT.msg=[MOD.msgExp,0];pintaInt()}}
+ const op=e.intr||{},srv=/SERVICIOS/i,L=(LIBS.INT||[]).filter(l=>l.fecha.slice(0,7)===per&&!srv.test(String(l.cat||''))).map(l=>({...l,dirF:(+l.imp||0)<0?(l.dir==='D'?'L':'D'):l.dir})).filter(l=>l.dirF===dir),falta=[],lin=[];
+ L.forEach(l=>{const r=lineaIntra(l,op);lin.push(r.txt);if(r.err.length)falta.push('factura '+l.factura+': '+r.err.join(', '))});
+ const nombre=`INTRASTAT_${dir==='D'?'E':'I'}_${per.slice(0,4)}_${per.slice(5,7)}.txt`,avisos=[];if(lin.length>1000)avisos.push('Más de 1000 líneas: divide la declaración en varias');
+ if(!lin.length){MOD.msgExp='No hay líneas de este flujo en el mes elegido.';INT.msg=[MOD.msgExp,1];return pintaInt()}
+ if(drGuarda(lin.join('\r\n'),nombre,avisos,falta)){INT.msg=[MOD.msgExp,0];pintaInt()}}
 
 function refrescaExp(){if(MOD.id==='INT')pintaInt();else if(INFOS.some(m=>m[2]===MOD.id))pintaInf();else pintaMod()}
 function drGuarda(txt,nombre,avisos,falta){if(falta.length&&!confirm('Falta: '+falta.join(', ')+'.\n¿Generar el fichero igualmente?'))return false;
