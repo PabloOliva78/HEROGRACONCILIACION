@@ -196,6 +196,18 @@ table.sii th:first-child{z-index:4;min-width:120px;text-align:left}
 #resCarga.on{display:block}#resCarga .rh{display:flex;gap:8px;align-items:center;margin-bottom:8px;font-size:14px;color:#16355f}#resCarga .rh span{font-size:12px;color:#4a62a0}#resCarga .rh button{margin-left:auto;border:1px solid #cfdcf3;background:#f2f7ff;border-radius:99px;padding:0 10px;font-size:12px;color:#4a62a0;cursor:pointer}
 #resCarga .rl{display:grid;gap:5px;font-size:12px}#resCarga .rl div{border-radius:10px;padding:5px 10px;overflow-wrap:anywhere}#resCarga .g{border:1px solid #9fd9b5;background:#e4f5ec;color:#0d5a26}#resCarga .r{border:1px solid #f0a5a5;background:#fdecea;color:#a32b2b}
 #progTop.ok{border-color:#188038;background:#e4f5ec}#progTop.ok .pt{color:#0d5a26}#progTop.ok .pb{background:#bfe3cb}#progTop.ok .pb i{background:#188038}
+#pmod .box{position:relative}.pdfb{position:absolute;top:14px;right:18px;z-index:3}
+@page{size:A4 landscape;margin:8mm}
+@media print{
+ html,body{height:auto!important;overflow:visible!important;background:#fff!important}
+ body>*:not(#pmod){display:none!important}
+ #pmod{position:static!important;display:block!important;background:none!important;backdrop-filter:none!important;padding:0!important}
+ #pmod .box{width:auto!important;max-width:none!important;max-height:none!important;height:auto!important;overflow:visible!important;border:0!important;box-shadow:none!important;background:#fff!important;padding:0!important}
+ #pmod .pdfb{display:none!important}
+ #pmod *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ #pmod .tw,#pmod .tw2,#pmod .tw3,#pmod .cn-box,#pmod .cse-t,#pmod .tw.rw,#pmod .exw{max-height:none!important;overflow:visible!important}
+ #pmod thead{display:table-header-group}#pmod tr{break-inside:avoid}
+}
 @media(max-width:1100px){#pext .box.big{height:auto;max-height:92vh;overflow:auto}.ext2{grid-template-rows:none}.ext2 .hrr:last-child>.tw{flex:none;max-height:60vh}}
 .xban{border:1px solid var(--line);border-radius:12px;padding:10px 14px;background:linear-gradient(135deg,#f2f7ff,#e7f0ff);margin-bottom:10px}.xsel{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-bottom:4px}.xcta{font:400 24px 'Pathway',sans-serif;color:var(--ac)}.xp{font-size:13px;color:var(--mu);display:flex;gap:6px;align-items:center}.xp select,.xp input{padding:3px 6px;font-size:13px}
 .xkg{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}.xk{background:#fff;border:1px solid var(--line);border-top:3px solid #98a2b3;border-radius:8px;padding:6px 10px}.xkt{font-size:11px;color:var(--mu);text-transform:uppercase;letter-spacing:.05em}.xkv{font:400 22px 'Pathway',sans-serif}.xest{font-size:11px;padding:1px 8px;border-radius:99px}.xest.ok{background:#dff5e8;color:#17703a}.xest.ko{background:#fde4e4;color:#a32b2b}
@@ -227,7 +239,7 @@ table.mov td:first-child input{min-width:92px}table.mov td:nth-child(2) input{mi
 <div id="progTop" role="status" aria-live="polite"></div><div id="resCarga" role="status"></div><div class="panel" id="pext"><div class="box big"><div id="extc"></div></div></div>
 <div class="panel" id="pcta"><div class="box big"><div id="ctac"></div></div></div>
 <div class="panel" id="p303"><div class="box big"><div id="p303c"></div></div></div>
-<div class="panel" id="pmod"><div class="box big"><div id="pmodc"></div></div></div>
+<div class="panel" id="pmod"><div class="box big"><button type="button" class="ghost pdfb" id="pdfb" title="Exportar esta pantalla a PDF (A4 apaisado)">⬇ Exportar a PDF</button><div id="pmodc"></div></div></div>
 <div class="panel" id="psii"><div class="box big"><h2 id="siit"></h2><div id="siic"></div></div></div>
 <div id="siif"></div>
 <div id="nomf"></div>
@@ -2594,6 +2606,16 @@ function cseCalcula(){const L=cseLibro(),S=cseSii(),A=[],B=[],C=[],ej=CSE.ej,mes
  return {A,B,C,ok,otros:L.otros,nL:L.size,nS:S.size}}
 const CSE_CSS=`<style>.cse-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 12px}.cse-sel{border:1px solid #9ec1f0;background:#e8f0fe;border-radius:10px;padding:4px 10px;display:inline-flex;align-items:center;gap:8px;color:#0b3d91;font-weight:600}.cse-sel select{border:1px solid #9ec1f0;background:#fff;border-radius:8px;padding:2px 8px}.cse-chip{border-radius:99px;padding:3px 13px;font-weight:600;border:1px solid}.cse-b{border:1px solid;border-radius:14px;padding:10px;margin:0 0 14px}.cse-bh{font-weight:700;margin:0 4px 2px;font-size:14px}.cse-bs{margin:0 4px 8px;font-size:12px;color:#5c6f99}.cse-t{overflow:auto;border-radius:12px;background:#fff}.cse-t table{width:100%;border-collapse:separate;border-spacing:0}.cse-t th{text-align:left;font-weight:600;padding:5px 8px;font-size:12px}.cse-t td{padding:4px 8px;border-top:1px solid #eef1f6;vertical-align:top}.cse-t .n{text-align:right;white-space:nowrap}.cse-t .est{background:#fff3f2}.cse-t .deb{background:#e9f7ee}.cse-t small{display:block;color:#5c6f99;font-size:11px}.cse-t td div+div{margin-top:2px}.cse-t td[data-ver]{cursor:pointer}.cse-mas{margin:8px 4px 0;border:1px solid #1a73e8;background:#fff;border-radius:99px;padding:4px 14px;font-weight:600;color:#0b3d91;cursor:pointer}</style>`;
 
+// ---------- exportar a PDF: la pantalla del modulo se imprime en A4 apaisado y se reduce para que quepa siempre en el ancho del folio ----------
+const PDF_W=Math.floor((297-16)/25.4*96); // ancho util de un A4 apaisado con margenes de 8 mm, en px
+let PDF_TIT=null;
+function pdfAjusta(){const c=document.getElementById('pmodc');if(!c)return;c.style.zoom='';c.style.width=PDF_W+'px';
+ let need=c.scrollWidth;for(const n of c.querySelectorAll('table,.tw,.tw2,.tw3,.cn-box,.cse-t'))need=Math.max(need,n.scrollWidth);
+ const z=Math.min(1,PDF_W/Math.max(need,1));if(z<1){c.style.zoom=z.toFixed(4);c.style.width=Math.ceil(PDF_W/z)+'px'}
+ const h=c.querySelector('h2');if(PDF_TIT===null){PDF_TIT=document.title;document.title=((h?h.textContent:'Conta')+'').trim()+' · '+A.ejercicio}}
+function pdfRestaura(){const c=document.getElementById('pmodc');if(c){c.style.zoom='';c.style.width=''}if(PDF_TIT!==null){document.title=PDF_TIT;PDF_TIT=null}}
+window.addEventListener('beforeprint',pdfAjusta);window.addEventListener('afterprint',pdfRestaura);
+document.addEventListener('click',ev=>{if(ev.target.closest&&ev.target.closest('#pdfb')){ev.stopPropagation();ev.preventDefault();window.print()}},true);
 // ================= Conciliación de los modelos 111, 115, 123 y 303: lo presentado frente a la contabilidad, base y cuota por periodo =================
 const CONC={ej:0};
 const CONC_DEF={'111':{cta:'4751.01',pres:'casillas 02 + 08 (base) · 03 + 09 (retenciones)',cont:'nóminas y libro soportado · cuenta 4751.01'},'115':{cta:'4751.02',pres:'casillas 02 (base) · 03 (retenciones)',cont:'cuota de la cuenta 4751.02 ÷ 19 % (base)'},'123':{cta:'4751.04',pres:'casillas 06 (base) · 09 (retenciones)',cont:'cuota de la cuenta 4751.04 ÷ 19 % (base)'},'303':{cta:'4750.01 − 4700.01',pres:'casilla 71 (resultado de la liquidación)',cont:'liquidación del mes en 4750.01 menos 4700.01'}};
