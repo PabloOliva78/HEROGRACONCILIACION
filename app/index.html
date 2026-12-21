@@ -737,8 +737,13 @@ function abrirLib(nombre){document.getElementById('back').style.opacity=1;
 const ESKER_URL='https://as1.ondemand.esker.com/ondemand/webaccess/ase/documents.aspx?Target=adminList&ViewId=101747698&tab=1580987142';
 document.addEventListener('click',ev=>{const t=ev.target;if(!t||!t.closest||!t.closest('#plib'))return;const i=t.closest('input[data-e]');if(!i||!/\|factura$/.test(i.dataset.e))return;
  const n=String(i.value||'').trim();if(!n)return;const e=empActiva();
- window.open(SEN==='E'?'https://herogra.operations.dynamics.com/?cmp='+encodeURIComponent((e?sigEmp(e):'').replace(/[^A-Za-z0-9]/g,'')||'HER')+'&mi=CustInvoiceJournal#cuenta='+encodeURIComponent(n):ESKER_URL+'#hgfac='+encodeURIComponent(n),SEN==='E'?'d365':'esker');
- try{navigator.clipboard.writeText(n).catch(()=>{})}catch(_){}});
+ const cmp=((e?sigEmp(e):'').replace(/[^A-Za-z0-9]/g,'')||'HER').toUpperCase();
+ try{navigator.clipboard.writeText(n).catch(()=>{})}catch(_){}
+ if(SEN!=='E'){window.open(ESKER_URL+'#hgfac='+encodeURIComponent(n),'esker');return}
+ // cliente: D365 filtra la factura y abre su vista previa con la extension de Chrome, el servicio local o el enlace d365:// (como en ContaGestion)
+ const enlace=()=>{const a=Object.assign(document.createElement('a'),{href:'d365://fac/'+encodeURIComponent(n)+'?cmp='+encodeURIComponent(cmp)});document.body.appendChild(a);a.click();a.remove()};
+ const servicio=()=>fetch('http://127.0.0.1:47831/abrir?tipo=fac&c='+encodeURIComponent(n)+'&cmp='+encodeURIComponent(cmp)).then(r=>{if(!r.ok)throw 0}).catch(enlace);
+ new Promise(ok=>{try{if(!window.chrome||!chrome.runtime||!chrome.runtime.sendMessage)return ok(false);chrome.runtime.sendMessage('fndcidhkaoadpaceikbelbnbobhdnnaj',{tipo:'fac',num:n,cmp},r=>{void chrome.runtime.lastError;ok(!!(r&&r.ok))})}catch(_){ok(false)}}).then(h=>{if(!h)servicio()})});
 function cerrarLib(){document.getElementById('plib').classList.remove('show');document.getElementById('plib').style.zIndex='';RETORNO=false;document.getElementById('back').style.opacity=VISTA<0?.3:1}
 async function cargar(f){progIni(3);await progPaso(0);
  try{const filas=await filasExcel(f);await progPaso();const L=leerLibro(filas);
