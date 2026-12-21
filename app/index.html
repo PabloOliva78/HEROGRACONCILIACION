@@ -737,7 +737,7 @@ function abrirLib(nombre){document.getElementById('back').style.opacity=1;
 const ESKER_URL='https://as1.ondemand.esker.com/ondemand/webaccess/ase/documents.aspx?Target=adminList&ViewId=101747698&tab=1580987142';
 document.addEventListener('click',ev=>{const t=ev.target;if(!t||!t.closest||!t.closest('#plib'))return;const i=t.closest('input[data-e]');if(!i||!/\|factura$/.test(i.dataset.e))return;
  const n=String(i.value||'').trim();if(!n)return;const e=empActiva();
- window.open(SEN==='E'?'https://herogra.operations.dynamics.com/?cmp='+encodeURIComponent(e?sigEmp(e):'HER')+'&mi=CustInvoiceJournal#cuenta='+encodeURIComponent(n):ESKER_URL+'#hgfac='+encodeURIComponent(n),SEN==='E'?'d365':'esker');
+ window.open(SEN==='E'?'https://herogra.operations.dynamics.com/?cmp='+encodeURIComponent((e?sigEmp(e):'').replace(/[^A-Za-z0-9]/g,'')||'HER')+'&mi=CustInvoiceJournal#cuenta='+encodeURIComponent(n):ESKER_URL+'#hgfac='+encodeURIComponent(n),SEN==='E'?'d365':'esker');
  try{navigator.clipboard.writeText(n).catch(()=>{})}catch(_){}});
 function cerrarLib(){document.getElementById('plib').classList.remove('show');document.getElementById('plib').style.zIndex='';RETORNO=false;document.getElementById('back').style.opacity=VISTA<0?.3:1}
 async function cargar(f){progIni(3);await progPaso(0);
