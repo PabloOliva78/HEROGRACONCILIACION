@@ -340,7 +340,7 @@ function impModelo(e,mod,m){
 const cardImp=m=>{const e=empActiva(),o=e?impModelo(e,m[2],IMPT.m):{imp:null,pres:false,coin:null};
  return `<div class="c on" data-mod="${m[2]}"><h3>${m[0]}</h3><div class="imp">${o.imp===null?'—':fnum(o.imp)}</div><div class="f"><i>${m[2]}</i><span><b>${m[1]}</b></span></div><div class="vistos"><span title="Presentado">${o.pres?VISTO_OK:VISTO_KO}</span><span title="Coincide con la contabilidad">${o.coin===null?(o.pres?VISTO_NA:VISTO_KO):o.coin?VISTO_OK:VISTO_KO}</span></div></div>`};
 // ejercicios que tienen algo: libros de IVA, modelos presentados de la empresa y el ejercicio activo
-function ejsConDatos(){const e=empActiva(),S=new Set([+A.ejercicio,new Date().getFullYear()]);
+function ejsConDatos(incl=true){const e=empActiva(),S=new Set(incl?[+A.ejercicio,new Date().getFullYear()]:[]);
  for(const k of ['E','R'])for(const l of (LIBS[k]||[])){const y=+String(l.fecha).slice(0,4);if(y>1990&&y<2100)S.add(y)}
  if(e)for(const [y,P] of Object.entries(e.prs||{})){if(+y>1990&&+y<2100&&Object.values(P||{}).some(r=>r&&Object.values(r).some(v=>v!==undefined&&v!==null&&v!=='')))S.add(+y)}
  return [...S].sort((a,b)=>b-a)}
@@ -655,6 +655,8 @@ function signosAU(){
   const nb=sg(tw.base,base),nq=sg(tw.cuota,cuota),np=sg(tw.pct,pct);if(nb!==base||nq!==cuota||np!==pct){l.base=nb;l.cuota=nq;l.pct=np;n++}}
  return n}
 try{signosAU()}catch(_){}
+// si el ejercicio activo no tiene datos (libros ni modelos), se pasa al ultimo ano que si los tiene
+try{const ys=ejsConDatos(false);if(ys.length&&!ys.includes(+A.ejercicio))A.ejercicio=ys[0]}catch(_){}
 function corregirSignos(){
  const sg=x=>x<0?-1:1;let n=0;
  for(const x of controlLibro(LIB,SEN))if(x.fix?.tw){const l=LIB[x.i],t=x.fix.tw;l.base=sg(t.base)*Math.abs(l.base);l.cuota=sg(t.cuota)*Math.abs(l.cuota);l.pct=sg(t.cuota)*Math.abs(l.pct);n++}
