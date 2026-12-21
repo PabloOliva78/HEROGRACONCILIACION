@@ -339,7 +339,12 @@ function impModelo(e,mod,m){
  return{imp,pres,coin}}
 const cardImp=m=>{const e=empActiva(),o=e?impModelo(e,m[2],IMPT.m):{imp:null,pres:false,coin:null};
  return `<div class="c on" data-mod="${m[2]}"><h3>${m[0]}</h3><div class="imp">${o.imp===null?'—':fnum(o.imp)}</div><div class="f"><i>${m[2]}</i><span><b>${m[1]}</b></span></div><div class="vistos"><span title="Presentado">${o.pres?VISTO_OK:VISTO_KO}</span><span title="Coincide con la contabilidad">${o.coin===null?(o.pres?VISTO_NA:VISTO_KO):o.coin?VISTO_OK:VISTO_KO}</span></div></div>`};
-function impBarra(){const MN=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'],ej=+A.ejercicio,ys=[];for(let y=ej+1;y>=ej-6;y--)ys.push(y);
+// ejercicios que tienen algo: libros de IVA, modelos presentados de la empresa y el ejercicio activo
+function ejsConDatos(){const e=empActiva(),S=new Set([+A.ejercicio,new Date().getFullYear()]);
+ for(const k of ['E','R'])for(const l of (LIBS[k]||[])){const y=+String(l.fecha).slice(0,4);if(y>1990&&y<2100)S.add(y)}
+ if(e)for(const [y,P] of Object.entries(e.prs||{})){if(+y>1990&&+y<2100&&Object.values(P||{}).some(r=>r&&Object.values(r).some(v=>v!==undefined&&v!==null&&v!=='')))S.add(+y)}
+ return [...S].sort((a,b)=>b-a)}
+function impBarra(){const MN=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'],ej=+A.ejercicio,ys=ejsConDatos();
  return `<div class="impbar"><label>Ejercicio<select id="impej">${ys.map(y=>`<option${y===ej?' selected':''}>${y}</option>`).join('')}</select></label><label>Periodo<select id="impmes">${MN.map((n,i)=>`<option value="${i+1}"${i+1===IMPT.m?' selected':''}>${n}</option>`).join('')}</select></label></div>`}
 document.addEventListener('change',e=>{const t=e.target;if(t.id==='impej'){A.ejercicio=+t.value;save();pintaMuro()}else if(t.id==='impmes'){IMPT.m=+t.value;pintaMuro()}});
 function pintaArbol(){
@@ -603,10 +608,10 @@ function controlLibro(lib,sen){
   // R5 signo base/cuota coherente (abonos)
   if(!esAU&&!esRT&&base&&cuota&&Math.sign(base)!==Math.sign(cuota))add(i,'e','R5 Signo',`Base ${fnum(base)} y cuota ${fnum(cuota)} con distinto signo.`);
   // R6 autorrepercutido: mismo signo en base y cuota que su homónimo en soportados
-  if(esAU&&otroAU){const tw=gemela(l);
+  if(esAU&&otroAU&&(base||cuota)){const tw=gemela(l);
    if(!tw)add(i,'a','R6 Homónimo',`Sin línea gemela en el libro proveedor (asiento ${l.asiento||'—'} / ${l.factura}).`);
    else if(Math.sign(tw.base)!==Math.sign(base)||Math.sign(tw.cuota)!==Math.sign(cuota)||Math.sign(tw.pct)!==Math.sign(pct))add(i,'e','R6 Homónimo',`Debe llevar el mismo signo que su homónimo del soportado (${tw.codigo}: base ${fnum(tw.base)}, cuota ${fnum(tw.cuota)}, ${tw.pct}%).`,{tw})}
-  if(sen==='R'&&otroAU&&GEMELO_R(l.codigo)&&!gemela(l))add(i,'a','R6 Homónimo',`${l.codigo} debería tener su línea ${GEMELO_R(l.codigo)} en el libro cliente (asiento ${l.asiento||'—'} / ${l.factura}).`);
+  if(sen==='R'&&otroAU&&GEMELO_R(l.codigo)&&(base||cuota)&&!gemela(l))add(i,'a','R6 Homónimo',`${l.codigo} debería tener su línea ${GEMELO_R(l.codigo)} en el libro cliente (asiento ${l.asiento||'—'} / ${l.factura}).`);
   // R8 recargo de equivalencia
   if(PAR_RC[l.codigo]){const g=(grupoDoc.get(l.factura)??[]).find(x=>x.codigo===PAR_RC[l.codigo]&&Math.abs(x.base-base)<.015);
    if(!g)add(i,'a','R8 Recargo',`${l.codigo} sin su línea ${PAR_RC[l.codigo]} en la misma factura con la misma base.`)}
@@ -640,6 +645,16 @@ function resumenCodigos(lib,ids){
  return m;
 }
 let CTRL=false,ISS=new Map(),RSEL='',ALLISS=[];
+// autorrepercutidas (R.UE.NR, S.NC.ISP.A...): llevan el signo de su homonimo del soportado; se aplica solo al cargar, al abrir y al cambiar de empresa
+function signosAU(){
+ const E=LIBS.E||[],R=LIBS.R||[];if(!E.length||!R.length)return 0;
+ const m=new Map();for(const q of R){const k=q.asiento+'|'+q.factura;(m.get(k)??m.set(k,[]).get(k)).push(q)}
+ const sg=(t,x)=>t?Math.sign(t)*Math.abs(x):x;let n=0;
+ for(const l of E){if(CAT_E[l.codigo]?.[1]!=='AU')continue;const base=l.base||0,cuota=l.cuota||0,pct=l.pct||0;if(!base&&!cuota)continue;
+  const tw=(m.get(l.asiento+'|'+l.factura)||[]).find(q=>GEMELO_R(q.codigo)&&Math.abs(Math.abs(q.base)-Math.abs(base))<.015);if(!tw)continue;
+  const nb=sg(tw.base,base),nq=sg(tw.cuota,cuota),np=sg(tw.pct,pct);if(nb!==base||nq!==cuota||np!==pct){l.base=nb;l.cuota=nq;l.pct=np;n++}}
+ return n}
+try{signosAU()}catch(_){}
 function corregirSignos(){
  const sg=x=>x<0?-1:1;let n=0;
  for(const x of controlLibro(LIB,SEN))if(x.fix?.tw){const l=LIB[x.i],t=x.fix.tw;l.base=sg(t.base)*Math.abs(l.base);l.cuota=sg(t.cuota)*Math.abs(l.cuota);l.pct=sg(t.cuota)*Math.abs(l.pct);n++}
@@ -712,7 +727,7 @@ async function cargar(f){progIni(3);await progPaso(0);
    LIBS[dest]=LIBS[dest].concat(nuevas);if(dest===SEN){LIB=LIBS[SEN];partes.push(`${nuevas.length} líneas ${nom[dest]} cargadas de ${f.name}`)}
    else if(nuevas.length)partes.push(`${nuevas.length} ${nom[dest]} pasadas al libro ${dest==='E'?'cliente':'proveedor'}`);
   }
-  await progPaso();save();MSG=[partes.join(' · ')+'.',0];
+  await progPaso();const nsg=signosAU();if(nsg)partes.push(`${nsg} autorrepercutidas con el signo de su homónimo`);save();MSG=[partes.join(' · ')+'.',0];
  }catch(e){MSG=['No se pudo leer el archivo: '+e.message,1]}finally{progFin()}
  pintaLib();
 }
@@ -832,7 +847,7 @@ for(const x of EMP)if(!Array.isArray(x.cuentas))x.cuentas=PLANTILLA_CUENTAS.map(
 const ficha0=()=>({liq:{},cuentas:cuentasStd().sort((x,y)=>ordCta(x.c,y.c)),impuestos:IMPUESTOS.map(([k])=>k),centros:[],iva:'T',sii:'N',tipo:''});
 const pemp=document.getElementById('pemp');
 // cada empresa tiene sus propios libros: al cambiar de empresa se cambia de libros
-function cambiarEmpresa(id){LIBALL[claveEmp()]=LIBS;EMPA=id;LIBS=LIBALL[claveEmp()]||(LIBALL[claveEmp()]={E:[],R:[]});LIBS.E??=[];LIBS.R??=[];LIB=LIBS[SEN];save()}
+function cambiarEmpresa(id){LIBALL[claveEmp()]=LIBS;EMPA=id;LIBS=LIBALL[claveEmp()]||(LIBALL[claveEmp()]={E:[],R:[]});LIBS.E??=[];LIBS.R??=[];LIB=LIBS[SEN];try{signosAU()}catch(_){}save()}
 let EDI=null; // empresa que se está editando (nueva o existente)
 const comprimeLogo=(file)=>new Promise((ok,ko)=>{const r=new FileReader();r.onerror=ko;r.onload=()=>{const im=new Image();im.onerror=ko;im.onload=()=>{const k=Math.min(1,320/im.width,160/im.height),cv=document.createElement('canvas');cv.width=Math.round(im.width*k);cv.height=Math.round(im.height*k);const c=cv.getContext('2d');c.drawImage(im,0,0,cv.width,cv.height);ok(cv.toDataURL('image/png'))};im.src=r.result};r.readAsDataURL(file)});
 function tablaLT(e){
@@ -1086,7 +1101,7 @@ function libroPor(sen){
 function cruzaSii(){
  const K=siiK(),S=LIBS[K]||[],lib=libroPor(SIIQ.tipo),res=new Map();let solo=0;
  for(const e of S){const d=lib.get(e.n);
-  if(!d){res.set(e,{tipo:'solo SII',dif:[]});continue}
+  if(!d){const z=SIIQ.tipo==='E'?siiTotE(e):siiTotR(e);res.set(e,{tipo:Object.values(z).every(v=>Math.abs(v)<.005)?'importe 0':'solo SII',dif:[]});continue}
   const t=SIIQ.tipo==='E'?siiTotE(e):siiTotR(e),dif=[];
   if(SIIQ.tipo==='E'){for(const [k,a,b] of [['base',t.b,d.b],['cuota',t.q,d.q],['recargo',t.rec,d.rec],['exenta',t.ex,d.ex],['no sujeto',t.ns,d.ns]])if(Math.abs(a-b)>.011)dif.push(`${k}: SII ${fnum(a)} · libro ${fnum(b)}`)}
   else{for(const [k,a,b] of [['base',t.b,d.b],['cuota',t.q,d.q]])if(Math.abs(a-b)>.011)dif.push(`${k}: SII ${fnum(a)} · libro ${fnum(b)}`)}
@@ -1119,7 +1134,7 @@ function pintaSii(){
  const sumas=cols.map((n,k)=>esNum[k]&&/(Base|Cuota|Importe)/i.test(n)&&!/Tipo|%/.test(n)?rr(f.reduce((a,e)=>a+(parseES(val(e,n))||0),0)):null);
  const ix0=new Map(S0.map((e,i)=>[e,i]));
  const filas=vis.map(e=>{const r=res.get(e);
-  return `<tr data-sii="${ix0.get(e)}" class="${r.tipo==='difiere'?'er':r.tipo!=='coincide'?'av':''}">${cols.map((n,k)=>`<td class="${esNum[k]?'n':''}">${esc(conMiles[k]?miles(val(e,n)):val(e,n))}</td>`).join('')}<td title="${esc(r.dif.join(' | '))}">${e.orig?'✎ ':''}${r.tipo==='coincide'?'✔ coincide':esc(r.tipo)}${r.dif.length?': '+esc(r.dif.join(' · ')):''}</td></tr>`}).join('');
+  return `<tr data-sii="${ix0.get(e)}" class="${r.tipo==='difiere'?'er':r.tipo==='solo SII'?'av':''}">${cols.map((n,k)=>`<td class="${esNum[k]?'n':''}">${esc(conMiles[k]?miles(val(e,n)):val(e,n))}</td>`).join('')}<td title="${esc(r.dif.join(' | '))}">${e.orig?'✎ ':''}${r.tipo==='coincide'?'✔ coincide':esc(r.tipo)}${r.dif.length?': '+esc(r.dif.join(' · ')):''}</td></tr>`}).join('');
  document.getElementById('siic').innerHTML=`
  <div class="drop" id="siidrop">Suelta aquí el CSV del libro SII de la AEAT (${E?'facturas emitidas':'facturas recibidas'}) o haz clic para elegirlo<input type="file" id="siifile" accept=".csv,.txt" hidden multiple></div>
  <p class="msg ${SIIMSG[1]?'err':''}">${esc(SIIMSG[0])}</p>
@@ -1142,7 +1157,7 @@ function pintaSiiF(){
  const gr=new Map([['Datos generales',[]]]);let vac=0;
  H.forEach((n,i)=>{const vacio=v(r,i)===''&&v(o,i)==='';if(vacio)vac++;if(vacio&&!SIIF.todas)return;const g=grupo(n);if(!gr.has(g))gr.set(g,[]);gr.get(g).push(i)});
  const cmp=cruzaSii().res.get(e);
- const barra=cmp?(cmp.tipo==='coincide'?'<div class="sfbar ok">✔ Frente al libro de IVA: coincide</div>':cmp.tipo==='difiere'?`<div class="sfbar ko">Frente al libro de IVA difiere · ${esc(cmp.dif.join(' · '))}</div>`:'<div class="sfbar av">Esta factura no está en el libro de IVA</div>'):'';
+ const barra=cmp?(cmp.tipo==='coincide'?'<div class="sfbar ok">✔ Frente al libro de IVA: coincide</div>':cmp.tipo==='difiere'?`<div class="sfbar ko">Frente al libro de IVA difiere · ${esc(cmp.dif.join(' · '))}</div>`:cmp.tipo==='importe 0'?'<div class="sfbar ok">Factura con importes a cero: no hace falta que esté en el libro de IVA</div>':'<div class="sfbar av">Esta factura no está en el libro de IVA</div>'):'';
  const campo=i=>`<label><span>${esc(H[i])}</span><input data-fi="${i}" value="${esc(r[i]??'')}" class="${v(r,i)!==v(o,i)?'mod':''}"></label>`;
  const bloques=[...gr.entries()].filter(([,a])=>a.length).map(([g,a])=>`<h3>${esc(g)}</h3><div class="fg">${a.map(campo).join('')}</div>`).join('');
  siiFEl.innerHTML=`<div class="fm"><h2>Factura ${esc(e.n)}</h2><div class="msg" style="margin:2px 0 12px">Libro SII ${SIIQ.tipo==='E'?'emitidas':'recibidas'} · ${esc(e.nom||'')} · ${e.ej}-${String(e.per).padStart(2,'0')}</div>${bloques}
