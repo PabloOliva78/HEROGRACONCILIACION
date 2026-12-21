@@ -344,8 +344,8 @@ function impModelo(e,mod,m){
  const n=v=>+v||0;let imp=null,coin=null;
  if(mod==='111'){imp=rr(n(r.retN)+n(r.retP));const v=impResumen(e,'c47511',m,ej);if(v)coin=Math.abs(rr(n(v.N)+n(v.S))-imp)<.011}
  else if(mod==='115'){imp=rr(n(r.ret));const v=impResumen(e,'c47512',m,ej);if(v)coin=Math.abs(rr(n(v.S))-imp)<.011}
- else if(mod==='123'){imp=rr(n(r.ret));const v=impResumen(e,'c47514',m,ej);if(v)coin=Math.abs(rr(n(v.S))-imp)<.011}
- else if(mod==='303'){imp=rr(n(r.liq));const a=impResumen(e,'c4700',m,ej),b=impResumen(e,'c4750',m,ej);if(a||b)coin=Math.abs(rr(n(b&&b.S)-n(a&&a.S))-imp)<.011}
+ else if(mod==='123'){imp=rr(n(r.ret));const v=impResumen(e,'c47514',m,ej);if(v)coin=Math.abs(rr(n(v.S)+n(v.OH))-imp)<.011}
+ else if(mod==='303'){imp=rr(n(r.liq));const a=impResumen(e,'c4700',m,ej),b=impResumen(e,'c4750',m,ej);if(a||b)coin=Math.abs(rr(n(b&&b.S)-n(a&&a.S))-rr(imp+n(r.apl)))<.011}
  else if(mod==='349'){imp=r.imp===undefined?null:rr(n(r.imp))}
  else if(mod==='202'){imp=r.res===undefined?null:rr(n(r.res));const v=impResumen(e,'c4730',m,ej);if(v&&imp!==null)coin=Math.abs(rr(n(v.PM))-imp)<.011}
  return{imp,pres,coin}}
@@ -2630,15 +2630,27 @@ function conc349Datos(e,ej){
   out.push({etq:pyme?i+'.er trimestre':mes[i-1],ms,pE,pA,pS,X,L,dE,dA,est,hay})}
  return out}
 function conc349Facturas(e,ej,ms){
- const N=v=>+v||0,en=l=>ms.includes(+String(l.fecha).slice(5,7))&&String(l.fecha).slice(0,4)==String(ej),res=[];
- const INT=(LIBS.INT||[]).filter(en);
+ const N=v=>+v||0,ym=f=>String(f).slice(0,7),en=l=>ms.includes(+String(l.fecha).slice(5,7))&&String(l.fecha).slice(0,4)==String(ej),res=[];
+ const INTej=(LIBS.INT||[]).filter(l=>String(l.fecha).slice(0,4)==String(ej)),INT=INTej.filter(en);
  for(const dir of ['D','L']){
-  const fi=new Map();for(const l of INT.filter(x=>x.dir===dir)){const k=l.factura;const o=fi.get(k)||{f:l.factura,nif:l.nif||'',i:0};o.i+=N(l.imp);fi.set(k,o)}
-  const lb=dir==='D'?(LIBS.E||[]).filter(l=>/^R\.UE/.test(String(l.codigo||''))):(LIBS.R||[]).filter(C349_A),fl=new Map();
-  for(const l of lb){const k=l.factura;const o=fl.get(k)||{b:0,cod:new Set(),fe:l.fecha};o.b+=N(l.base);o.cod.add(l.codigo);fl.set(k,o)}
-  for(const [k,o] of fi){const q=fl.get(k),b=q?q.b:0,df=rr(o.i-b);if(Math.abs(df)>=.105)res.push({dir,f:o.f,nif:o.nif,i:rr(o.i),b:rr(b),df,cod:q?[...q.cod].join(' · '):'sin línea en el libro'})}
-  for(const [k,q] of fl){if(fi.has(k)||!en({fecha:q.fe})||Math.abs(q.b)<.105)continue;res.push({dir,f:k,nif:'',i:0,b:rr(q.b),df:rr(-q.b),cod:[...q.cod].join(' · ')+' · sin Intrastat'})}}
+  const lbAll=dir==='D'?(LIBS.E||[]).filter(l=>/^R\.UE/.test(String(l.codigo||''))):(LIBS.R||[]).filter(C349_A),lb=lbAll.filter(l=>String(l.fecha).slice(0,4)==String(ej)&&en(l)),
+   iAll=new Map(INTej.filter(x=>x.dir===dir).map(x=>[x.factura,ym(x.fecha)])),lAll=new Map(lbAll.filter(l=>String(l.fecha).slice(0,4)==String(ej)).map(l=>[l.factura,ym(l.fecha)])),
+   fi=new Map(),fl=new Map();
+  for(const l of INT.filter(x=>x.dir===dir)){const o=fi.get(l.factura)||{f:l.factura,nif:l.nif||'',i:0};o.i+=N(l.imp);fi.set(l.factura,o)}
+  for(const l of lb){const o=fl.get(l.factura)||{b:0,cod:new Set(),nif:l.nif||''};o.b+=N(l.base);o.cod.add(l.codigo);fl.set(l.factura,o)}
+  for(const [k,o] of fi){const q=fl.get(k),b=q?q.b:0,df=rr(o.i-b);if(Math.abs(df)<.105)continue;
+   if(q)res.push({dir,f:o.f,nif:o.nif||q.nif,i:rr(o.i),b:rr(b),df,t:'dif',cod:[...q.cod].join(' · ')});
+   else if(lAll.has(k))res.push({dir,f:o.f,nif:o.nif,i:rr(o.i),b:0,df,t:'otro',cod:'en el libro de '+lAll.get(k)});
+   else res.push({dir,f:o.f,nif:o.nif,i:rr(o.i),b:0,df,t:'soloi',cod:'sin línea en el libro'})}
+  for(const [k,q] of fl){if(fi.has(k)||Math.abs(q.b)<.105)continue;const cod=[...q.cod].join(' · ');
+   if(iAll.has(k))res.push({dir,f:k,nif:q.nif,i:0,b:rr(q.b),df:rr(-q.b),t:'otro',cod:cod+' · en Intrastat de '+iAll.get(k)});
+   else res.push({dir,f:k,nif:q.nif,i:0,b:rr(q.b),df:rr(-q.b),t:q.b<0?'rect':'solol',cod:cod+(q.b<0?' · rectificativa sin Intrastat':' · sin Intrastat')})}}
  return res.sort((a,b)=>Math.abs(b.df)-Math.abs(a.df))}
+function conc349Extra(e,ej,R,sel){
+ const f=v=>fnum(v),ag={},T={otro:['y','py','Desfase entre periodos','Facturas que están en el libro en un mes y en el Intrastat en otro: el importe se declara en cada uno en su periodo, no es un error de cifras.'],rect:['b','pg','Rectificativas sin Intrastat','Abonos del libro de IVA (importe negativo) que el Intrastat no recoge como líneas: es normal si no hubo devolución de mercancía.'],solol:['r','pr','Solo en el libro de IVA','Facturas de bienes a la UE que están en el libro pero no en ningún Intrastat del ejercicio: hay que comprobar si faltan en el Intrastat o si no eran bienes.'],soloi:['r','pr','Solo en Intrastat','Facturas del Intrastat que no tienen línea en el libro de IVA del ejercicio: pueden estar mal clasificadas o no contabilizadas.'],dif:['r','pr','Importe distinto','Facturas que están en los dos con importe diferente.']};
+ R.forEach((x,i)=>{if(x.est==='na'||(sel>=0&&sel!==i))return;for(const q of conc349Facturas(e,ej,x.ms)){const a=ag[q.t]||(ag[q.t]={n:0,s:0});a.n++;a.s=rr(a.s+q.df)}});
+ const c=Object.keys(T).filter(k=>ag[k]).map(k=>`<div class="an ${T[k][0]}"><h4><span class="pill ${T[k][1]}">${T[k][2]}</span>${ag[k].n} facturas · ${f(ag[k].s)}</h4><p>${T[k][3]}</p></div>`).join('');
+ return c?`<h3 class="cn-h3">Origen de las facturas con diferencia${sel>=0?' · '+R[sel].etq:''}</h3>${c}`:''}
 function pintaConc349(){const e=empActiva(),el=document.getElementById('pmodc');
  if(!e){el.innerHTML='<h2>Conciliación Mod. 349 - Intrastat</h2><p class="msg">Crea y activa una empresa en Configuración → Crear empresa.</p>';return}
  const ys=ejsConDatos();if(!CONC.ej||!ys.includes(CONC.ej))CONC.ej=ys.includes(+A.ejercicio)?+A.ejercicio:ys[0];
@@ -2655,7 +2667,7 @@ function pintaConc349(){const e=empActiva(),el=document.getElementById('pmodc');
  <tr><th class="bl">Entregas (E)</th><th>Adquisiciones (A)</th><th>Servicios (S + I)</th><th class="bl">Expediciones</th><th>Introducciones</th><th class="bl">Entregas − Exped.</th><th>Adquis. − Introd.</th></tr></thead><tbody>${filas}
  <tr class="tt"><td>Total ${CONC.ej}</td><td class="n bl">${z(tot('pE'))}</td><td class="n">${z(tot('pA'))}</td><td class="n" style="color:#98a2b3">${z(tot('pS'))}</td><td class="n bl">${z(tot('X'))}</td><td class="n">${z(tot('L'))}</td><td class="n bl">${z(tot('dE'))}</td><td class="n">${z(tot('dA'))}</td><td class="bl"></td></tr></tbody></table></div>
  <h3 class="cn-h3">Facturas con diferencia entre Intrastat y libro de IVA · ${sel.etq} ${CONC.ej} (${F.length})</h3>
- <div class="cn-box det"><table><thead><tr><th class="l">Tipo</th><th class="l">Factura</th><th class="l">NIF</th><th class="bl">Intrastat</th><th>Libro de IVA</th><th>Diferencia</th><th class="l bl">Líneas del libro</th></tr></thead><tbody>${det}</tbody></table></div></div><div class="cn-r">${concAnalisis(R.map(x=>({etq:x.etq,est:x.est,d1:x.dE,d2:x.dA})),(()=>{try{return conc349Datos(e,CONC.ej-1).map(x=>({d1:x.dE,d2:x.dA}))}catch(_){return null}})(),['entregas','adquisiciones'],CONC.mes,CONC.ej)}</div></div>`}
+ <div class="cn-box det"><table><thead><tr><th class="l">Tipo</th><th class="l">Factura</th><th class="l">NIF</th><th class="bl">Intrastat</th><th>Libro de IVA</th><th>Diferencia</th><th class="l bl">Líneas del libro</th></tr></thead><tbody>${det}</tbody></table></div></div><div class="cn-r">${concAnalisis(R.map(x=>({etq:x.etq,est:x.est,d1:x.dE,d2:x.dA})),(()=>{try{return conc349Datos(e,CONC.ej-1).map(x=>({d1:x.dE,d2:x.dA}))}catch(_){return null}})(),['entregas','adquisiciones'],CONC.mes,CONC.ej)}${conc349Extra(e,CONC.ej,R,CONC.mes)}</div></div>`}
 // ---- Conciliaciones: análisis de las diferencias (mitad derecha) y formulario de partidas (doble clic en una cantidad) ----
 function concAnalisis(R,prev,L,sel,ejt){
  const f=v=>fnum(v),N=v=>+v||0,S=(a,k)=>rr(a.reduce((s,x)=>s+N(x[k]),0)),pr=(a,b)=>(L[0]?L[0]+' '+f(a)+' · ':'')+L[1]+' '+f(b),
@@ -2712,15 +2724,15 @@ function concAbre(e,mod,i,col){
    for(const m of ms){const n=(e.nom||{})[ej+'-'+String(m).padStart(2,'0')];if(n&&(+n.base||0))filas.push([ej+'-'+String(m).padStart(2,'0'),'Nóminas','Base de las nóminas del mes',fnum(rr(+n.base))])}
    for(const l of (LIBS.R||[])){if(!/^I\.PR\./.test(String(l.codigo||''))||cseYM(l.fecha)[0]!==ej||!ms.includes(cseYM(l.fecha)[1])||!(+l.base))continue;filas.push([concFec(l.fecha),String(l.asiento||''),String(l.factura||'')+' · '+String(l.nombre||''),fnum(rr(+l.base))])}
    heads=['Fecha','Origen','Concepto','Importe'];nota='Base = nóminas del periodo + líneas I.PR.* del libro soportado.'}
-  else if(mod==='303'){filas=concPartidasCta(e,'c4750',ej,ms,['S'],1).concat(concPartidasCta(e,'c4700',ej,ms,['S'],-1));nota='Liquidaciones del periodo: 4750.01 suma y 4700.01 resta.'}
-  else{const cod=mod==='111'?['N','S']:['S'];filas=concPartidasCta(e,K,ej,ms,cod,1);if(col==='cb')nota='Base = cuota ÷ 19 %; estas son las partidas de la cuota.'}}
+  else if(mod==='303'){filas=concPartidasCta(e,'c4750',ej,ms,['S'],1).concat(concPartidasCta(e,'c4700',ej,ms,['S'],-1));nota='Liquidaciones del periodo: 4750.01 suma y 4700.01 resta. El modelo presentado resta además la compensación aplicada de periodos anteriores (casilla 78).'}
+  else{const cod=mod==='111'?['N','S']:mod==='123'?['S','OH']:['S'];filas=concPartidasCta(e,K,ej,ms,cod,1);if(col==='cb')nota='Base = cuota ÷ 19 %; estas son las partidas de la cuota.'}}
  concModal(tit,sub,heads,filas,concSuma(filas),nota)}
 document.addEventListener('dblclick',ev=>{const c=ev.target.closest&&ev.target.closest('[data-concd]');if(!c||!/^C(111|115|123|303|349)$/.test(MOD.id))return;const e=empActiva();if(!e)return;const [mod,i,col]=c.dataset.concd.split('|');concAbre(e,mod,+i,col)});
 document.addEventListener('click',ev=>{if(!/^C(111|115|123|303|349)$/.test(MOD.id))return;if(ev.target.closest&&ev.target.closest('[data-concd]'))return;const r=ev.target.closest&&ev.target.closest('tr[data-concm]');if(!r)return;const i=+r.dataset.concm;CONC.mes=CONC.mes===i?-1:i;pintaConc()});
 // ================= Conciliación de los modelos 111, 115, 123 y 303: lo presentado frente a la contabilidad, base y cuota por periodo =================
 const CONC={ej:0,mes:-1};
 const CN_CSS=`.cn-chip{border-radius:99px;padding:4px 14px;font-weight:600;border:1px solid}.cn-c1{background:#e4f5ec;border-color:#188038;color:#0d5c28}.cn-c2{background:#fdecea;border-color:#d93025;color:#a32b2b}.cn-c3{background:#fff6cf;border-color:#f2c200;color:#7a5b00}.cn-box{border:1px solid #cfdcf3;border-radius:16px;background:#fff;overflow:auto}.cn-box table{width:100%;border-collapse:collapse}.cn-box th{background:#eef3fc;font-weight:600;padding:7px 12px;color:#3a4f80;font-size:12.5px;text-align:right}.cn-box th.l{text-align:left}.cn-box .g1{text-align:center;border-bottom:1px solid #b8c2d6}.cn-box .g1 small{display:block;font-weight:400;color:#5c6f99}.cn-box td{padding:6px 12px;border-top:1px solid #eef1f6}.cn-box td.n{text-align:right;white-space:nowrap}.cn-box .bl{border-left:2px solid #b8c2d6}.cn-box tr.er td{background:#fff3f2}.cn-box tr.av td{background:#fffbe6}.cn-box td.bad{color:#a32b2b;font-weight:700}.cn-box tr.tt td{font-weight:700;background:#f4f7fd}.cn-ok{color:#188038;font-weight:700}.cn-ko{color:#d93025;font-weight:700}.cn-am{color:#e0a800}.cn-g{color:#98a2b3}.cn-box tr[data-concm]{cursor:pointer}.cn-box tr.sel td{outline:0;box-shadow:inset 0 0 0 2px #1a73e8}.cn-box.det{margin-top:14px;max-height:340px}.cn-h3{margin:14px 0 6px;font-size:16px}.cn-2{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}.cn-l,.cn-r{min-width:0}.cn-r{border-left:4px solid #1a73e8;padding-left:12px}.cn-l .cn-box th,.cn-l .cn-box td{padding:4px 7px;font-size:12px}@media(max-width:1100px){.cn-2{grid-template-columns:1fr}}.cn-r h2{font-size:20px;margin:0}.ph{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px}.tag{background:#e8f0fe;border:1px solid #1a73e8;color:#0b4fb3;border-radius:99px;padding:2px 10px;font-weight:600;font-size:12px;white-space:nowrap}.cn-r .s{color:#3b5bdb;margin:0 0 8px;font-size:12px}.org{display:flex;gap:8px;margin:6px 0 10px}.sm{flex:1;border:1px solid #cfdcf3;border-radius:12px;padding:6px 10px;background:#f8fafe;min-width:0}.sm small{display:block;color:#5c6f99;font-size:11px}.sm b{display:block;font-size:13px}.sm.g{border-color:#188038;background:#e4f5ec}.sm.r{border-color:#d93025;background:#fdecea}.sm.b{border-color:#1a73e8;background:#e8f0fe}.an{border:1px solid #cfdcf3;border-radius:14px;padding:9px 12px;margin-bottom:9px;background:#fff}.an h4{margin:0 0 3px;font-size:13.5px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}.an p{margin:0;font-size:12px;color:#3a4f80}.an.r{border-color:#d93025;background:#fdecea}.an.y{border-color:#f2c200;background:#fff6cf}.an.g{border-color:#188038;background:#e4f5ec}.an.b{border-color:#1a73e8;background:#e8f0fe}.pill{border-radius:99px;padding:1px 9px;font-size:11px;font-weight:700;border:1px solid;background:#fff}.pr{border-color:#d93025;color:#a32b2b}.pg{border-color:#188038;color:#0d5c28}.py{border-color:#c79a00;color:#7a5b00}.mini{width:100%;margin-top:6px;border-collapse:collapse}.mini td{border-top:1px solid #d9e2f5;padding:3px 6px;font-size:11.5px}.cn-box td.cn-a,.cn-a{cursor:pointer;color:#0b4fb3}.cn-box td.cn-a:hover{text-decoration:underline dashed}.cn-ov{position:fixed;inset:0;z-index:40;background:rgba(220,232,252,.72);display:flex;align-items:center;justify-content:center;padding:20px}.cn-mod{width:min(680px,100%);max-height:86vh;overflow:auto;background:#fff;border:1px solid #1a73e8;border-radius:16px;box-shadow:0 10px 30px rgba(20,33,61,.25);padding:14px 16px}.cn-mod h3{margin:0 0 2px;font-size:18px;display:flex;justify-content:space-between;align-items:center}.cn-mod .s{color:#3b5bdb;margin:0 0 8px;font-size:12px}.cn-x{border:0;background:none;font-size:18px;color:#5c6f99;cursor:pointer}.cn-md{max-height:52vh}`;
-const CONC_DEF={'111':{cta:'4751.01',pres:'casillas 02 + 08 (base) · 03 + 09 (retenciones)',cont:'nóminas y libro soportado · cuenta 4751.01'},'115':{cta:'4751.02',pres:'casillas 02 (base) · 03 (retenciones)',cont:'cuota de la cuenta 4751.02 ÷ 19 % (base)'},'123':{cta:'4751.04',pres:'casillas 06 (base) · 09 (retenciones)',cont:'cuota de la cuenta 4751.04 ÷ 19 % (base)'},'303':{cta:'4750.01 − 4700.01',pres:'casilla 71 (resultado de la liquidación)',cont:'liquidación del mes en 4750.01 menos 4700.01'}};
+const CONC_DEF={'111':{cta:'4751.01',pres:'casillas 02 + 08 (base) · 03 + 09 (retenciones)',cont:'nóminas y libro soportado · cuenta 4751.01'},'115':{cta:'4751.02',pres:'casillas 02 (base) · 03 (retenciones)',cont:'cuota de la cuenta 4751.02 ÷ 19 % (base)'},'123':{cta:'4751.04',pres:'casillas 06 (base) · 09 (retenciones)',cont:'haberes de la cuenta 4751.04 (la base no sale de la cuenta)'},'303':{cta:'4750.01 − 4700.01',pres:'casilla 71 + 78 (resultado + compensación aplicada)',cont:'liquidación del mes en 4750.01 menos 4700.01'}};
 function concDatos(e,mod,ej){
  const pyme=e.tipo==='PYME',N=v=>+v||0,mes=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
  const lin=mod==='111'?l=>/^I\.PR\./.test(l.codigo):mod==='115'?l=>/^I\.ALQ/.test(l.codigo):mod==='123'?l=>/^I\.(INT|DV)$/.test(l.codigo):null;
@@ -2730,14 +2742,14 @@ function concDatos(e,mod,ej){
   const ms=pyme?[3*i-2,3*i-1,3*i]:[i],mEnd=ms[ms.length-1],p=pyme?i+'T':String(i).padStart(2,'0');
   const r=((e.prs||{})[ej]||{})[mod+'|'+p],pres=!!r&&Object.values(r).some(v=>v!==undefined&&v!==null&&v!=='');
   let pb=null,pq=null;
-  if(pres){if(mod==='111'){pb=rr(N(r.base)+N(r.baseP));pq=rr(N(r.retN)+N(r.retP))}else if(mod==='303'){pq=rr(N(r.liq))}else{pb=rr(N(r.base));pq=rr(N(r.ret))}}
+  if(pres){if(mod==='111'){pb=rr(N(r.base)+N(r.baseP));pq=rr(N(r.retN)+N(r.retP))}else if(mod==='303'){pq=rr(N(r.liq)+N(r.apl))}else{pb=rr(N(r.base));pq=rr(N(r.ret))}}
   let cq=null,cb=null;
   if(mod==='111'){const v=impResumen(e,'c47511',mEnd,ej);if(v)cq=rr(N(v.N)+N(v.S))}
   else if(mod==='115'){const v=impResumen(e,'c47512',mEnd,ej);if(v)cq=rr(N(v.S))}
-  else if(mod==='123'){const v=impResumen(e,'c47514',mEnd,ej);if(v)cq=rr(N(v.S))}
+  else if(mod==='123'){const v=impResumen(e,'c47514',mEnd,ej);if(v)cq=rr(N(v.S)+N(v.OH))}
   else{const a=impResumen(e,'c4700',mEnd,ej),b=impResumen(e,'c4750',mEnd,ej);if(a||b)cq=rr(N(b&&b.S)-N(a&&a.S))}
   if(mod==='111'){const nb=ms.map(m=>(e.nom||{})[ej+'-'+String(m).padStart(2,'0')]).filter(Boolean);cb=rr(nb.reduce((s,x)=>s+N(x.base),0)+L.filter(l=>ms.includes(cseYM(l.fecha)[1])).reduce((s,l)=>s+N(l.base),0))}
-  else if(cq!==null)cb=rr(cq/.19);
+  else if(cq!==null&&mod==='115')cb=rr(cq/.19);
   const hayC=(cq!==null&&Math.abs(cq)>.005)||(cb!==null&&Math.abs(cb)>.005);
   const db=pb!==null&&cb!==null?rr(pb-cb):null,dq=pq!==null&&cq!==null?rr(pq-(cq||0)):(pq!==null?rr(pq):null);
   let est='na';
