@@ -2247,7 +2247,7 @@ function valoresPresentado(modelo, cas, texto = '') {
   else if (modelo === '190') { pon('base', g(2) ?? 0); pon('retN', g(3) ?? 0); }
   else if (modelo === '193') { pon('base', g(2) ?? 0); pon('ret', g(3) ?? 0); }
   else if (modelo === '123') { pon('based', g(4)); pon('baser', g(5)); pon('base', g(6)); pon('retd', g(7)); pon('retr', g(8)); pon('ret', g(9)); }
-  else if (modelo === '303') { pon('res', g(46)); pon('adu', g(77)); pon('comp', g(110)); pon('apl', g(78)); pon('c87', g(87) ?? (n[110] !== undefined ? r2n(n[110] - (n[78] ?? 0)) : undefined)); pon('liq', g(71)); }
+  else if (modelo === '303') { pon('res', g(46)); pon('adu', g(77)); pon('comp', g(110)); pon('apl', g(78)); pon('c87', g(87) ?? (n[110] !== undefined ? r2n(n[110] - (n[78] ?? 0)) : undefined)); pon('liq', g(71)); pon('dB', g(150, 165, 1, 153, 4, 7, 10, 12, 14, 156, 168, 16, 19, 22, 25)); pon('dQ', g(27)); pon('sB', g(28, 30, 32, 34, 36, 38, 40)); pon('sQ', g(29, 31, 33, 35, 37, 39, 41)); }
   else if (modelo === '349') {
     pon('imp', g(2)); pon('rect', g(4) ?? (n[2] !== undefined ? 0 : undefined));
     // hojas interiores: cada «Operador N» trae la clave (E, A, S, I…) y la base imponible; se suman por clave (sin las hojas de rectificaciones)
@@ -2633,7 +2633,7 @@ function conc349Facturas(e,ej,ms){
  const N=v=>+v||0,ym=f=>String(f).slice(0,7),en=l=>ms.includes(+String(l.fecha).slice(5,7))&&String(l.fecha).slice(0,4)==String(ej),res=[];
  const INTej=(LIBS.INT||[]).filter(l=>String(l.fecha).slice(0,4)==String(ej)),INT=INTej.filter(en);
  for(const dir of ['D','L']){
-  const lbAll=dir==='D'?(LIBS.E||[]).filter(l=>/^R\.UE/.test(String(l.codigo||''))):(LIBS.R||[]).filter(C349_A),lb=lbAll.filter(l=>String(l.fecha).slice(0,4)==String(ej)&&en(l)),
+  const lbAll=dir==='D'?(LIBS.E||[]).filter(l=>String(l.codigo||'')==='R.UE'):(LIBS.R||[]).filter(C349_A),lb=lbAll.filter(l=>String(l.fecha).slice(0,4)==String(ej)&&en(l)),
    iAll=new Map(INTej.filter(x=>x.dir===dir).map(x=>[x.factura,ym(x.fecha)])),lAll=new Map(lbAll.filter(l=>String(l.fecha).slice(0,4)==String(ej)).map(l=>[l.factura,ym(l.fecha)])),
    fi=new Map(),fl=new Map();
   for(const l of INT.filter(x=>x.dir===dir)){const o=fi.get(l.factura)||{f:l.factura,nif:l.nif||'',i:0};o.i+=N(l.imp);fi.set(l.factura,o)}
@@ -2718,6 +2718,8 @@ function concAbre(e,mod,i,col){
   filas=[...mp.values()].sort((a,b)=>String(a.f).localeCompare(String(b.f))).map(o=>[concFec(o.f),o.fa,o.nif,fnum(rr(o.i))]);heads=['Fecha','Factura','NIF','Importe'];
   tit='Partidas que componen el saldo';sub='Intrastat · '+(dir==='D'?'expediciones':'introducciones')+' · '+x.etq+' '+ej+' = '+fnum(col==='X'?x.X:x.L)+' (facturas)'}
  else{R=concDatos(e,mod,ej);const x=R[i];if(!x)return;ms=x.ms;
+  if(mod==='303'){const g3=col[2],c3=col.slice(0,2),Q=calc303(e,ej,x.per,'');for(const k of (g3==='r'?C303_DEV:C303_DED)){const o=Q[k];if(!o)continue;for(const [doc,v] of o.docs){const im=c3==='cb'?v.b:v.q;if(Math.abs(im)<.005)continue;filas.push(['Casilla '+C303_CAS[k],String(doc||''),'',fnum(rr(im))])}}
+   return concModal('Partidas que componen el saldo','Libro de IVA · '+(g3==='r'?'repercutido':'soportado')+' · '+x.etq+' '+ej+' · '+(c3==='cb'?'Base':'Cuota')+' = '+fnum(x.g[g3][c3]),['Casilla','Factura','','Importe'],filas,concSuma(filas),'Facturas del libro de IVA que componen la casilla en el periodo.')}
   const gk=/^c[bq][np]$/.test(col)?col[2]:null,cc=gk?col.slice(0,2):col,K={'111':'c47511','115':'c47512','123':'c47514'}[mod],val=gk?x.g[gk][cc]:(cc==='cb'?x.cb:x.cq);
   tit='Partidas que componen el saldo';sub='Contabilidad · '+x.etq+' '+ej+' · '+(gk==='n'?'Nóminas · ':gk==='p'?'Profesionales · ':'')+(cc==='cb'?'Base':mod==='303'?'Resultado':'Cuota')+' = '+fnum(val);
   if(cc==='cb'&&mod==='111'){
@@ -2760,17 +2762,27 @@ function concDatos(e,mod,ej){
    mk=(pb,pq,cb,cq)=>{const db=pres?rr(pb-cb):null,dq=pres?rr(pq-(cq||0)):null;return {pb,pq,cb,cq,db,dq}};
    g={n:mk(pres?rr(N(r.base)):null,pres?rr(N(r.retN)):null,cbn,cqn),p:mk(pres?rr(N(r.baseP)):null,pres?rr(N(r.retP)):null,cbp,cqp)};
    if(pres)est=[g.n,g.p].every(q=>Math.abs(q.db)<.105&&Math.abs(q.dq)<.105)?'ok':'ko'}
-  out.push({etq:pyme?i+'.er trimestre':mes[i-1],ms,pb,pq,cb,cq,db,dq,est,g})}
+  if(mod==='303'){const Q=calc303(e,ej,p,''),SS=(ks,k)=>rr(ks.reduce((a,x)=>a+(Q[x]?Q[x][k]:0),0)),has=pres&&r.dQ!==undefined,
+   mk3=(pb,pq,cb,cq)=>{const h=pb!==null&&pb!==undefined;return {pb,pq,cb,cq,db:h?rr(pb-cb):null,dq:h?rr(pq-cq):null}};
+   g={r:mk3(has?rr(N(r.dB)):null,has?rr(N(r.dQ)):null,SS(C303_DEV,'b'),SS(C303_DEV,'q')),s:mk3(has?rr(N(r.sB)):null,has?rr(N(r.sQ)):null,SS(C303_DED,'b'),SS(C303_DED,'q'))};
+   const hay3=[g.r,g.s].some(q=>Math.abs(q.cb)>.005||Math.abs(q.cq)>.005);
+   est=pres?(has?([g.r,g.s].every(q=>Math.abs(q.db)<.105&&Math.abs(q.dq)<.105)?'ok':'ko'):'nocas'):(hay3?'pend':'na')}
+  out.push({etq:pyme?i+'.er trimestre':mes[i-1],ms,per:p,pb,pq,cb,cq,db,dq,est,g})}
  return out}
-function conc111Html(R,ej){
- const z=v=>v===null||v===undefined?'—':fnum(v),bad=v=>v!==null&&v!==undefined&&Math.abs(v)>=.105,T=(gk,k)=>R.some(x=>x.g&&x.g[gk][k]!==null)?rr(R.reduce((a,x)=>a+((x.g&&x.g[gk][k])||0),0)):null;
- const tab=(gk,tit,sp,sc)=>{
-  const filas=R.map((x,i)=>{const q=x.g[gk],okG=q.db===null?null:Math.abs(q.db)<.105&&Math.abs(q.dq)<.105,cls=(okG===false?'er':x.est==='pend'?'av':'')+(i===CONC.mes?' sel':''),
-   est=okG===true?'<span class="cn-ok">✔</span> coincide':okG===false?'<span class="cn-ko">✖</span> diferencia':x.est==='pend'?'<span class="cn-am">●</span> sin presentar':'<span class="cn-g">—</span>',
-   a=(c,v)=>v===null?`<td class="n${c==='cbn'||c==='cbp'?' bl':''}">—</td>`:`<td class="n cn-a${c==='cbn'||c==='cbp'?' bl':''}" data-concd="111|${i}|${c}" title="Doble clic: partidas que la componen">${z(v)}</td>`,k=gk==='n'?['cbn','cqn']:['cbp','cqp'];
-   return `<tr class="${cls}" data-concm="${i}"><td>${x.etq}</td><td class="n bl">${z(q.pb)}</td><td class="n">${z(q.pq)}</td>${a(k[0],q.cb)}${a(k[1],q.cq)}<td class="n bl${bad(q.db)?' bad':''}">${z(q.db)}</td><td class="n${bad(q.dq)?' bad':''}">${z(q.dq)}</td><td class="bl">${est}</td></tr>`}).join('');
-  return `<h3 class="cn-h3" style="margin-top:${gk==='n'?'4':'14'}px">${tit}</h3><div class="cn-box"><table><thead><tr><th rowspan="2" class="l">Periodo</th><th colspan="2" class="g1 bl">Modelo 111 presentado<small>${sp}</small></th><th colspan="2" class="g1 bl">Contabilidad<small>${sc}</small></th><th colspan="2" class="g1 bl">Diferencia</th><th rowspan="2" class="l bl">Estado</th></tr><tr><th class="bl">Base</th><th>Cuota</th><th class="bl">Base</th><th>Cuota</th><th class="bl">Base</th><th>Cuota</th></tr></thead><tbody>${filas}<tr class="tt"><td>Total ${ej}</td><td class="n bl">${z(T(gk,'pb'))}</td><td class="n">${z(T(gk,'pq'))}</td><td class="n bl">${z(T(gk,'cb'))}</td><td class="n">${z(T(gk,'cq'))}</td><td class="n bl">${z(T(gk,'db'))}</td><td class="n">${z(T(gk,'dq'))}</td><td class="bl"></td></tr></tbody></table></div>`};
- return tab('n','Rendimientos del trabajo · nóminas','casillas 02 · 03','cuenta 4751.01 · nóminas')+tab('p','Actividades profesionales','casillas 08 · 09','4751.01 · profesionales')}
+const C303_DEV=['c1','c4','c7','c165','c153','c10','c12','c14','rc52','rc14','rc05','rc175','c25'],C303_DED=['c28','c30','c32','c34','c36','c38','c40'],
+ C303_CAS={c1:'01',c4:'04',c7:'07',c165:'165',c153:'153',c10:'10',c12:'12',c14:'14',rc52:'16',rc14:'19',rc05:'22',rc175:'156',c25:'25',c28:'28',c30:'30',c32:'32',c34:'34',c36:'36',c38:'38',c40:'40'};
+function conc111Html(R,ej,mod){
+ const z=v=>v===null||v===undefined?'—':fnum(v),bad=v=>v!==null&&v!==undefined&&Math.abs(v)>=.105,T=(gk,k)=>R.some(x=>x.g&&x.g[gk][k]!==null&&x.g[gk][k]!==undefined)?rr(R.reduce((a,x)=>a+((x.g&&x.g[gk][k])||0),0)):null;
+ const DEF=mod==='303'?[{g:'r',tit:'IVA repercutido (devengado)',sp:'bases y cuotas devengadas · casilla 27',sc:'libro de facturas emitidas',k:['cbr','cqr']},{g:'s',tit:'IVA soportado (deducible)',sp:'casillas 28 a 41',sc:'libro de facturas recibidas',k:['cbs','cqs']}]
+  :[{g:'n',tit:'Rendimientos del trabajo · nóminas',sp:'casillas 02 · 03',sc:'cuenta 4751.01 · nóminas',k:['cbn','cqn']},{g:'p',tit:'Actividades profesionales',sp:'casillas 08 · 09',sc:'4751.01 · profesionales',k:['cbp','cqp']}];
+ const tab=(d,ix)=>{const gk=d.g;
+  const filas=R.map((x,i)=>{const q=x.g[gk],okG=q.db===null||q.db===undefined?null:Math.abs(q.db)<.105&&Math.abs(q.dq)<.105,cls=(okG===false?'er':x.est==='pend'?'av':'')+(i===CONC.mes?' sel':''),
+   est=okG===true?'<span class="cn-ok">✔</span> coincide':okG===false?'<span class="cn-ko">✖</span> diferencia':x.est==='nocas'?'<span class="cn-am">●</span> leer el PDF':x.est==='pend'?'<span class="cn-am">●</span> sin presentar':'<span class="cn-g">—</span>',
+   a=(c,v,bl)=>v===null||v===undefined?`<td class="n${bl}">—</td>`:`<td class="n cn-a${bl}" data-concd="${mod}|${i}|${c}" title="Doble clic: partidas que la componen">${z(v)}</td>`;
+   return `<tr class="${cls}" data-concm="${i}"><td>${x.etq}</td><td class="n bl">${z(q.pb)}</td><td class="n">${z(q.pq)}</td>${a(d.k[0],q.cb,' bl')}${a(d.k[1],q.cq,'')}<td class="n bl${bad(q.db)?' bad':''}">${z(q.db)}</td><td class="n${bad(q.dq)?' bad':''}">${z(q.dq)}</td><td class="bl">${est}</td></tr>`}).join('');
+  return `<h3 class="cn-h3" style="margin-top:${ix?14:4}px">${d.tit}</h3><div class="cn-box"><table><thead><tr><th rowspan="2" class="l">Periodo</th><th colspan="2" class="g1 bl">Modelo ${mod} presentado<small>${d.sp}</small></th><th colspan="2" class="g1 bl">Contabilidad<small>${d.sc}</small></th><th colspan="2" class="g1 bl">Diferencia</th><th rowspan="2" class="l bl">Estado</th></tr><tr><th class="bl">Base</th><th>Cuota</th><th class="bl">Base</th><th>Cuota</th><th class="bl">Base</th><th>Cuota</th></tr></thead><tbody>${filas}<tr class="tt"><td>Total ${ej}</td><td class="n bl">${z(T(gk,'pb'))}</td><td class="n">${z(T(gk,'pq'))}</td><td class="n bl">${z(T(gk,'cb'))}</td><td class="n">${z(T(gk,'cq'))}</td><td class="n bl">${z(T(gk,'db'))}</td><td class="n">${z(T(gk,'dq'))}</td><td class="bl"></td></tr></tbody></table></div>`};
+ const aviso=R.some(x=>x.est==='nocas')?'<p class="s" style="color:#a32b2b;margin:0 0 6px">Hay 303 presentados sin las casillas de base y cuota: en Impuestos presentados pulsa «Leer las casillas de los PDF» para cargarlas.</p>':'';
+ return aviso+DEF.map(tab).join('')}
 function pintaConc(){concDocCss();if(MOD.id==='C349')return pintaConc349();const e=empActiva(),el=document.getElementById('pmodc'),mod=MOD.id.slice(1),D=CONC_DEF[mod];
  if(!e){el.innerHTML='<h2>Conciliación Mod. '+mod+'</h2><p class="msg">Crea y activa una empresa en Configuración → Crear empresa.</p>';return}
  const ys=ejsConDatos();if(!CONC.ej||!ys.includes(CONC.ej))CONC.ej=ys.includes(+A.ejercicio)?+A.ejercicio:ys[0];
@@ -2781,9 +2793,9 @@ function pintaConc(){concDocCss();if(MOD.id==='C349')return pintaConc349();const
  el.innerHTML=`<style>${CN_CSS}</style>
  <div class="cn-2"><div class="cn-l"><h2>Conciliación Mod. ${mod} · ${esc(e.nombre)}</h2><p class="msg">${sb?'Resultado del modelo 303 presentado frente a la contabilidad':'Bases y cuotas del modelo presentado frente a la contabilidad'}, por periodo. Cada periodo está bien solo si coincide todo lo que se compara (se admiten hasta 0,10 € de redondeo).</p>
  <div class="bar"><label style="flex-direction:row;align-items:center;gap:6px">Ejercicio <select id="concej">${ys.map(y=>`<option${y===CONC.ej?' selected':''}>${y}</option>`).join('')}</select></label><span class="cn-chip cn-c1">${n('ok')} coinciden</span><span class="cn-chip cn-c2">${n('ko')} con diferencia</span><span class="cn-chip cn-c3">${n('pend')} sin presentar</span></div>
- ${mod==='111'?conc111Html(R,CONC.ej):`<div class="cn-box"><table><thead><tr><th rowspan="2" class="l">Periodo</th><th colspan="2" class="g1 bl">Modelo ${mod} presentado<small>${D.pres}</small></th><th colspan="2" class="g1 bl">Contabilidad<small>${D.cont}</small></th><th colspan="2" class="g1 bl">Diferencia</th><th rowspan="2" class="l bl">Estado</th></tr>
+ ${mod==='111'||mod==='303'?conc111Html(R,CONC.ej,mod):`<div class="cn-box"><table><thead><tr><th rowspan="2" class="l">Periodo</th><th colspan="2" class="g1 bl">Modelo ${mod} presentado<small>${D.pres}</small></th><th colspan="2" class="g1 bl">Contabilidad<small>${D.cont}</small></th><th colspan="2" class="g1 bl">Diferencia</th><th rowspan="2" class="l bl">Estado</th></tr>
  <tr><th class="bl">${sb?'':'Base'}</th><th>${sb?'Resultado':'Cuota'}</th><th class="bl">${sb?'':'Base'}</th><th>${sb?'Resultado':'Cuota'}</th><th class="bl">${sb?'':'Base'}</th><th>${sb?'Resultado':'Cuota'}</th></tr></thead><tbody>${filas}
- <tr class="tt"><td>Total ${CONC.ej}</td><td class="n bl">${sb?'—':z(tot('pb'))}</td><td class="n">${z(tot('pq'))}</td><td class="n bl">${sb?'—':z(tot('cb'))}</td><td class="n">${z(tot('cq'))}</td><td class="n bl">${sb?'—':z(tot('db'))}</td><td class="n">${z(tot('dq'))}</td><td class="bl"></td></tr></tbody></table></div>`}<p class="s" style="margin-top:8px">${mod==='111'?'El estado de cada periodo es «coincide» solo si cuadran nóminas y profesionales. ':''}Doble clic en una cantidad de la contabilidad: se abre el formulario con las partidas que la componen.</p></div><div class="cn-r">${concAnalisis(R.map(x=>({etq:x.etq,est:x.est,d1:sb?null:x.db,d2:x.dq})),(()=>{try{return concDatos(e,mod,CONC.ej-1).map(x=>({d1:sb?null:x.db,d2:x.dq}))}catch(_){return null}})(),sb?[null,'resultado']:['base','cuota'],CONC.mes,CONC.ej)}</div></div>`}
+ <tr class="tt"><td>Total ${CONC.ej}</td><td class="n bl">${sb?'—':z(tot('pb'))}</td><td class="n">${z(tot('pq'))}</td><td class="n bl">${sb?'—':z(tot('cb'))}</td><td class="n">${z(tot('cq'))}</td><td class="n bl">${sb?'—':z(tot('db'))}</td><td class="n">${z(tot('dq'))}</td><td class="bl"></td></tr></tbody></table></div>`}<p class="s" style="margin-top:8px">${mod==='111'?'El estado de cada periodo es «coincide» solo si cuadran nóminas y profesionales. ':mod==='303'?'El estado de cada periodo es «coincide» solo si cuadran repercutido y soportado, en bases y cuotas. ':''}Doble clic en una cantidad de la contabilidad: se abre el formulario con las partidas que la componen.</p></div><div class="cn-r">${concAnalisis(R.map(x=>({etq:x.etq,est:x.est,d1:mod==='303'?(x.g?x.g.r.dq:null):(sb?null:x.db),d2:mod==='303'?(x.g?x.g.s.dq:null):x.dq})),(()=>{try{return concDatos(e,mod,CONC.ej-1).map(x=>({d1:mod==='303'?(x.g?x.g.r.dq:null):(sb?null:x.db),d2:mod==='303'?(x.g?x.g.s.dq:null):x.dq}))}catch(_){return null}})(),mod==='303'?['cuota repercutido','cuota soportado']:['base','cuota'],CONC.mes,CONC.ej)}</div></div>`}
 function pintaCse(){const e=empActiva(),el=document.getElementById('pmodc');
  if(!e){el.innerHTML='<h2>Conciliación Libro Repercutido - SII Emitidas</h2><p class="msg">Crea y activa una empresa en Configuración → Crear empresa.</p>';return}
  const nL=(LIBS.E||[]).length,nS=(LIBS.SE||[]).length;
