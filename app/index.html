@@ -1416,6 +1416,7 @@ function pintaMod(){
  if(MOD.id==='NAN')return pintaNomAnual();
  if(MOD.id==='RLC')return pintaRlc();
  if(MOD.id==='PRE')return pintaPre();
+  if(/^C(111|115|123|303)$/.test(MOD.id))return pintaConc();
   if(MOD.id==='CSE')return pintaCse();
   if(MOD.id==='CSR')return pintaCsr();
   if(MOD.id==='TAR')return pintaTar();
@@ -2534,7 +2535,7 @@ pmod.addEventListener('dblclick',ev=>{if(MOD.id!=='PRE')return;const tr=ev.targe
  PRE.msg=[`No hay PDF leído del modelo ${m} de este periodo: pulsa «Leer las casillas de los PDF».`,1];pintaPre()});
 
 // ================= Conciliación fiscal · Libro repercutido - SII emitidas: por factura y por meses, en tres bloques =================
-const CONCT=[['Conciliación Libro Repercutido - SII Emitidas','Libro de IVA frente al SII, por factura','CSE'],['Conciliación Libro Soportado - SII Recibidas','Libro de IVA frente al SII, por factura','CSR']];
+const CONCT=[['Conciliación Mod. 111','Modelo presentado frente a la contabilidad','C111'],['Conciliación Mod. 115','Modelo presentado frente a la contabilidad','C115'],['Conciliación Mod. 123','Modelo presentado frente a la contabilidad','C123'],['Conciliación Mod. 303','Modelo presentado frente a la contabilidad','C303'],['Conciliación Libro Repercutido - SII Emitidas','Libro de IVA frente al SII, por factura','CSE'],['Conciliación Libro Soportado - SII Recibidas','Libro de IVA frente al SII, por factura','CSR']];
 let CSE={ej:0,mes:-1,lim:{A:150,B:150,C:150}};
 const cseYM=f=>{const m=/^(\d{4})-(\d{2})/.exec(String(f||''));return m?[+m[1],+m[2]]:[0,0]};
 const cseFec=f=>{const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(String(f||''));return m?`${m[3]}/${m[2]}/${m[1]}`:''};
@@ -2592,6 +2593,46 @@ function cseCalcula(){const L=cseLibro(),S=cseSii(),A=[],B=[],C=[],ej=CSE.ej,mes
  A.sort((a,b)=>ord(a.d.ff,b.d.ff)||ord(a.d.n,b.d.n));B.sort((a,b)=>ord(a.s.fe,b.s.fe)||ord(a.s.n,b.s.n));C.sort((a,b)=>ord(a.d.ff,b.d.ff)||ord(a.d.n,b.d.n));
  return {A,B,C,ok,otros:L.otros,nL:L.size,nS:S.size}}
 const CSE_CSS=`<style>.cse-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 12px}.cse-sel{border:1px solid #9ec1f0;background:#e8f0fe;border-radius:10px;padding:4px 10px;display:inline-flex;align-items:center;gap:8px;color:#0b3d91;font-weight:600}.cse-sel select{border:1px solid #9ec1f0;background:#fff;border-radius:8px;padding:2px 8px}.cse-chip{border-radius:99px;padding:3px 13px;font-weight:600;border:1px solid}.cse-b{border:1px solid;border-radius:14px;padding:10px;margin:0 0 14px}.cse-bh{font-weight:700;margin:0 4px 2px;font-size:14px}.cse-bs{margin:0 4px 8px;font-size:12px;color:#5c6f99}.cse-t{overflow:auto;border-radius:12px;background:#fff}.cse-t table{width:100%;border-collapse:separate;border-spacing:0}.cse-t th{text-align:left;font-weight:600;padding:5px 8px;font-size:12px}.cse-t td{padding:4px 8px;border-top:1px solid #eef1f6;vertical-align:top}.cse-t .n{text-align:right;white-space:nowrap}.cse-t .est{background:#fff3f2}.cse-t .deb{background:#e9f7ee}.cse-t small{display:block;color:#5c6f99;font-size:11px}.cse-t td div+div{margin-top:2px}.cse-t td[data-ver]{cursor:pointer}.cse-mas{margin:8px 4px 0;border:1px solid #1a73e8;background:#fff;border-radius:99px;padding:4px 14px;font-weight:600;color:#0b3d91;cursor:pointer}</style>`;
+
+// ================= Conciliación de los modelos 111, 115, 123 y 303: lo presentado frente a la contabilidad, base y cuota por periodo =================
+const CONC={ej:0};
+const CONC_DEF={'111':{cta:'4751.01',pres:'casillas 02 + 08 (base) · 03 + 09 (retenciones)',cont:'nóminas y libro soportado · cuenta 4751.01'},'115':{cta:'4751.02',pres:'casillas 02 (base) · 03 (retenciones)',cont:'cuota de la cuenta 4751.02 ÷ 19 % (base)'},'123':{cta:'4751.04',pres:'casillas 06 (base) · 09 (retenciones)',cont:'cuota de la cuenta 4751.04 ÷ 19 % (base)'},'303':{cta:'4750.01 − 4700.01',pres:'casilla 71 (resultado de la liquidación)',cont:'liquidación del mes en 4750.01 menos 4700.01'}};
+function concDatos(e,mod,ej){
+ const pyme=e.tipo==='PYME',N=v=>+v||0,mes=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+ const lin=mod==='111'?l=>/^I\.PR\./.test(l.codigo):mod==='115'?l=>/^I\.ALQ/.test(l.codigo):mod==='123'?l=>/^I\.(INT|DV)$/.test(l.codigo):null;
+ const L=lin?(LIBS.R||[]).filter(l=>cseYM(l.fecha)[0]===ej&&lin(l)):[];
+ const out=[];
+ for(let i=1;i<=(pyme?4:12);i++){
+  const ms=pyme?[3*i-2,3*i-1,3*i]:[i],mEnd=ms[ms.length-1],p=pyme?i+'T':String(i).padStart(2,'0');
+  const r=((e.prs||{})[ej]||{})[mod+'|'+p],pres=!!r&&Object.values(r).some(v=>v!==undefined&&v!==null&&v!=='');
+  let pb=null,pq=null;
+  if(pres){if(mod==='111'){pb=rr(N(r.base)+N(r.baseP));pq=rr(N(r.retN)+N(r.retP))}else if(mod==='303'){pq=rr(N(r.liq))}else{pb=rr(N(r.base));pq=rr(N(r.ret))}}
+  let cq=null,cb=null;
+  if(mod==='111'){const v=impResumen(e,'c47511',mEnd,ej);if(v)cq=rr(N(v.N)+N(v.S))}
+  else if(mod==='115'){const v=impResumen(e,'c47512',mEnd,ej);if(v)cq=rr(N(v.S))}
+  else if(mod==='123'){const v=impResumen(e,'c47514',mEnd,ej);if(v)cq=rr(N(v.S))}
+  else{const a=impResumen(e,'c4700',mEnd,ej),b=impResumen(e,'c4750',mEnd,ej);if(a||b)cq=rr(N(b&&b.S)-N(a&&a.S))}
+  if(mod==='111'){const nb=ms.map(m=>(e.nom||{})[ej+'-'+String(m).padStart(2,'0')]).filter(Boolean);cb=rr(nb.reduce((s,x)=>s+N(x.base),0)+L.filter(l=>ms.includes(cseYM(l.fecha)[1])).reduce((s,l)=>s+N(l.base),0))}
+  else if(cq!==null)cb=rr(cq/.19);
+  const hayC=(cq!==null&&Math.abs(cq)>.005)||(cb!==null&&Math.abs(cb)>.005);
+  const db=pb!==null&&cb!==null?rr(pb-cb):null,dq=pq!==null&&cq!==null?rr(pq-(cq||0)):(pq!==null?rr(pq):null);
+  let est='na';
+  if(pres){est=((db===null||Math.abs(db)<.105)&&(dq===null||Math.abs(dq)<.105))?'ok':'ko'}else if(hayC)est='pend';
+  out.push({etq:pyme?i+'.er trimestre':mes[i-1],pb,pq,cb,cq,db,dq,est})}
+ return out}
+function pintaConc(){const e=empActiva(),el=document.getElementById('pmodc'),mod=MOD.id.slice(1),D=CONC_DEF[mod];
+ if(!e){el.innerHTML='<h2>Conciliación Mod. '+mod+'</h2><p class="msg">Crea y activa una empresa en Configuración → Crear empresa.</p>';return}
+ const ys=ejsConDatos();if(!CONC.ej||!ys.includes(CONC.ej))CONC.ej=ys.includes(+A.ejercicio)?+A.ejercicio:ys[0];
+ const R=concDatos(e,mod,CONC.ej),z=v=>v===null?'—':fnum(v),bad=v=>v!==null&&Math.abs(v)>=.105,
+  n=k=>R.filter(x=>x.est===k).length,tot=k=>R.some(x=>x[k]!==null)?rr(R.reduce((s,x)=>s+(x[k]||0),0)):null,sb=mod==='303';
+ const filas=R.map(x=>{const cls=x.est==='ko'?'er':x.est==='pend'?'av':'',est=x.est==='ok'?'<span class="cn-ok">✔</span> coincide':x.est==='ko'?'<span class="cn-ko">✖</span> diferencia':x.est==='pend'?'<span class="cn-am">●</span> sin presentar':'<span class="cn-g">—</span>';
+  return `<tr class="${cls}"><td>${x.etq}</td><td class="n bl">${sb?'—':z(x.pb)}</td><td class="n">${z(x.pq)}</td><td class="n bl">${sb?'—':z(x.cb)}</td><td class="n">${z(x.cq)}</td><td class="n bl${bad(x.db)?' bad':''}">${sb?'—':z(x.db)}</td><td class="n${bad(x.dq)?' bad':''}">${z(x.dq)}</td><td class="bl">${est}</td></tr>`}).join('');
+ el.innerHTML=`<style>.cn-chip{border-radius:99px;padding:4px 14px;font-weight:600;border:1px solid}.cn-c1{background:#e4f5ec;border-color:#188038;color:#0d5c28}.cn-c2{background:#fdecea;border-color:#d93025;color:#a32b2b}.cn-c3{background:#fff6cf;border-color:#f2c200;color:#7a5b00}.cn-box{border:1px solid #cfdcf3;border-radius:16px;background:#fff;overflow:auto}.cn-box table{width:100%;border-collapse:collapse}.cn-box th{background:#eef3fc;font-weight:600;padding:7px 12px;color:#3a4f80;font-size:12.5px;text-align:right}.cn-box th.l{text-align:left}.cn-box .g1{text-align:center;border-bottom:1px solid #b8c2d6}.cn-box .g1 small{display:block;font-weight:400;color:#5c6f99}.cn-box td{padding:6px 12px;border-top:1px solid #eef1f6}.cn-box td.n{text-align:right;white-space:nowrap}.cn-box .bl{border-left:2px solid #b8c2d6}.cn-box tr.er td{background:#fff3f2}.cn-box tr.av td{background:#fffbe6}.cn-box td.bad{color:#a32b2b;font-weight:700}.cn-box tr.tt td{font-weight:700;background:#f4f7fd}.cn-ok{color:#188038;font-weight:700}.cn-ko{color:#d93025;font-weight:700}.cn-am{color:#e0a800}.cn-g{color:#98a2b3}</style>
+ <h2>Conciliación Mod. ${mod} · ${esc(e.nombre)}</h2><p class="msg">${sb?'Resultado del modelo 303 presentado frente a la contabilidad':'Bases y cuotas del modelo presentado frente a la contabilidad'}, por periodo. Cada periodo está bien solo si coincide todo lo que se compara (se admiten hasta 0,10 € de redondeo).</p>
+ <div class="bar"><label style="flex-direction:row;align-items:center;gap:6px">Ejercicio <select id="concej">${ys.map(y=>`<option${y===CONC.ej?' selected':''}>${y}</option>`).join('')}</select></label><span class="cn-chip cn-c1">${n('ok')} coinciden</span><span class="cn-chip cn-c2">${n('ko')} con diferencia</span><span class="cn-chip cn-c3">${n('pend')} sin presentar</span></div>
+ <div class="cn-box"><table><thead><tr><th rowspan="2" class="l">Periodo</th><th colspan="2" class="g1 bl">Modelo ${mod} presentado<small>${D.pres}</small></th><th colspan="2" class="g1 bl">Contabilidad<small>${D.cont}</small></th><th colspan="2" class="g1 bl">Diferencia</th><th rowspan="2" class="l bl">Estado</th></tr>
+ <tr><th class="bl">${sb?'':'Base'}</th><th>${sb?'Resultado':'Cuota'}</th><th class="bl">${sb?'':'Base'}</th><th>${sb?'Resultado':'Cuota'}</th><th class="bl">${sb?'':'Base'}</th><th>${sb?'Resultado':'Cuota'}</th></tr></thead><tbody>${filas}
+ <tr class="tt"><td>Total ${CONC.ej}</td><td class="n bl">${sb?'—':z(tot('pb'))}</td><td class="n">${z(tot('pq'))}</td><td class="n bl">${sb?'—':z(tot('cb'))}</td><td class="n">${z(tot('cq'))}</td><td class="n bl">${sb?'—':z(tot('db'))}</td><td class="n">${z(tot('dq'))}</td><td class="bl"></td></tr></tbody></table></div>`}
 function pintaCse(){const e=empActiva(),el=document.getElementById('pmodc');
  if(!e){el.innerHTML='<h2>Conciliación Libro Repercutido - SII Emitidas</h2><p class="msg">Crea y activa una empresa en Configuración → Crear empresa.</p>';return}
  const nL=(LIBS.E||[]).length,nS=(LIBS.SE||[]).length;
@@ -2723,6 +2764,7 @@ pmod.addEventListener('click',ev=>{if(ev.target===pmod)return cerrarMod();const 
  const d=t.closest('[data-d349]');if(d){const[l,i]=d.dataset.d349.split('§');if(l==='o'){if(!(reg.ops&&reg.ops.length))reg.ops=op349Auto(em,ej,MOD.per);reg.ops.splice(+i,1);if(!reg.ops.length)reg.ops=[{pais:'',nif:'',nombre:'',clave:'E',base:0}].slice(1)}else reg.rec.splice(+i,1);save();return pintaMod()}});
 pmod.addEventListener('change',ev=>{const t=ev.target,em=empActiva();
   if(MOD.id==='TAR'){const i=t.closest&&t.closest('[data-tarv]');if(i){if(i.dataset.tarv==='emp'){TAR.emp=i.value;return pintaTar()}TAR.vals[i.dataset.tarv]=i.value}return}
+ if(/^C(111|115|123|303)$/.test(MOD.id)){if(t.id==='concej'){CONC.ej=+t.value;return pintaConc()}return}
  if(MOD.id==='CSE')return cseChange(t);
  if(MOD.id==='CSR')return csrChange(t);
  if(MOD.id==='PRE')return preChange(t);
