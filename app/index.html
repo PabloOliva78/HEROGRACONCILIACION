@@ -599,7 +599,7 @@ const esNifEs=n=>/^[A-Z]?\d{7,8}[A-Z0-9]$/.test(n)&&!/^(ES)/.test(n);
 const catDe=sen=>sen==='E'?CAT_E:CAT_R,grpDe=sen=>sen==='E'?GRP_E:GRP_R;
 // Devuelve [{i, sev:'e'|'a', r:'Regla', t:'detalle', fix?}] para toda la lista
 // Clientes de D365: fichero de clientes + fichero de direcciones, cruzados por Id. de parte. e.cli={f:fecha,l:[[cuenta,nombre,nif,pais(3),estado,ciudad,cp,grupo,divisa,tel]]}
-const PAIS3={ESP:'ES',PRT:'PT',ITA:'IT',DEU:'DE',FRA:'FR',AUT:'AT',BEL:'BE',BGR:'BG',CYP:'CY',CZE:'CZ',DNK:'DK',EST:'EE',GRC:'EL',FIN:'FI',HRV:'HR',HUN:'HU',IRL:'IE',LTU:'LT',LUX:'LU',LVA:'LV',MLT:'MT',NLD:'NL',POL:'PL',ROU:'RO',SWE:'SE',SVN:'SI',SVK:'SK',GBR:'GB',CHE:'CH',CHN:'CN',USA:'US',MAR:'MA',AND:'AD'};
+const PAIS3={ESPX:'XC',ESP:'ES',PRT:'PT',ITA:'IT',DEU:'DE',FRA:'FR',AUT:'AT',BEL:'BE',BGR:'BG',CYP:'CY',CZE:'CZ',DNK:'DK',EST:'EE',GRC:'EL',FIN:'FI',HRV:'HR',HUN:'HU',IRL:'IE',LTU:'LT',LUX:'LU',LVA:'LV',MLT:'MT',NLD:'NL',POL:'PL',ROU:'RO',SWE:'SE',SVN:'SI',SVK:'SK',GBR:'GB',CHE:'CH',CHN:'CN',USA:'US',MAR:'MA',AND:'AD'};
 const nkCli=n=>String(n??'').toUpperCase().replace(/[^A-Z0-9]/g,'');
 const CLI_MAP=new WeakMap();
 function cliMapa(e,k0){const l=e&&e[k0||'cli']&&e[k0||'cli'].l;if(!l)return null;let m=CLI_MAP.get(l);if(m)return m;m=new Map();
@@ -655,7 +655,7 @@ function controlLibro(lib,sen){
   if(sen==='E'&&!esDUA){const pc=paisCliente(l.nif,'cli');if(pc){const c0=l.codigo||'';
    if((c0==='R.UE'||c0==='R.UE.S')&&!UE.has(pc.p2))add(i,'e','R12 País',c0+' es una entrega intracomunitaria y el cliente es de '+pc.p3+', que no es otro país de la UE.');
    else if((c0==='R.EX'||c0==='R.EX.S')&&UE.has(pc.p2))add(i,'e','R12 País',c0+' es una exportación y el cliente es de '+pc.p3+' (UE): debería ser R.UE.');
-   else if((gr==='NE'||c0==='R.NC.EX'||c0==='R.NAC.NS')&&pc.p2!=='ES')add(i,'e','R12 País',c0+' es nacional y el cliente es de '+pc.p3+'.')}}
+   else if((gr==='NE'||c0==='R.NC.EX'||c0==='R.NAC.NS')&&pc.p2!=='ES')add(i,'e','R12 País',c0+' es nacional y el cliente es de '+pc.p3+(pc.p3==='ESPX'?' (España-Canarias): es una exportación, debería ser R.EX.':'.'))}}
   // R10 NIF
   if(!nif)add(i,'e','R10 NIF','NIF vacío.');
   else if(!esDUA){
@@ -2771,10 +2771,10 @@ const CLI={k:'cli',cli:{q:'',p:'',lim:300,msg:''},prv:{q:'',p:'',lim:300,msg:''}
 const CS=()=>CLI[CLI.k],CN=()=>CLI.k==='prv'?'Proveedores':'Clientes';
 const CLI_CSS='<style>.clitop{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:8px 0}.clitop input[type=text],.clitop select{border:1px solid #c9d6ee;border-radius:99px;padding:6px 14px;font:inherit;background:#fff}.clic{border-radius:99px;padding:3px 12px;font-weight:600;border:1px solid #188038;background:#e4f5ec;color:#0d5c28}.clic.y{border-color:#f2c200;background:#fff6cf;color:#7a5b00}.clit{border:1px solid #cfdcf3;border-radius:16px;background:#fff;overflow:auto;max-height:68vh}.clit table{width:100%;border-collapse:collapse;font-size:13px}.clit th{background:#eef3fc;color:#3a4f80;padding:7px 10px;text-align:left;position:sticky;top:0}.clit td{padding:5px 10px;border-top:1px solid #eef1f6}.clit td.p{font-weight:700}</style>';
 // opciones del filtro de pais agrupadas: España, UE y resto del mundo (cada grupo por numero de registros)
-function cliOpciones(ps,sel){const g={es:[],ue:[],mundo:[]};
- for(const [c,n] of Object.entries(ps)){if(c==='—')continue;const p2=PAIS3[c];(c==='ESP'?g.es:p2&&UE.has(p2)?g.ue:g.mundo).push([c,n])}
+function cliOpciones(ps,sel){const g={es:[],can:[],ue:[],mundo:[]};
+ for(const [c,n] of Object.entries(ps)){if(c==='—')continue;const p2=PAIS3[c];(c==='ESP'?g.es:c==='ESPX'?g.can:p2&&UE.has(p2)?g.ue:g.mundo).push([c,n])}
  const op=a=>a.sort((x,y)=>y[1]-x[1]).map(([c,n])=>'<option value="'+esc(c)+'"'+(sel===c?' selected':'')+'>'+esc(c)+' · '+n+'</option>').join('');
- return [['España',g.es],['Unión Europea',g.ue],['Resto del mundo',g.mundo]].filter(x=>x[1].length).map(x=>'<optgroup label="'+x[0]+'">'+op(x[1])+'</optgroup>').join('')}
+ return [['España',g.es],['España-Canarias (exportaciones)',g.can],['Unión Europea',g.ue],['Resto del mundo',g.mundo]].filter(x=>x[1].length).map(x=>'<optgroup label="'+x[0]+'">'+op(x[1])+'</optgroup>').join('')}
 function cliTabla(){const e=empActiva(),k=CLI.k,s=CS(),l=(e&&e[k]&&e[k].l)||[],q=s.q.trim().toUpperCase(),qk=nkCli(q),prv=k==='prv',nc=prv?11:10;
  const f=l.filter(r=>(!s.p||r[3]===s.p)&&(!q||String(r[0]).toUpperCase().includes(q)||String(r[1]).toUpperCase().includes(q)||(qk&&nkCli(r[2]).includes(qk))));
  const filas=f.slice(0,s.lim).map(r=>'<tr><td>'+esc(r[0])+'</td><td>'+esc(r[1])+'</td><td>'+esc(r[2])+'</td><td class="p">'+esc(r[3])+'</td><td>'+esc(r[4])+'</td><td>'+esc(r[5])+'</td><td>'+esc(r[6])+'</td><td>'+esc(r[7])+'</td><td>'+esc(r[8])+'</td><td>'+esc(r[9])+'</td>'+(prv?'<td>'+esc(r[10])+'</td>':'')+'</tr>').join('');
