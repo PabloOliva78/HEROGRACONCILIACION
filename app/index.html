@@ -1699,10 +1699,7 @@ const C390=[{sec:'IVA DEVENGADO'},
  {verde:'DIFERENCIA IVA DEVENGADO − IVA DEDUCIBLE',id:'DIF',resta:['DEV','DED']},
  {cmp:'Comprobación: resultado del 303 de cada mes (casilla 46)'},
  {sec:'LIQUIDACIÓN (casillas del 303 presentado)'},{liq:'Casilla 66 · Atribuible a la Administración del Estado',k:'c66'},
- {liq:'Casilla 77 · IVA a la importación liquidado por la Aduana pendiente de ingreso',k:'adu'},{liq:'Casilla 110 · Cuotas a compensar pendientes de periodos previos',k:'c110'},{liq:'Casilla 78 · Cuotas a compensar de periodos previos aplicadas en este periodo',k:'c78'},{liq:'Casilla 87 · Cuotas a compensar de periodos previos pendientes para periodos posteriores',k:'c87'},{liq:'Casilla 69 · Resultado',k:'liq'},
- {sec:'RETENCIONES IRPF · informativo, no van en el 390'},
- {grp:'RETENCIONES · Repercutido',codes:['R.I.ALQ','R.I.INT'],inf:1},
- {grp:'RETENCIONES · Soportado',codes:['I.PR.GN','I.PR.PRA','I.PR.SR','I.NM','I.ALQ','I.INT','I.DV','I.DV.E'],inf:1}];
+ {liq:'Casilla 77 · IVA a la importación liquidado por la Aduana pendiente de ingreso',k:'adu'},{liq:'Casilla 110 · Cuotas a compensar pendientes de periodos previos',k:'c110'},{liq:'Casilla 78 · Cuotas a compensar de periodos previos aplicadas en este periodo',k:'c78'},{liq:'Casilla 87 · Cuotas a compensar de periodos previos pendientes para periodos posteriores',k:'c87'},{liq:'Casilla 69 · Resultado',k:'liq'}];
 const C390COD=new Set(C390.flatMap(x=>x.codes||[]));
 const C390CA={r:null,e:null,ej:0,d:null};
 function calc390(e,ej){if(C390CA.r===LIBS.R&&C390CA.e===LIBS.E&&C390CA.ej===ej&&C390CA.d)return C390CA.d;
