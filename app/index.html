@@ -2198,6 +2198,13 @@ function casillasPDF(pags) {
   for (const items of pags) {
     const filas = new Map();
     for (const it of items) { const k = Math.round(it.y / 3); if (!filas.has(k)) filas.set(k, []); filas.get(k).push(it); }
+    // g) casilla e importe en la misma línea aunque el reparto en filas por altura los separe (diferencia de 1-2 puntos)
+    for (const c of items) {
+      if (!/^\d{2,3}$/.test(c.str.trim())) continue;
+      if (!items.some((t) => /[A-Za-zÁ-ú]/.test(t.str) && Math.abs(t.y - c.y) < 3 && t.x < c.x)) continue;
+      const der = items.filter((t) => t !== c && t.str.trim() && Math.abs(t.y - c.y) < 3 && t.x > c.x).sort((a, b) => a.x - b.x)[0];
+      if (der && MONEY.test(der.str.trim())) poner(c.str.trim(), der.str.trim());
+    }
     const L = [...filas.entries()].sort((a, b) => b[0] - a[0]).map(([, v]) => v.sort((a, b) => a.x - b.x));
     L.forEach((its, i) => {
       const sig = L[i + 1];
@@ -2207,10 +2214,14 @@ function casillasPDF(pags) {
       // c) «casilla importe» en la misma línea
       its.forEach((x, j) => { const n = its[j + 1]; if (/^\d{1,5}$/.test(x.str.trim()) && n && MONEY.test(n.str.trim()) && textoAntes(x)) poner(x.str.trim(), n.str.trim()); });
       // a) cabecera de casillas y fila de importes debajo
+      // f) la casilla va pegada al texto de la etiqueta («… ...... 28») y el importe en el elemento siguiente
+      its.forEach((x, j) => { const m = /\.{3,}\s*(\d{1,5})\s*$/.exec(x.str), n = its[j + 1]; if (m && n && MONEY.test(n.str.trim())) poner(m[1], n.str.trim()); });
       const cs = cabs.filter((x) => textoAntes(x));
       if (cs.length && sig) {
         const vals = sig.filter((x) => MONEY.test(x.str.trim()) || (cs.length > 1 && ENTERO.test(x.str.trim())));
-        if (vals.length && !sig.some((x) => /[A-Za-zÁ-ú]/.test(x.str))) {
+        // una fila «165 166 167» (números de casilla seguidos) no son importes
+        const soloCas = vals.length > 1 && vals.every((x, k) => ENTERO.test(x.str.trim()) && (!k || +x.str.trim() === +vals[k - 1].str.trim() + 1));
+        if (vals.length && !soloCas && !sig.some((x) => /[A-Za-zÁ-ú]/.test(x.str))) {
           if (vals.length === cs.length) vals.forEach((v, k) => poner(cs[k].str.trim(), v.str.trim()));
           else vals.forEach((v) => { const c = cs.reduce((m, x) => (Math.abs(x.x - v.x) < Math.abs(m.x - v.x) ? x : m)); poner(c.str.trim(), v.str.trim()); });
         }
