@@ -25,9 +25,9 @@ header{position:fixed;top:0;left:0;right:0;z-index:25;display:grid;grid-template
 .stage{position:fixed;inset:0;display:flex;align-items:flex-start;padding-top:88px;overflow-y:auto;overflow-x:hidden}
 .wall.tree .row{gap:44px;margin:0 0 64px;justify-content:center;width:100%;flex-wrap:nowrap}.wall.tree .row:nth-child(2){margin-left:0}
 .tsvg{position:absolute;left:0;top:0;pointer-events:none;overflow:visible}
-.tl{fill:none;stroke:#1f5fe0;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.tl.an{stroke-dasharray:1;stroke-dashoffset:1;animation:tdib .45s ease-out forwards}
+.tl{fill:none;stroke:#1f5fe0;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.tl.an{stroke-dasharray:1;stroke-dashoffset:1;animation:tdib .2s ease-out forwards}
 @keyframes tdib{to{stroke-dashoffset:0}}
-.c.nuevo{opacity:0;animation:tap .4s ease-out forwards}@keyframes tap{from{opacity:0;transform:translateY(-10px) scale(.94)}to{opacity:1;transform:none}}
+.c.nuevo{opacity:0;animation:tap .2s ease-out forwards}@keyframes tap{from{opacity:0;transform:translateY(-10px) scale(.94)}to{opacity:1;transform:none}}
 .wall.tree .c.k{position:absolute}
 .wall.tree .c.dim{opacity:.55}.wall.tree .c.sel{border-color:var(--ac);box-shadow:0 0 0 2px #9ec1f0,0 22px 44px rgba(31,95,224,.35)}
 .stage.drag{cursor:grabbing}
@@ -373,17 +373,17 @@ function pintaArbol(){
   const y1=CH+GY;
  cm.forEach((c,j)=>{const l=mx0+j*(CW+GX);pon(c,l,y1);
   if(j===0)bus(bx+CW/2,CH,mx0+(cm.length*CW+(cm.length-1)*GX)/2,y1,cm.length%2===0,desde1,t);else seg(`M${l-GX} ${y1+CH/2} L${l} ${y1+CH/2}`,desde1,t);
-  nuevo(c,desde1,t+.3);t+=Math.min(.45,2.4/Math.max(1,cm.length))});
+  nuevo(c,desde1,t+.1);t+=Math.min(.15,.9/Math.max(1,cm.length))});
  // fila 2: las subtarjetas del módulo elegido cuelgan debajo, en fila y encadenadas
  const M=cm.find(c=>c.classList.contains('sel'));
  if(M&&ci.length){
   const mx=parseFloat(M.style.left),per=Math.max(1,Math.floor((W-24+GX)/(CW+GX))),fila=r=>Math.min(per,ci.length-r*per),xsr=r=>Math.round((W-(fila(r)*CW+(fila(r)-1)*GX))/2);
-  const y2=y1+CH+GY,paso=Math.min(.45,2.4/ci.length);let t2=t;
+  const y2=y1+CH+GY,paso=Math.min(.15,.9/ci.length);let t2=t;
   ci.forEach((c,j)=>{const col=j%per,r=Math.floor(j/per),l=xsr(r)+col*(CW+GX),tp=y2+r*(CH+GY);pon(c,l,tp);
    if(j===0)bus(mx+CW/2,y1+CH,xsr(0)+(fila(0)*CW+(fila(0)-1)*GX)/2,y2,fila(0)%2===0,desde2,t2);
    else if(col===0)bus(xsr(r-1)+(fila(r-1)*CW+(fila(r-1)-1)*GX)/2,tp-GY,xsr(r)+(fila(r)*CW+(fila(r)-1)*GX)/2,tp,fila(r)%2===0,desde2,t2);
    else{const yy=tp+CH/2;seg(`M${l-GX} ${yy} L${l} ${yy}`,desde2,t2)}
-   nuevo(c,desde2,t2+.3);t2+=j===0?.5:paso});
+   nuevo(c,desde2,t2+.1);t2+=j===0?.2:paso});
  }
  wall.style.minHeight=(bottom+40)+'px';
  svg.setAttribute('width',W);svg.setAttribute('height',bottom+40);svg.innerHTML=d;
