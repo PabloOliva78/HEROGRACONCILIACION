@@ -283,7 +283,7 @@ const save=()=>{let txt;try{txt=estadoTxt()}catch(e){return}
 // Bloques principales; al abrir uno salen sus módulos. [nombre, descripción, siglas, activo]
 const BLOQUES=[
  {n:'Contabilidad',d:'Libros y cuentas',ic:'CO',h:[['Cuentas contables','Cuentas de la empresa','CC',1],['Libros IVA','Facturas de clientes y proveedores','LI',1],['Clientes - Proveedores','Clientes, proveedores y transacciones','CP',1]]},
- {n:'Fiscal',d:'IVA y modelos',ic:'FI',h:[['Libros SII','Emitidas y recibidas','LS',1],['Autoliquidaciones','303, 111, 115, 123, 202, 349','AU',1],['Informativas','180, 190, 193, 232, Intrastat','IN',1],['Liquidaciones presentadas','Importes presentados por modelo','LP',1],['Calendario fiscal','Plazos y estado','CF',1]]},
+ {n:'Fiscal',d:'IVA y modelos',ic:'FI',h:[['Libros SII','Emitidas y recibidas','LS',1],['Autoliquidaciones','303, 111, 115, 123, 202, 349','AU',1],['Informativas','180, 190, 193, 232, 390, Intrastat','IN',1],['Liquidaciones presentadas','Importes presentados por modelo','LP',1],['Calendario fiscal','Plazos y estado','CF',1]]},
  {n:'Laboral',d:'Nóminas y personal',ic:'LA',h:[['Nómina mes','Resumen contable de nómina','NM',1],['Nómina anual','Cuadrante por mes y concepto','NA',1],['RLC Liquidación de cotizaciones','Seguridad Social por mes','RL',1]]},
  {n:'Conciliación',d:'Cruces y control',ic:'CN',h:[['Fiscales','Conciliación de impuestos','CF',1],['Laborales','Conciliación de nóminas y seguros sociales','CL',1],['Contables','Conciliación de cuentas','CC',1]]},
  {n:'Configuración',d:'Empresa y accesos',ic:'CF',h:[['Empresa','Empresas dadas de alta','EM',1],['Crear empresa','Alta de empresa','CE',1],['Ajustes','Ejercicio y moneda','AJ',1],['Tareas','Tareas de D365 de la empresa','TA',1]]}
@@ -1450,7 +1450,7 @@ p303.addEventListener('change',e=>{const t=e.target,em=empActiva();
 const pmod=document.getElementById('pmod');
 let MOD={id:'',per:'',msg:''},CAS={};
 const AUTOS=[['Modelo 111','Retenciones IRPF','111'],['Modelo 115','Alquileres','115'],['Modelo 123','Capital mobiliario','123'],['Modelo 202','Pago fraccionado IS','202'],['Modelo 303','IVA','303'],['Modelo 349','Operaciones intracomunitarias','349']];
-const INFOS=[['Modelo 180','Retenciones de alquileres','180'],['Modelo 190','Retenciones del trabajo','190'],['Modelo 193','Capital mobiliario','193'],['Modelo 232','Operaciones vinculadas','232'],['Intrastat','Comercio intracomunitario','INT']];
+const INFOS=[['Modelo 180','Retenciones de alquileres','180'],['Modelo 190','Retenciones del trabajo','190'],['Modelo 193','Capital mobiliario','193'],['Modelo 232','Operaciones vinculadas','232'],['Modelo 390','Resumen anual del IVA','390'],['Intrastat','Comercio intracomunitario','INT']];
 const CONCS=[['Fiscales','Conciliación de impuestos','CFI'],['Laborales','Conciliación de nóminas y seguros sociales','CLA'],['Contables','Conciliación de cuentas','CCO']];
 const CPS=[['Clientes','Saldos y facturas por cliente','CLI'],['Proveedores','Saldos y facturas por proveedor','PRV'],['Transacciones proveedor','Pagos y cobros por proveedor','TRP']];
 const SUBS={cp:CPS.map(m=>[m[0],m[1],m[2].slice(0,2),1]),sii:[['Libro SII emitidas','Suministro inmediato','SE',1],['Libro SII recibidas','Suministro inmediato','SR',1]],iva:[['Libro facturas cliente','Facturas emitidas','FC',1],['Libro facturas proveedor','Facturas recibidas','FP',1]]},SUBN={sii:'Libros SII',iva:'Libros IVA',cp:'Clientes - Proveedores'};
@@ -1646,7 +1646,93 @@ function inmSec(e,ej){const L=(e.inmuebles||[]),lin=lineasAnio(LIBS.R,ej).filter
   ${sin.length?`<p class="msg err">${sin.length} línea${sin.length===1?'':'s'} I.ALQ del ejercicio no coincide${sin.length===1?'':'n'} con ningún inmueble (NIF y serie). Salen en una fila aparte por NIF: ${esc([...new Set(sin.map(l=>l.factura))].slice(0,8).join(', '))}${new Set(sin.map(l=>l.factura)).size>8?'…':''}</p>`:''}</section>`}
 const colg=(ws,l=28,r=34)=>{const t=ws.reduce((a,b)=>a+b,0)||1;return `<colgroup><col style="width:${l}px">${ws.map(w=>`<col style="width:calc((100% - ${l+r}px)*${(w/t).toFixed(4)})">`).join('')}<col style="width:${r}px"></colgroup>`};
 function nomInfo190(e,ej){const L=Object.entries(e.nom||{}).filter(([k])=>k.startsWith(ej+'-')).map(([,x])=>x);if(!L.length)return ' Carga el Excel de nóminas en Laboral → Nómina mes para ver aquí las nóminas del ejercicio.';const b=rr(L.reduce((s,x)=>s+x.base,0)),r=rr(L.reduce((s,x)=>s+x.irpf,0));return ` Nóminas del Excel de la gestoría: ${L.length} mes${L.length===1?'':'es'} cargado${L.length===1?'':'s'}, percepciones ${fnum(b)} y retenciones ${fnum(r)}. Van incluidas como una fila de total (clave A, con el nº de perceptores del RLC): para el fichero hace falta una fila por trabajador con su NIF, que este Excel no trae.`}
-function pintaInf(){
+// ================= Modelo 390 · resumen anual del IVA por codigos de impuesto (Informativas) =================
+const C390=[{sec:'IVA DEVENGADO'},
+ {grp:'NACIONAL · Régimen general',codes:['R.NC.NR','R.NC.RD','R.NC.RDN','R.NC.SR','R.NC.SRN']},
+ {grp:'NACIONAL · Recargo de equivalencia',codes:['R.RC.NR','R.RC.RD','R.RC.SR']},
+ {sub:'TOTAL VENTAS SUJETAS Y NO EXENTAS',id:'VSNE'},
+ {grp:'NACIONAL EXENTO · Artículo 20 LIVA',codes:['R.NC.EX']},
+ {grp:'EXPORTACIONES · Artículo 21 LIVA',codes:['R.EX']},
+ {grp:'ENTREGAS INTRACOMUNITARIAS DE BIENES · Artículo 25 LIVA',codes:['R.UE']},
+ {grp:'ISP · Artículo 84. Uno. 2º',codes:['R.ISP']},
+ {sub:'TOTAL VENTAS SUJETAS Y EXENTAS',id:'VSE'},
+ {grp:'NO SUJETAS · Artículos 7º y 14º',codes:['R.NAC.NS']},
+ {grp:'NO SUJETAS · Servicios (N.S.R.L.)',codes:['R.UE.S','R.EX.S']},
+ {sub:'TOTAL VENTAS NO SUJETAS',id:'VNS'},
+ {grp:'AUTOREPERCUTIDO · Intracomunitarias bienes',codes:['R.UE.NR','R.UE.RD','R.UE.SR']},
+ {grp:'AUTOREPERCUTIDO · Intracomunitarias servicios',codes:['R.UE.NR.SR','R.UE.NR.S','R.UE.RD.SR','R.UE.RD.S','R.UE.SR.SR']},
+ {grp:'AUTOREPERCUTIDO · Inversión sujeto pasivo',codes:['S.NC.ISP.A','R.ISP.NR','R.ISP.RD']},
+ {sub:'TOTAL IVA AUTOREPERCUTIDO - CARGO REVERTIDO',id:'AUTO'},
+ {otros:'E'},
+ {verde:'TOTAL IVA DEVENGADO',id:'DEV',de:['VSNE','AUTO','OTROS_E']},
+ {sec:'IVA SOPORTADO'},
+ {grp:'NACIONAL · Régimen general',codes:['S.NC.NR','S.NC.RD','S.NC.RDN','S.NC.SR','S.NC.SRN']},
+ {grp:'NACIONAL · Inversión sujeto pasivo',codes:['S.NC.ISP','S.ISP.NR','S.ISP.RD']},
+ {grp:'NACIONAL · Bienes de inversión',codes:['IN.NR','IN.RD','IN.SR']},
+ {sub:'TOTAL COMPRAS SUJETAS Y NO EXENTAS',id:'CSNE'},
+ {grp:'ADQUISICIONES INTRACOMUNITARIAS · Bienes',codes:['S.UE.NR','S.UE.RD','S.UE.SR']},
+ {grp:'ADQUISICIONES INTRACOMUNITARIAS · Servicios',codes:['S.UE.NR.SR','S.UE.NR.S','S.UE.RD.SR','S.UE.RD.S','S.UE.SR.SR']},
+ {grp:'NACIONAL EXENTO · Artículo 20 LIVA',codes:['S.NC.EX']},
+ {grp:'IMPORTACIONES · Artículo 21 LIVA',codes:['S.EX.NR','S.EX.RD','S.EX.SR']},
+ {sub:'TOTAL COMPRAS SUJETAS Y EXENTAS',id:'CSE'},
+ {grp:'NO SUJETO · Artículos 7º y 14º',codes:['S.NAC.NS7-14','S.NAC.NS']},
+ {grp:'NO SUJETO · Servicios del exterior (N.S.R.L.)',codes:['S.EX.NR.S','S.EX.RD.S']},
+ {sub:'TOTAL COMPRAS NO SUJETAS',id:'CNS'},
+ {grp:'IVA DIFERIDO · H1',codes:['DUA','DUARED']},
+ {grp:'IVA DIFERIDO · Complementarias H1',codes:['DUALCNR','DUALCRED']},
+ {sub:'TOTAL IVA DIFERIDO DUAS - H1',id:'DUA'},
+ {otros:'R'},
+ {verde:'TOTAL IVA DEDUCIBLE',id:'DED',de:['CSNE','CSE','CNS','DUA','OTROS_R']},
+ {verde:'DIFERENCIA IVA DEVENGADO − IVA DEDUCIBLE',id:'DIF',resta:['DEV','DED']},
+ {cmp:'Comprobación: resultado del 303 de cada mes (casilla 46)'},
+ {liq:'Resultado de la liquidación del 303 presentado',k:'liq'},
+ {liq:'IVA a la importación liquidado por la Aduana (303 presentado)',k:'adu'},
+ {sec:'RETENCIONES IRPF · informativo, no van en el 390'},
+ {grp:'RETENCIONES · Repercutido',codes:['R.I.ALQ','R.I.INT'],inf:1},
+ {grp:'RETENCIONES · Soportado',codes:['I.PR.GN','I.PR.PRA','I.PR.SR','I.NM','I.ALQ','I.INT','I.DV','I.DV.E'],inf:1}];
+const C390COD=new Set(C390.flatMap(x=>x.codes||[]));
+const C390CA={r:null,e:null,ej:0,d:null};
+function calc390(e,ej){if(C390CA.r===LIBS.R&&C390CA.e===LIBS.E&&C390CA.ej===ej&&C390CA.d)return C390CA.d;
+ const K=Array.from({length:12},()=>({})),O=Array.from({length:12},()=>({E:{b:0,q:0},R:{b:0,q:0}})),n=Array(12).fill(0),otros={E:new Set(),R:new Set()};
+ for(const [side,L] of [['E',LIBS.E],['R',LIBS.R]])for(const l of lineasAnio(L,ej)){const m=+String(l.fecha).slice(5,7)-1;if(!(m>=0&&m<12))continue;n[m]++;let k=String(l.codigo||'').trim().toUpperCase();
+  if(!C390COD.has(k)&&/\.SR$/.test(k)&&C390COD.has(k.slice(0,-3)))k=k.slice(0,-3);
+  if(C390COD.has(k)){const o=K[m][k]??={b:0,q:0};o.b+=(+l.base||0);o.q+=(+l.cuota||0)}else{const o=O[m][side];o.b+=(+l.base||0);o.q+=(+l.cuota||0);otros[side].add(k||'(sin código)')}}
+ const c46=n.map((x,m)=>x?((calc303(e,ej,String(m+1).padStart(2,'0')).c46||{}).q||0):0),prs=((e.prs||{})[ej])||{};
+ const pres=m=>prs['303|'+String(m+1).padStart(2,'0')]||null;
+ Object.assign(C390CA,{r:LIBS.R,e:LIBS.E,ej,d:{K,O,n,otros,c46,pres}});return C390CA.d}
+function pinta390(){const e=empActiva(),el=document.getElementById('pmodc'),ej=+A.ejercicio;
+ if(!e){el.innerHTML='<h2>Modelo 390</h2><p class="msg">Crea y activa una empresa en Configuración → Crear empresa.</p>';return}
+ if(!(LIBS.E&&LIBS.E.length)&&!(LIBS.R&&LIBS.R.length)){el.innerHTML='<h2>Modelo 390 · Resumen anual del IVA</h2><p class="msg">Sin datos: carga los libros de IVA (clientes y proveedores).</p>';return}
+ const D=calc390(e,ej),ver=MOD.v390||(e.tipo==='GE'?'mes':'trim'),all=[...Array(12).keys()],MS=['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+ const sum=(idx,f)=>{let b=0,q=0;idx.forEach(m=>{const v=f(m);if(v){b+=v.b||0;q+=v.q||0}});return {b:rr(b),q:rr(q)}};
+ const F=[];let blq=[];const tot={};
+ for(const it of C390){
+  if(it.sec){F.push({sec:it.sec});continue}
+  if(it.grp){it.codes.forEach((k,i)=>{const cat=CAT_E[k]||CAT_R[k],r={txt:i?'':it.grp,cod:k,tipo:cat?cat[0]:null,g:idx=>sum(idx,m=>D.K[m][k])};F.push(r);if(!it.inf)blq.push(r)});continue}
+  if(it.otros){const s=it.otros;if(!D.otros[s].size){tot['OTROS_'+s]=[];continue}const r={txt:'OTROS CÓDIGOS (fuera del catálogo)',cod:[...D.otros[s]].join(', '),tipo:null,g:idx=>sum(idx,m=>D.O[m][s])};F.push(r);tot['OTROS_'+s]=[r];continue}
+  if(it.sub){const rs=blq;blq=[];tot[it.id]=rs;F.push({txt:it.sub,sub:1,g:idx=>sum(idx,m=>({b:rs.reduce((s,r)=>s+r.g([m]).b,0),q:rs.reduce((s,r)=>s+r.g([m]).q,0)}))});continue}
+  if(it.verde&&it.de){const rs=it.de.flatMap(k=>tot[k]||[]);tot[it.id]=rs;F.push({txt:it.verde,verde:1,g:idx=>({b:null,q:rr(rs.reduce((s,r)=>s+r.g(idx).q,0))})});continue}
+  if(it.verde&&it.resta){const [a,b]=it.resta.map(k=>tot[k]||[]);F.push({txt:it.verde,verde:1,dif:1,g:idx=>({b:null,q:rr(a.reduce((s,r)=>s+r.g(idx).q,0)-b.reduce((s,r)=>s+r.g(idx).q,0))})});continue}
+  if(it.cmp){F.push({txt:it.cmp,cmp:1,g:idx=>({b:null,q:rr(idx.reduce((s,m)=>s+D.c46[m],0))})});continue}
+  if(it.liq)F.push({txt:it.liq,g:idx=>({b:null,q:rr(idx.reduce((s,m)=>s+((D.pres(m)||{})[it.k]||0),0))})})}
+ const dif=F.find(r=>r.dif),dev=F.find(r=>r.txt==='TOTAL IVA DEVENGADO'),ded=F.find(r=>r.txt==='TOTAL IVA DEDUCIBLE');
+ const cols=(ver==='mes'?all.map(m=>({t:MS[m],idx:[m]})):ver==='trim'?[0,1,2,3].map(q=>({t:(q+1)+'T',idx:[q*3,q*3+1,q*3+2]})):[]).concat([{t:'Año '+ej,idx:all,ano:1}]);
+ const z=v=>v===null||v===undefined?'':Math.abs(v)<0.005?'<span class="cero">-</span>':fnum(v);
+ const body=F.map(r=>{if(r.sec)return `<tr class="sec"><td class="l" colspan="${3+cols.length*2}">${esc(r.sec)}</td></tr>`;
+  const cls=r.verde?'verde':r.sub?'sub':r.cmp?'cmp':'';
+  const cells=cols.map(c=>{const v=r.g(c.idx),hay=c.idx.some(m=>D.n[m]),y=c.ano?' y':'';
+   if(r.cmp){const d=rr((dif.g(c.idx).q)-v.q);return `<td class="n bl${y}"></td><td class="n${y}">${!hay?'':Math.abs(d)<=0.01?`<span class="ok">✓ ${fnum(v.q)}</span>`:`<span class="ko" title="Diferencia con el cálculo por códigos: ${fnum(d)}">✖ ${fnum(v.q)}</span>`}</td>`}
+   return `<td class="n bl${y}">${hay?z(v.b):''}</td><td class="n${y}">${hay?z(v.q):''}</td>`}).join('');
+  return `<tr class="${cls}"><td class="l">${esc(r.txt)}</td><td class="l">${r.cod?esc(r.cod):''}</td><td class="n">${r.tipo===null||r.tipo===undefined?'':r.tipo}</td>${cells}</tr>`}).join('');
+ const head=`<tr><th class="l" rowspan="2">Concepto</th><th class="l" rowspan="2">Código</th><th rowspan="2">%</th>${cols.map(c=>`<th colspan="2" class="g${c.ano?' y':''}">${esc(c.t)}</th>`).join('')}</tr><tr>${cols.map(c=>`<th class="${c.ano?'y':''}">Base</th><th class="${c.ano?'y':''}">Cuota</th>`).join('')}</tr>`;
+ const kk=(c,t,v)=>`<div class="${c}"><span>${t}</span><b>${fnum(v)}</b></div>`,nM=D.n.filter(x=>x).length;
+ el.innerHTML=`<div class="m390"><div class="top"><div><h2 style="margin:0">Modelo 390 · Resumen anual del IVA</h2><p class="msg" style="margin:2px 0 0">${esc(e.nombre)} · ejercicio ${ej} · ${nM} de 12 meses con datos</p></div><div class="tg">${[['ano','Año'],['trim','Trimestres'],['mes','Meses']].map(([k,t])=>`<button type="button" data-v390="${k}" class="${k===ver?'on':''}">${t}</button>`).join('')}</div></div>
+ <div class="kk">${kk('a','IVA devengado',dev.g(all).q)}${kk('b','IVA deducible',ded.g(all).q)}${kk('c','Resultado (devengado − deducible)',dif.g(all).q)}</div>
+ ${D.otros.E.size||D.otros.R.size?`<p class="msg err">Códigos fuera del catálogo (van en «Otros códigos»): ${esc([...D.otros.E,...D.otros.R].join(', '))}</p>`:''}
+ <div class="bx"><table><thead>${head}</thead><tbody>${body}</tbody></table></div>
+ <p class="msg">Suma por código de impuesto de los libros de clientes y proveedores (base y cuota de cada línea). Se muestran todos los códigos, también los que no tienen importe. La fila de comprobación compara la diferencia por códigos con la casilla 46 del 303 calculado de cada mes; las filas de liquidación vienen de los 303 presentados.</p></div>`}
+document.getElementById('pmod').addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-v390]');if(!b||MOD.id!=='390')return;MOD.v390=b.dataset.v390;pinta390()});
+function pintaInf(){if(MOD.id==='390')return pinta390();
  if(MOD.id==='INT')return pintaInt();
  const e=empActiva(),el=document.getElementById('pmodc'),ej=+A.ejercicio,M=INFOS.find(m=>m[2]===MOD.id),d=INFDEF[MOD.id];
  if(!e){el.innerHTML=`<h2>${M[0]}</h2><p class="msg">Crea y activa una empresa en Configuración → Crear empresa.</p>`;return}
@@ -2770,7 +2856,7 @@ pmod.addEventListener('click',async ev=>{const b=ev.target.closest&&ev.target.cl
  const ej=CONC.ej,id=MOD.id;PRE.d=PRE.h=ej;await preLee();MOD={id,per:'',msg:''};CONC.ej=ej;pintaMod()});
 const CLI={k:'cli',cli:{q:'',p:'',lim:300,msg:''},prv:{q:'',p:'',lim:300,msg:''}};
 const CS=()=>CLI[CLI.k],CN=()=>CLI.k==='prv'?'Proveedores':'Clientes';
-const CLI_CSS='<style>.clitop{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:8px 0}.clitop input[type=text],.clitop select{border:1px solid #c9d6ee;border-radius:99px;padding:6px 14px;font:inherit;background:#fff}.clic{border-radius:99px;padding:3px 12px;font-weight:600;border:1px solid #188038;background:#e4f5ec;color:#0d5c28}.clic.y{border-color:#f2c200;background:#fff6cf;color:#7a5b00}.clit{border:1px solid #cfdcf3;border-radius:16px;background:#fff;overflow:auto;max-height:68vh}.clit table{width:100%;border-collapse:collapse;font-size:13px}.clit th{background:#eef3fc;color:#3a4f80;padding:7px 10px;text-align:left;position:sticky;top:0}.clit td{padding:5px 10px;border-top:1px solid #eef1f6}.clit td.p input{font-weight:700}.clit input{width:100%;min-width:56px;box-sizing:border-box;border:1px solid transparent;border-radius:8px;font:inherit;padding:1px 5px;background:transparent;color:inherit}.clit input:focus{border-color:#1a73e8;background:#fff;outline:none}.clit input.ed{background:#fff6cf;border-color:#f2c200}</style>';
+const CLI_CSS='<style>.clitop{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:8px 0}.clitop input[type=text],.clitop select{border:1px solid #c9d6ee;border-radius:99px;padding:6px 14px;font:inherit;background:#fff}.clic{border-radius:99px;padding:3px 12px;font-weight:600;border:1px solid #188038;background:#e4f5ec;color:#0d5c28}.clic.y{border-color:#f2c200;background:#fff6cf;color:#7a5b00}.clit{border:1px solid #cfdcf3;border-radius:16px;background:#fff;overflow:auto;max-height:68vh}.clit table{width:100%;border-collapse:collapse;font-size:13px}.clit th{background:#eef3fc;color:#3a4f80;padding:7px 10px;text-align:left;position:sticky;top:0}.clit td{padding:5px 10px;border-top:1px solid #eef1f6}.clit td.p input{font-weight:700}.clit input{width:100%;min-width:56px;box-sizing:border-box;border:1px solid transparent;border-radius:8px;font:inherit;padding:1px 5px;background:transparent;color:inherit}.clit input:focus{border-color:#1a73e8;background:#fff;outline:none}.clit input.ed{background:#fff6cf;border-color:#f2c200}.m390 .top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}.m390 .tg{display:flex;gap:6px}.m390 .tg button{border:1px solid var(--line);border-radius:99px;padding:4px 14px;background:#fff;font-weight:600;cursor:pointer;color:inherit;font:inherit}.m390 .tg button.on{background:#e8f0fe;border-color:#1a73e8;color:#0b3d91}.m390 .kk{display:flex;gap:12px;margin-bottom:12px;flex-wrap:wrap}.m390 .kk div{flex:1;min-width:200px;border-radius:16px;padding:8px 16px;border:1.5px solid}.m390 .kk span{display:block;font-size:12px;opacity:.8}.m390 .kk b{font-size:20px}.m390 .kk .a{border-color:#1a73e8;background:#e8f0fe}.m390 .kk .b{border-color:#f2c200;background:#fff6cf}.m390 .kk .c{border-color:#188038;background:#e4f5ec}.m390 .bx{background:#fff;border:1px solid var(--line);border-radius:18px;padding:8px;overflow:auto}.m390 table{border-collapse:collapse;width:100%;font-size:12px}.m390 th{background:#eef3fc;padding:4px 7px;font-weight:600;text-align:right;white-space:nowrap}.m390 th.l,.m390 td.l{text-align:left}.m390 th.g{text-align:center;border-left:2px solid #b8c2d6}.m390 td{padding:3px 7px;border-top:1px solid #eef1f6;white-space:nowrap}.m390 td.n{text-align:right}.m390 td.bl{border-left:2px solid #b8c2d6}.m390 .y{background:#fff6cf}.m390 tr.sec td{background:#e8f0fe;font-weight:700;color:#0b3d91}.m390 tr.sub td{font-weight:700;background:#f4f7fd}.m390 tr.verde td{font-weight:700;background:#e4f5ec}.m390 tr.cmp td{font-weight:700}.m390 .ok{color:#188038}.m390 .ko{color:#d93025}.m390 .cero{opacity:.45}</style>';
 // opciones del filtro de pais agrupadas: España, UE y resto del mundo (cada grupo por numero de registros)
 function cliOpciones(ps,sel){const g={es:[],can:[],ue:[],mundo:[]};
  for(const [c,n] of Object.entries(ps)){if(c==='—')continue;const p2=PAIS3[c];(c==='ESP'?g.es:c==='ESPX'?g.can:p2&&UE.has(p2)?g.ue:g.mundo).push([c,n])}
