@@ -607,6 +607,10 @@ function cliMapa(e,k0){const l=e&&e[k0||'cli']&&e[k0||'cli'].l;if(!l)return null
  CLI_MAP.set(l,m);return m}
 // pais del cliente de una linea del libro: {p3:'PRT',p2:'PT'}, o null si el cliente no esta en los ficheros cargados
 function paisCliente(nif,k0){const m=cliMapa(empActiva(),k0);if(!m)return null;const k=nkCli(nif),r=m.get(k)||m.get(k.slice(2));if(!r||!r[3])return null;return{p3:r[3],p2:PAIS3[r[3]]||'??'}}
+// Composicion del NIF-IVA (VIES) por pais, segun el documento de la Oficina de Control Interno (datos del modelo 349): [longitudes del cuerpo, n=numerico / a=alfanumerico]. Belgica admite 10, Irlanda 8 o 9 y Republica Checa 8, 9 o 10 por la numeracion vigente.
+const FMT_NIF_UE={DE:[[9],'n'],AT:[[9],'a'],BE:[[9,10],'n'],BG:[[9,10],'n'],CY:[[9],'a'],DK:[[8],'n'],SI:[[8],'n'],EE:[[9],'n'],FI:[[8],'n'],FR:[[11],'a'],EL:[[9],'n'],GB:[[5,9,12],'a'],NL:[[12],'a'],HU:[[8],'n'],IT:[[11],'n'],IE:[[8,9],'a'],LV:[[11],'n'],LT:[[9,12],'n'],LU:[[8],'n'],MT:[[8],'n'],PL:[[10],'n'],PT:[[9],'n'],CZ:[[8,9,10],'n'],SK:[[9,10],'n'],SE:[[12],'n']};
+function formatoNifUE(nif){const p=nif.slice(0,2),f=FMT_NIF_UE[p];if(!f)return null;const b=nif.slice(2),ok=f[0].includes(b.length)&&(f[1]==='n'?/^\d+$/:/^[A-Z0-9]+$/).test(b);
+ return ok?null:'El NIF-IVA de '+p+' debe llevar '+f[0].join(' o ')+' caracteres '+(f[1]==='n'?'numéricos':'alfanuméricos')+' tras el prefijo (trae '+b.length+').'}
 function controlLibro(lib,sen){
  const CAT=catDe(sen),out=[],add=(i,sev,r,t,fix)=>out.push({i,sev,r,t,fix});
  const ej=A.ejercicio,grupoDoc=new Map(),dup=new Map(),otro=new Map();
@@ -641,6 +645,8 @@ function controlLibro(lib,sen){
    if(!g)add(i,'a','R8 Recargo',`${l.codigo} sin su línea ${PAR_RC[l.codigo]} en la misma factura con la misma base.`)}
   // R9 base cero
   if(!base&&!esRT)add(i,'a','R9 Base cero',`Línea con base 0 (${l.codigo}).`);
+  // R10 formato del NIF-IVA intracomunitario
+  if(!esDUA&&nif&&(sen==='E'?(l.codigo==='R.UE'||l.codigo==='R.UE.S'):/^S\.UE\./.test(l.codigo||''))){const m=formatoNifUE(nif);if(m)add(i,'a','R10 NIF formato',m+' ('+l.nif+')')}
   // R12 pais del cliente (maestro de clientes de D365)
   if(sen!=='E'&&!esDUA){const pc=paisCliente(l.nif,'prv');if(pc){const c0=l.codigo||'';
    if(/^S\.UE\./.test(c0)&&!UE.has(pc.p2))add(i,'e','R12 País',c0+' es una adquisición intracomunitaria y el proveedor es de '+pc.p3+', que no es otro país de la UE.');
