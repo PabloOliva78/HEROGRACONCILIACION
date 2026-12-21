@@ -2770,6 +2770,11 @@ pmod.addEventListener('click',async ev=>{const b=ev.target.closest&&ev.target.cl
 const CLI={k:'cli',cli:{q:'',p:'',lim:300,msg:''},prv:{q:'',p:'',lim:300,msg:''}};
 const CS=()=>CLI[CLI.k],CN=()=>CLI.k==='prv'?'Proveedores':'Clientes';
 const CLI_CSS='<style>.clitop{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:8px 0}.clitop input[type=text],.clitop select{border:1px solid #c9d6ee;border-radius:99px;padding:6px 14px;font:inherit;background:#fff}.clic{border-radius:99px;padding:3px 12px;font-weight:600;border:1px solid #188038;background:#e4f5ec;color:#0d5c28}.clic.y{border-color:#f2c200;background:#fff6cf;color:#7a5b00}.clit{border:1px solid #cfdcf3;border-radius:16px;background:#fff;overflow:auto;max-height:68vh}.clit table{width:100%;border-collapse:collapse;font-size:13px}.clit th{background:#eef3fc;color:#3a4f80;padding:7px 10px;text-align:left;position:sticky;top:0}.clit td{padding:5px 10px;border-top:1px solid #eef1f6}.clit td.p{font-weight:700}</style>';
+// opciones del filtro de pais agrupadas: España, UE y resto del mundo (cada grupo por numero de registros)
+function cliOpciones(ps,sel){const g={es:[],ue:[],mundo:[]};
+ for(const [c,n] of Object.entries(ps)){if(c==='—')continue;const p2=PAIS3[c];(c==='ESP'?g.es:p2&&UE.has(p2)?g.ue:g.mundo).push([c,n])}
+ const op=a=>a.sort((x,y)=>y[1]-x[1]).map(([c,n])=>'<option value="'+esc(c)+'"'+(sel===c?' selected':'')+'>'+esc(c)+' · '+n+'</option>').join('');
+ return [['España',g.es],['Unión Europea',g.ue],['Resto del mundo',g.mundo]].filter(x=>x[1].length).map(x=>'<optgroup label="'+x[0]+'">'+op(x[1])+'</optgroup>').join('')}
 function cliTabla(){const e=empActiva(),k=CLI.k,s=CS(),l=(e&&e[k]&&e[k].l)||[],q=s.q.trim().toUpperCase(),qk=nkCli(q),prv=k==='prv',nc=prv?11:10;
  const f=l.filter(r=>(!s.p||r[3]===s.p)&&(!q||String(r[0]).toUpperCase().includes(q)||String(r[1]).toUpperCase().includes(q)||(qk&&nkCli(r[2]).includes(qk))));
  const filas=f.slice(0,s.lim).map(r=>'<tr><td>'+esc(r[0])+'</td><td>'+esc(r[1])+'</td><td>'+esc(r[2])+'</td><td class="p">'+esc(r[3])+'</td><td>'+esc(r[4])+'</td><td>'+esc(r[5])+'</td><td>'+esc(r[6])+'</td><td>'+esc(r[7])+'</td><td>'+esc(r[8])+'</td><td>'+esc(r[9])+'</td>'+(prv?'<td>'+esc(r[10])+'</td>':'')+'</tr>').join('');
@@ -2779,7 +2784,7 @@ function pintaCli(){const e=empActiva(),el=document.getElementById('pmodc'),k=CL
  const l=(e[k]&&e[k].l)||[],ps={};l.forEach(r=>{const c=r[3]||'—';ps[c]=(ps[c]||0)+1});const sinP=ps['—']||0;
  el.innerHTML=CLI_CSS+'<h2>'+N+'</h2><p class="msg">'+esc(e.nombre)+' · '+N.toLowerCase()+' con su dirección, cruzados por el Id. de parte'+(e[k]?' · cargados el '+esc(e[k].f):'')+'</p>'+
  '<div class="clitop"><label class="pill" style="cursor:pointer">Cargar '+N.toLowerCase()+' y direcciones<input type="file" id="clif" accept=".xlsx,.xls,.csv" multiple hidden></label>'+(l.length?'<span class="clic">'+l.length+' '+N.toLowerCase()+'</span>'+(sinP?'<span class="clic y">'+sinP+' sin país</span>':'<span class="clic">todos con país</span>'):'')+
- '<input type="text" data-clif="q" placeholder="Buscar por nombre, NIF o cuenta" value="'+esc(s.q)+'"><select data-clif="p"><option value="">País: todos</option>'+Object.entries(ps).filter(x=>x[0]!=='—').sort((a,b)=>b[1]-a[1]).map(([c,n])=>'<option value="'+esc(c)+'"'+(s.p===c?' selected':'')+'>'+esc(c)+' · '+n+'</option>').join('')+'</select></div>'+
+ '<input type="text" data-clif="q" placeholder="Buscar por nombre, NIF o cuenta" value="'+esc(s.q)+'"><select data-clif="p"><option value="">País: todos</option>'+cliOpciones(ps,s.p)+'</select></div>'+
  (s.msg?'<p class="msg">'+esc(s.msg)+'</p>':'')+'<div id="clit">'+cliTabla()+'</div>'}
 async function cliCarga(files){const e=empActiva(),k=CLI.k,s=CS(),prv=k==='prv';if(!e)return;let mas=null,dir=null;
  for(const f of files){const rows=await filasExcel(f);if(!rows||rows.length<2)continue;const h=rows[0].map(x=>String(x??'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim());
