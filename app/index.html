@@ -705,7 +705,7 @@ function pintaCtl(f){
 function tabla(){
  const f=lineas(),ej=A.ejercicio;
  const sr=f.filter(([l])=>!/^(R\.)?I\./.test(l.codigo)),sum=k=>rr(sr.reduce((a,[l])=>a+l[k],0));
- const filas=f.slice(0,LIM).map(([l,i])=>`<tr data-r="${i}" class="${ISS.get(i)==='e'?'er':ISS.get(i)==='a'?'av':''}">${COLS.map(([k,,c])=>`<td class="${c||''}"><span class="sz">${esc(val(l,k))}</span><input data-e="${i}|${k}" value="${esc(val(l,k))}" readonly tabindex="-1"></td>`).join('')}<td><button class="pill" data-del="${i}">✕ línea</button></td></tr>`).join('');
+ const filas=f.slice(0,LIM).map(([l,i])=>`<tr data-r="${i}" class="${ISS.get(i)==='e'?'er':ISS.get(i)==='a'?'av':''}">${COLS.map(([k,,c])=>`<td class="${c||''}"><span class="sz">${esc(val(l,k))}</span><input data-e="${i}|${k}" value="${esc(val(l,k))}" readonly tabindex="-1"></td>`).join('')}<td><button class="pill" data-fac="${i}" title="${SEN==='E'?'Abrir esta factura en D365':'Abrir esta factura en Esker'}">${SEN==='E'?'D365':'Esker'}</button> <button class="pill" data-del="${i}">✕ línea</button></td></tr>`).join('');
  const nv=NV?`<tr class="nv">${[['fecha','dd/mm/aaaa'],['','' ],['','' ],['factura','nº factura'],['nif','NIF'],['nombre','nombre'],['codigo','código'],['base','base','n'],['pct','% IVA','n'],['cuota','cuota (auto)','n']].map(([k,p,c])=>k?`<td class="${c||''}"><input data-nv="${k}" placeholder="${p}" value="${esc(NV[k]??'')}"></td>`:'<td></td>').join('')}<td><button class="pill" data-nvok>✔ Añadir</button> <button class="pill" data-nvx>✕</button></td></tr>`:'';
  const tot=f.length?`<tr class="tot"><td colspan="7">Total (sin retenciones)</td><td class="n">${fnum(sum('base'))}</td><td></td><td class="n">${fnum(sum('cuota'))}</td><td></td></tr>`:'';
  const mas=f.length>LIM?`<tr><td colspan="11" style="text-align:center;padding:10px">Se muestran ${LIM} de ${f.length}. <button class="pill" data-mas>Mostrar 500 más</button> <button class="pill" data-mas="all">Todas</button></td></tr>`:'';
@@ -735,8 +735,8 @@ function abrirLib(nombre){document.getElementById('back').style.opacity=1;
  pintaLib();document.getElementById('plib').classList.add('show')}
 // libros de IVA: clic en el numero de factura abre la factura (cliente: D365; proveedor: Esker). Sin esperas: abre la pestana al instante con la factura en la direccion y copia el numero al portapapeles
 const ESKER_URL='https://as1.ondemand.esker.com/ondemand/webaccess/ase/documents.aspx?Target=adminList&ViewId=101747698&tab=1580987142';
-document.addEventListener('click',ev=>{const t=ev.target;if(!t||!t.closest||!t.closest('#plib'))return;const i=t.closest('input[data-e]');if(!i||!/\|factura$/.test(i.dataset.e))return;
- const n=String(i.value||'').trim();if(!n)return;const e=empActiva();
+document.addEventListener('click',ev=>{const t=ev.target;if(!t||!t.closest||!t.closest('#plib'))return;const i=t.closest('[data-fac]');if(!i)return;
+ const n=String((LIB[+i.dataset.fac]||{}).factura||'').trim();if(!n)return;const e=empActiva();
  const cmp=((e?sigEmp(e):'').replace(/[^A-Za-z0-9]/g,'')||'HER').toUpperCase();
  try{navigator.clipboard.writeText(n).catch(()=>{})}catch(_){}
  if(SEN!=='E'){window.open(ESKER_URL+'#hgfac='+encodeURIComponent(n),'esker');return}
