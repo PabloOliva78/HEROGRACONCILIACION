@@ -338,9 +338,12 @@ function impResumen(e,k,m,ej){
 function impModelo(e,mod,m){
  const ej=+A.ejercicio,pad=String(m).padStart(2,'0');
  const per202={4:'1P',10:'2P',12:'3P'}[m],p=mod==='202'?per202:prePerEf(e,pad);
- if(!p)return{imp:null,pres:false,coin:null};
+ // sin datos ese mes (ni presentado ni contabilizado) = todo en orden
+ const CTA={'111':['c47511'],'115':['c47512'],'123':['c47514'],'303':['c4700','c4750'],'202':['c4730']}[mod];
+ const vacio=()=>!CTA||CTA.every(k=>{const v=impResumen(e,k,m,ej);return !v||Object.values(v).every(x=>!(+x))});
+ if(!p)return{imp:null,pres:false,coin:null,sd:vacio()};
  const r=((e.prs||{})[ej]||{})[mod+'|'+p],pres=!!r&&Object.values(r).some(v=>v!==undefined&&v!==null&&v!=='');
- if(!pres)return{imp:null,pres:false,coin:null};
+ if(!pres)return{imp:null,pres:false,coin:null,sd:vacio()};
  const n=v=>+v||0;let imp=null,coin=null;
  if(mod==='111'){imp=rr(n(r.retN)+n(r.retP));const v=impResumen(e,'c47511',m,ej);if(v)coin=Math.abs(rr(n(v.N)+n(v.S))-imp)<.011}
  else if(mod==='115'){imp=rr(n(r.ret));const v=impResumen(e,'c47512',m,ej);if(v)coin=Math.abs(rr(n(v.S))-imp)<.011}
@@ -350,7 +353,7 @@ function impModelo(e,mod,m){
  else if(mod==='202'){imp=r.res===undefined?null:rr(n(r.res));const v=impResumen(e,'c4730',m,ej);if(v&&imp!==null)coin=Math.abs(rr(n(v.PM))-imp)<.011}
  return{imp,pres,coin}}
 const cardImp=m=>{const e=empActiva(),o=e?impModelo(e,m[2],IMPT.m):{imp:null,pres:false,coin:null};
- return `<div class="c on" data-mod="${m[2]}"><h3>${m[0]}</h3><div class="imp">${o.imp===null?'—':fnum(o.imp)}</div><div class="f"><i>${m[2]}</i><span><b>${m[1]}</b></span></div><div class="vistos"><span title="Presentado">${o.pres?VISTO_OK:VISTO_KO}</span><span title="Coincide con la contabilidad">${o.coin===null?(o.pres?VISTO_NA:VISTO_KO):o.coin?VISTO_OK:VISTO_KO}</span></div></div>`};
+ return `<div class="c on" data-mod="${m[2]}"><h3>${m[0]}</h3><div class="imp">${o.imp===null?'—':fnum(o.imp)}</div><div class="f"><i>${m[2]}</i><span><b>${m[1]}</b></span></div><div class="vistos"><span title="${o.sd?'Sin datos este mes':'Presentado'}">${o.pres||o.sd?VISTO_OK:VISTO_KO}</span><span title="${o.sd?'Sin datos este mes':'Coincide con la contabilidad'}">${o.sd?VISTO_OK:o.coin===null?(o.pres?VISTO_NA:VISTO_KO):o.coin?VISTO_OK:VISTO_KO}</span></div></div>`};
 // ejercicios que tienen algo: libros de IVA, modelos presentados de la empresa y el ejercicio activo
 function ejsConDatos(incl=true){const e=empActiva(),S=new Set(incl?[+A.ejercicio,new Date().getFullYear()]:[]);
  for(const k of ['E','R'])for(const l of (LIBS[k]||[])){const y=+String(l.fecha).slice(0,4);if(y>1990&&y<2100)S.add(y)}
