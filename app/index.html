@@ -353,7 +353,7 @@ function impModelo(e,mod,m){
  else if(mod==='202'){imp=r.res===undefined?null:rr(n(r.res));const v=impResumen(e,'c4730',m,ej);if(v&&imp!==null)coin=Math.abs(rr(n(v.PM))-imp)<.011}
  return{imp,pres,coin}}
 const cardImp=m=>{const e=empActiva(),o=e?impModelo(e,m[2],IMPT.m):{imp:null,pres:false,coin:null};
- return `<div class="c on" data-mod="${m[2]}"><h3>${m[0]}</h3><div class="imp">${o.imp===null?'—':fnum(o.imp)}</div><div class="f"><i>${m[2]}</i><span><b>${m[1]}</b></span></div><div class="vistos"><span title="${o.sd?'Sin datos este mes':'Presentado'}">${o.pres||o.sd?VISTO_OK:VISTO_KO}</span><span title="${o.sd?'Sin datos este mes':'Coincide con la contabilidad'}">${o.sd?VISTO_OK:o.coin===null?(o.pres?VISTO_NA:VISTO_KO):o.coin?VISTO_OK:VISTO_KO}</span></div></div>`};
+ return `<div class="c on" data-mod="${m[2]}"><h3>${m[0]}</h3><div class="imp"${o.sd?' style="color:#188038;font-size:22px"':''}>${o.sd?'Sin datos':o.imp===null?'—':fnum(o.imp)}</div><div class="f"><i>${m[2]}</i><span><b>${m[1]}</b></span></div><div class="vistos"><span title="${o.sd?'Sin datos este mes':'Presentado'}">${o.pres||o.sd?VISTO_OK:VISTO_KO}</span><span title="${o.sd?'Sin datos este mes':'Coincide con la contabilidad'}">${o.sd?VISTO_OK:o.coin===null?(o.pres?VISTO_NA:VISTO_KO):o.coin?VISTO_OK:VISTO_KO}</span></div></div>`};
 // ejercicios que tienen algo: libros de IVA, modelos presentados de la empresa y el ejercicio activo
 function ejsConDatos(incl=true){const e=empActiva(),S=new Set(incl?[+A.ejercicio,new Date().getFullYear()]:[]);
  for(const k of ['E','R'])for(const l of (LIBS[k]||[])){const y=+String(l.fecha).slice(0,4);if(y>1990&&y<2100)S.add(y)}
