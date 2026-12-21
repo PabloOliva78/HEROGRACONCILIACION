@@ -609,7 +609,7 @@ function controlLibro(lib,sen){
  lib.forEach((l,i)=>{
   const c=CAT[l.codigo],nif=limpiaNif(l.nif),pais=/^[A-Z]{2}/.test(nif)&&!esNifEs(nif)?nif.slice(0,2):'ES',base=l.base||0,cuota=l.cuota||0,pct=l.pct||0;
   // R1 código reconocido
-  if(!c){const ex=l.codigo==='S.UE.EX'?' El modelo 303 declara estas adquisiciones intracomunitarias con IVA (autorrepercutido): corrige el código a S.UE.RD / S.UE.NR con su cuota o el 303 no cuadra.':/^S\./.test(l.codigo||'')&&sen==='E'?' Es un código del libro soportado dentro del libro de clientes (repercutido): debe ser '+(l.codigo==='S.NC.NR'?'R.NC.NR':l.codigo==='S.NC.RD'?'R.NC.RD':l.codigo.replace(/^S\./,'R.'))+'. Mientras tanto el 303 lo cuenta como devengado.':'';add(i,'e','R1 Código',`«${l.codigo||'(vacío)'}» no está en el documento de códigos del ${sen==='E'?'repercutido':'soportado'}.${ex}`);return}
+  if(!c){const ex=l.codigo==='S.UE.EX'?(ueExDup(lib).has(l)?' Línea duplicada: la factura ya tiene su línea S.UE.NR / S.UE.RD con cuota. Quita esta línea S.UE.EX del libro (se puso por error); el 303 ya no la cuenta.':' No hay otra línea S.UE.NR / S.UE.RD de la misma factura: el modelo 303 la declara con IVA (autorrepercutido). Corrige el código a S.UE.RD / S.UE.NR con su cuota o el 303 no cuadra.'):/^S\./.test(l.codigo||'')&&sen==='E'?' Es un código del libro soportado dentro del libro de clientes (repercutido): debe ser '+(l.codigo==='S.NC.NR'?'R.NC.NR':l.codigo==='S.NC.RD'?'R.NC.RD':l.codigo.replace(/^S\./,'R.'))+'. Mientras tanto el 303 lo cuenta como devengado.':'';add(i,'e','R1 Código',`«${l.codigo||'(vacío)'}» no está en el documento de códigos del ${sen==='E'?'repercutido':'soportado'}.${ex}`);return}
   const [pctEsp,gr]=c,esRT=sen==='E'?gr==='RT':/^R1/.test(gr),esAU=sen==='E'&&gr==='AU';
   const esUE=sen==='R'&&/^S\.UE\./.test(l.codigo),esDUA=sen==='R'&&gr==='DI';
   // R2 % acorde al código (los autorrepercutidos del repercutido pueden venir con el signo del soportado)
@@ -1273,6 +1273,12 @@ function calc303sii(emp,ej,per,corte){
 }
 // Modelo 303 desde los LIBROS repercutido (LIBS.E) y soportado (LIBS.R). El SII solo sirve para comprobar que cuadra.
 const isoF=f=>{f=String(f||'');let m=f.match(/^(\d{4})-(\d{2})-(\d{2})/);if(m)return m[0];m=f.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})/);return m?`${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`:''};
+const UEEX_DUP=new WeakMap();
+function ueExDup(lib){let s=UEEX_DUP.get(lib);if(s)return s;s=new Set();const m={};
+ for(const l of lib){if(/^S\.UE\.(NR|RD)$/.test(l.codigo)&&+l.cuota)(m[l.nif]=m[l.nif]||[]).push(l)}
+ for(const l of lib){if(l.codigo!=='S.UE.EX')continue;const f=Date.parse(l.fecha);
+  if((m[l.nif]||[]).some(y=>Math.abs(Math.abs(+y.base)-Math.abs(+l.base))<.02&&Math.abs(Date.parse(y.fecha)-f)<40*864e5))s.add(l)}
+ UEEX_DUP.set(lib,s);return s}
 function calc303(emp,ej,per,corte){
  const meses=meses303(per),R={},add=(k,doc,b,q)=>{const o=R[k]??(R[k]={b:0,q:0,docs:new Map()});o.b+=b;o.q+=q;const d=o.docs.get(doc)??o.docs.set(doc,{b:0,q:0}).get(doc);d.b+=b;d.q+=q};
  const ok=l=>{const f=isoF(l.fecha);return f&&+f.slice(0,4)===ej&&meses.includes(+f.slice(5,7))&&(!corte||f<=corte)};
@@ -1284,7 +1290,7 @@ function calc303(emp,ej,per,corte){
   else if(g==='NS'&&c!=='R.NAC.NS')add('c120',d,b,0);
   /* los autorrepercutidos (AU) se toman de su línea gemela del soportado, que es la que siempre está en el libro */}
  // IVA deducible: libro soportado
- for(const l of LIBS.R||[]){if(!ok(l))continue;const c=String(l.codigo||''),cat=CAT_R[c];if(!cat){if(c==='S.UE.EX'){const bb=+l.base||0;add('c12',l.factura,bb,0);add('c36',l.factura,bb,0)}continue}const g=cat[1],b=+l.base||0,q0=+l.cuota||0,d=l.factura;
+ for(const l of LIBS.R||[]){if(!ok(l))continue;const c=String(l.codigo||''),cat=CAT_R[c];if(!cat){if(c==='S.UE.EX'&&!ueExDup(LIBS.R).has(l)){const bb=+l.base||0;add('c12',l.factura,bb,0);add('c36',l.factura,bb,0)}continue}const g=cat[1],b=+l.base||0,q0=+l.cuota||0,d=l.factura;
   if(/^R1/.test(g)||g==='NS'||(g==='EX'&&!/^S\.UE\./.test(c)))continue;
   const sg=b<0?-1:1,q=sg*Math.abs(q0);if(!q&&!cat[0])continue;
   if(sg<0){add('c40',d,b,q);continue}
