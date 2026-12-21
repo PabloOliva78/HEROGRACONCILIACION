@@ -609,7 +609,7 @@ function controlLibro(lib,sen){
  lib.forEach((l,i)=>{
   const c=CAT[l.codigo],nif=limpiaNif(l.nif),pais=/^[A-Z]{2}/.test(nif)&&!esNifEs(nif)?nif.slice(0,2):'ES',base=l.base||0,cuota=l.cuota||0,pct=l.pct||0;
   // R1 código reconocido
-  if(!c){const ex=l.codigo==='S.UE.EX'?' El modelo 303 declara estas adquisiciones intracomunitarias con IVA (autorrepercutido): corrige el código a S.UE.RD / S.UE.NR con su cuota o el 303 no cuadra.':/^S\./.test(l.codigo||'')&&sen==='E'?' Es un código del libro soportado dentro del libro de clientes: revisa en qué libro debe ir la factura.':'';add(i,'e','R1 Código',`«${l.codigo||'(vacío)'}» no está en el documento de códigos del ${sen==='E'?'repercutido':'soportado'}.${ex}`);return}
+  if(!c){const ex=l.codigo==='S.UE.EX'?' El modelo 303 declara estas adquisiciones intracomunitarias con IVA (autorrepercutido): corrige el código a S.UE.RD / S.UE.NR con su cuota o el 303 no cuadra.':/^S\./.test(l.codigo||'')&&sen==='E'?' Es un código del libro soportado dentro del libro de clientes (repercutido): debe ser '+(l.codigo==='S.NC.NR'?'R.NC.NR':l.codigo==='S.NC.RD'?'R.NC.RD':l.codigo.replace(/^S\./,'R.'))+'. Mientras tanto el 303 lo cuenta como devengado.':'';add(i,'e','R1 Código',`«${l.codigo||'(vacío)'}» no está en el documento de códigos del ${sen==='E'?'repercutido':'soportado'}.${ex}`);return}
   const [pctEsp,gr]=c,esRT=sen==='E'?gr==='RT':/^R1/.test(gr),esAU=sen==='E'&&gr==='AU';
   const esUE=sen==='R'&&/^S\.UE\./.test(l.codigo),esDUA=sen==='R'&&gr==='DI';
   // R2 % acorde al código (los autorrepercutidos del repercutido pueden venir con el signo del soportado)
