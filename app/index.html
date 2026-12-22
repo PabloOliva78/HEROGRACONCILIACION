@@ -91,6 +91,7 @@ tr.gr td{background:#eaf2ff;color:var(--mu);font-size:11px;text-transform:upperc
 tr.tt td{font-weight:700;color:var(--ac);padding:4px 6px}
 @media(max-width:900px){.ctlg{grid-template-columns:1fr}}
 table.ajus{width:max-content;min-width:100%}
+#plib table.ajus{min-width:0}
 table.ajus td,table.ajus th{white-space:nowrap;position:relative}
 table.ajus td{height:32px}
 table.ajus .sz{display:block;visibility:hidden;height:0;overflow:hidden;white-space:pre;padding:0 2px;font-size:12.5px}
@@ -737,13 +738,13 @@ function pintaCtl(f){
  <div class="tw2"><table><thead><tr><th></th><th>Regla</th><th>Factura</th><th>NIF</th><th>Detalle</th></tr></thead><tbody>${lis||'<tr><td colspan="5">Todo correcto</td></tr>'}${vis.length>1000?`<tr><td colspan="5">… y ${vis.length-1000} más</td></tr>`:''}</tbody></table></div></div></div>`;
 }
 function tabla(){
- const f=lineas(),ej=A.ejercicio;
+ const f=lineas(),ej=A.ejercicio,LBLIB=SEN==='E'?'Repercutido':'Soportado';
  const sr=f.filter(([l])=>!/^(R\.)?I\./.test(l.codigo)),sum=k=>rr(sr.reduce((a,[l])=>a+l[k],0));
- const filas=f.slice(0,LIM).map(([l,i])=>`<tr data-r="${i}" class="${ISS.get(i)==='e'?'er':ISS.get(i)==='a'?'av':''}">${COLS.map(([k,,c])=>`<td class="${c||''}"><span class="sz">${esc(val(l,k))}</span><input data-e="${i}|${k}" value="${esc(val(l,k))}" readonly tabindex="-1"></td>`).join('')}${(SEN==='E'||SEN==='R')?`<td>${paisLin(l.nif,l.nombre)}</td>`:''}<td><button class="pill" data-fac="${i}" title="${SEN==='E'?'Abrir esta factura en D365':'Abrir esta factura en Esker'}">${SEN==='E'?'D365':'Esker'}</button> <button class="pill" data-del="${i}">✕ línea</button></td></tr>`).join('');
- const nv=NV?`<tr class="nv">${[['fecha','dd/mm/aaaa'],['','' ],['','' ],['factura','nº factura'],['nif','NIF'],['nombre','nombre'],['codigo','código'],['base','base','n'],['pct','% IVA','n'],['cuota','cuota (auto)','n']].map(([k,p,c])=>k?`<td class="${c||''}"><input data-nv="${k}" placeholder="${p}" value="${esc(NV[k]??'')}"></td>`:'<td></td>').join('')}${(SEN==='E'||SEN==='R')?'<td></td>':''}<td><button class="pill" data-nvok>✔ Añadir</button> <button class="pill" data-nvx>✕</button></td></tr>`:'';
- const tot=f.length?`<tr class="tot"><td colspan="7">Total (sin retenciones)</td><td class="n">${fnum(sum('base'))}</td><td></td><td class="n">${fnum(sum('cuota'))}</td>${(SEN==='E'||SEN==='R')?'<td></td>':''}<td></td></tr>`:'';
- const mas=f.length>LIM?`<tr><td colspan="12" style="text-align:center;padding:10px">Se muestran ${LIM} de ${f.length}. <button class="pill" data-mas>Mostrar 500 más</button> <button class="pill" data-mas="all">Todas</button></td></tr>`:'';
- return{n:new Set(f.map(([l])=>l.factura)).size,html:`<table class="ajus"><thead><tr>${COLS.map(([,t,c])=>`<th class="${c||''}">${t}</th>`).join('')}${(SEN==='E'||SEN==='R')?'<th>País</th>':''}<th></th></tr></thead><tbody>${nv}${filas}${mas}${tot}</tbody></table>`};
+ const filas=f.slice(0,LIM).map(([l,i])=>`<tr data-r="${i}" class="${ISS.get(i)==='e'?'er':ISS.get(i)==='a'?'av':''}"><td>${LBLIB}</td>${COLS.map(([k,,c])=>`<td class="${c||''}"><span class="sz">${esc(val(l,k))}</span><input data-e="${i}|${k}" value="${esc(val(l,k))}" readonly tabindex="-1"></td>`).join('')}${(SEN==='E'||SEN==='R')?`<td>${paisLin(l.nif,l.nombre)}</td>`:''}<td><button class="pill" data-fac="${i}" title="${SEN==='E'?'Abrir esta factura en D365':'Abrir esta factura en Esker'}">${SEN==='E'?'D365':'Esker'}</button> <button class="pill" data-del="${i}">✕ línea</button></td></tr>`).join('');
+ const nv=NV?`<tr class="nv"><td></td>${[['fecha','dd/mm/aaaa'],['','' ],['','' ],['factura','nº factura'],['nif','NIF'],['nombre','nombre'],['codigo','código'],['base','base','n'],['pct','% IVA','n'],['cuota','cuota (auto)','n']].map(([k,p,c])=>k?`<td class="${c||''}"><input data-nv="${k}" placeholder="${p}" value="${esc(NV[k]??'')}"></td>`:'<td></td>').join('')}${(SEN==='E'||SEN==='R')?'<td></td>':''}<td><button class="pill" data-nvok>✔ Añadir</button> <button class="pill" data-nvx>✕</button></td></tr>`:'';
+ const tot=f.length?`<tr class="tot"><td colspan="8">Total (sin retenciones)</td><td class="n">${fnum(sum('base'))}</td><td></td><td class="n">${fnum(sum('cuota'))}</td>${(SEN==='E'||SEN==='R')?'<td></td>':''}<td></td></tr>`:'';
+ const mas=f.length>LIM?`<tr><td colspan="13" style="text-align:center;padding:10px">Se muestran ${LIM} de ${f.length}. <button class="pill" data-mas>Mostrar 500 más</button> <button class="pill" data-mas="all">Todas</button></td></tr>`:'';
+ return{n:new Set(f.map(([l])=>l.factura)).size,html:`<table class="ajus"><thead><tr><th>Libro</th>${COLS.map(([,t,c])=>`<th class="${c||''}">${t}</th>`).join('')}${(SEN==='E'||SEN==='R')?'<th>País</th>':''}<th></th></tr></thead><tbody>${nv}${filas}${mas}${tot}</tbody></table>`};
 }
 // Libro de proveedores: a las lineas S.UE.EX sin pareja (S.UE.NR / S.UE.RD con cuota) se les pone el IVA y el codigo que tienen en el SII recibidas.
 // Solo si la factura esta en el SII con el mismo NIF y numero (o, si no, con el mismo NIF e importe y sin que ese registro sea de otra factura del libro) y con un unico tipo: 21 % -> S.UE.NR, 10 % -> S.UE.RD, 4 % -> S.UE.SR.
