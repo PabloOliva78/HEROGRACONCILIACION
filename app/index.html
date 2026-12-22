@@ -234,7 +234,7 @@ table.mov td:first-child input{min-width:92px}table.mov td:nth-child(2) input{mi
 <body>
 <div class="glow"></div>
 <div id="toast" style="display:none;position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:50;background:#d63b3b;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px"></div>
-<header><div class="logo">CONCILIACIÓN FISCAL - CONTABLE <small id="appver" style="font-weight:600;font-size:11px;opacity:.7;margin-left:8px;letter-spacing:0" title="Versión de la app">v1.0.190</small></div><div class="mid" id="mid"></div><div class="lang" id="empsel"></div></header>
+<header><div class="logo">CONCILIACIÓN FISCAL - CONTABLE <small id="appver" style="font-weight:600;font-size:11px;opacity:.7;margin-left:8px;letter-spacing:0" title="Versión de la app">v1.0.192</small></div><div class="mid" id="mid"></div><div class="lang" id="empsel"></div></header>
 <button class="back" id="back" title="Volver" aria-label="Volver">←</button>
 <div class="stage" id="stage"><div class="wall" id="wall"></div></div>
 
@@ -273,7 +273,7 @@ let _src=null;try{_src=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(SRV_S&&SRV_S.datos){ // el servidor tiene datos: se usan salvo que los de este navegador sean más recientes
  let usaSrv=!_src||SRV_S.actualizado>=SRV_LS0;
  if(_src&&!SRV_LS0)usaSrv=confirm('El servidor local ya tiene datos guardados y este navegador tiene otros distintos.\n\nAceptar = usar los del servidor (los de este navegador se sustituyen).\nCancelar = quedarse con los de este navegador y subirlos al servidor (el servidor guarda antes una copia).');
- if(usaSrv){_src=SRV_S.datos;SRV_FROM=true;try{for(const [em,B] of Object.entries(SRV_S.datos.libs||{}))for(const [lb,fl] of Object.entries(B||{}))SRV_H[em+'\u0000'+lb]=srvHash(JSON.stringify(fl))}catch(_){}}}
+ if(usaSrv){_src=SRV_S.datos;SRV_FROM=true;try{localStorage.removeItem(KEY)}catch(_){}try{for(const [em,B] of Object.entries(SRV_S.datos.libs||{}))for(const [lb,fl] of Object.entries(B||{}))SRV_H[em+'\u0000'+lb]=srvHash(JSON.stringify(fl))}catch(_){}}}
 try{const d=_d=_src;if(d&&d.ajustes)A=Object.assign(A,d.ajustes);if(d&&Array.isArray(d.emp))EMP=d.emp;if(d&&d.empa)EMPA=d.empa;if(d&&d.libs&&typeof d.libs==='object')LIBALL=d.libs}catch(e){}
 if(!EMP.length&&A.empresa){EMP.push({id:'e'+Date.now(),nombre:A.empresa,nif:A.nif||''});EMPA=EMP[0].id}
 // versión anterior: un solo par de libros → pasan a la empresa activa (o a «sin empresa»)
@@ -284,8 +284,8 @@ LIBS=LIBALL[claveEmp()]||(LIBALL[claveEmp()]={E:[],R:[]});LIBS.E??=[];LIBS.R??=[
 for(const B of Object.values(LIBALL))for(const L of [B.E||[],B.R||[]])for(const l of L)if(esRetC(l.codigo)&&!l.sc){l.cuota=l.cuota?-l.cuota:0;l.sc=1}
 const estadoTxt=()=>JSON.stringify({ajustes:A,libs:(LIBALL[claveEmp()]=LIBS,LIBALL),emp:EMP,empa:EMPA});
 var CLC=null;
-const save=()=>{CLC=null;let txt;try{txt=estadoTxt()}catch(e){return}
- let lsOk=true;try{localStorage.setItem(KEY,txt)}catch(e){lsOk=false}
+const save=()=>{if(CLC)CLC.s=1;let txt;try{txt=estadoTxt()}catch(e){return}
+ let lsOk=true;if(SRV_S)lsOk=false;else try{localStorage.setItem(KEY,txt)}catch(e){lsOk=false} // con el servidor encendido, los datos van SOLO a la base SQLite (el navegador no guarda copia)
  try{bkTick()}catch(_){}
  srvTick(lsOk);
  if(!lsOk&&!(SRV&&SRV.ok)){const t=document.getElementById('toast');if(t){t.textContent='No se pudo guardar: el almacenamiento del navegador está lleno. Enciende el servidor local (Iniciar servidor Conta.bat) para guardar en la base de datos, o quita libros que no uses.';t.style.display='block';setTimeout(()=>t.style.display='none',9000)}}};
@@ -786,8 +786,12 @@ function pintaLib(){
 }
 function opcFiltros(){for(const k of ["factura","nif","nombre","fecha","codigo"]){const dl=document.getElementById("dl_"+k);if(!dl)continue;const s=new Set();for(const [l] of lineas(true,k)){const v=k==="fecha"?fmt(l.fecha):String(l[k]??"").trim();if(v)s.add(v);if(s.size>3000)break}
   dl.innerHTML=[...s].sort((a,b)=>a.localeCompare(b,"es",{numeric:true})).slice(0,1500).map(v=>`<option value="${esc(v)}"></option>`).join("")}}
-function ctlCache(){const k=LIB.length+"|"+SEN+"|"+A.ejercicio;if(CLC&&CLC.lib===LIB&&CLC.k===k)return CLC.r;const r=controlLibro(LIB,SEN);CLC={lib:LIB,k,r};return r}
-function pintaTabla(){ALLISS=ctlCache();opcFiltros();pintaCtl(lineas(true));const t=tabla();document.getElementById('tw').innerHTML=LIB.length||NV?t.html:`<p style="padding:18px;color:var(--mu)">Sin datos: carga el libro de IVA ${SEN==='E'?'repercutido':'soportado'}.</p>`;document.getElementById('cuenta').textContent=t.n+' facturas'}
+var CLT=0;
+// El control de reglas se calcula una vez y se guarda. Tras editar una linea no se recalcula al momento (tarda): se enseña el anterior y se actualiza solo cuando dejas de editar.
+function ctlCache(dif){const k=LIB.length+"|"+SEN+"|"+A.ejercicio;
+ if(CLC&&CLC.lib===LIB&&CLC.k===k){if(!CLC.s)return CLC.r;if(dif){clearTimeout(CLT);CLT=setTimeout(()=>{CLC=null;try{if(document.getElementById("plib").classList.contains("show")&&!DET)pintaTabla()}catch(_){}},2500);return CLC.r}}
+ const r=controlLibro(LIB,SEN);CLC={lib:LIB,k,r,s:0};return r}
+function pintaTabla(){ALLISS=ctlCache(true);opcFiltros();pintaCtl(lineas(true));const t=tabla();document.getElementById('tw').innerHTML=LIB.length||NV?t.html:`<p style="padding:18px;color:var(--mu)">Sin datos: carga el libro de IVA ${SEN==='E'?'repercutido':'soportado'}.</p>`;document.getElementById('cuenta').textContent=t.n+' facturas'}
 const TITULO={E:'Libro IVA repercutido · facturas de clientes',R:'Libro IVA soportado · facturas de proveedores'};
 function abrirLib(nombre){document.getElementById('back').style.opacity=1;
  SEN=/proveedor|soportado/i.test(nombre||'')?'R':'E';LIB=LIBS[SEN];
@@ -861,7 +865,7 @@ const num=v=>String(v??'').replace('.',',');
 function abrirDet(i){const l=LIB[i];if(!l)return;DET={lines:LIB.filter(x=>x.factura===l.factura&&x.nif===l.nif),msg:''};pintaDet();pdet.classList.add('show');document.getElementById('back').style.opacity=1}
 function cerrarDet(){pdet.classList.remove('show');DET=null;pintaTabla();document.getElementById('back').style.opacity=1}
 function pintaInc(){
- const L=DET.lines,iss=ctlCache().filter(x=>L.includes(LIB[x.i]));
+ const L=DET.lines,iss=ctlCache(true).filter(x=>L.includes(LIB[x.i]));
  document.getElementById('detinc').innerHTML=iss.length?`<table class="dl"><tbody>${iss.map(x=>`<tr class="${x.sev==='e'?'er':'av'}"><td>${x.sev==='e'?'Error':'Aviso'}</td><td>${x.r}</td><td>${esc(x.t)}</td></tr>`).join('')}</tbody></table>`:'<p class="msg">Sin incidencias en esta factura.</p>';
  document.getElementById('dettot').textContent=`Base ${fnum(rr(L.reduce((a,l)=>a+l.base,0)))} · Cuota ${fnum(rr(L.reduce((a,l)=>a+l.cuota,0)))}`;
 }
