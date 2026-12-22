@@ -275,7 +275,8 @@ LIBS=LIBALL[claveEmp()]||(LIBALL[claveEmp()]={E:[],R:[]});LIBS.E??=[];LIBS.R??=[
 // datos guardados antes: las retenciones se pasan una sola vez al signo cambiado (marca sc)
 for(const B of Object.values(LIBALL))for(const L of [B.E||[],B.R||[]])for(const l of L)if(esRetC(l.codigo)&&!l.sc){l.cuota=l.cuota?-l.cuota:0;l.sc=1}
 const estadoTxt=()=>JSON.stringify({ajustes:A,libs:(LIBALL[claveEmp()]=LIBS,LIBALL),emp:EMP,empa:EMPA});
-const save=()=>{let txt;try{txt=estadoTxt()}catch(e){return}
+var CLC=null;
+const save=()=>{CLC=null;let txt;try{txt=estadoTxt()}catch(e){return}
  let lsOk=true;try{localStorage.setItem(KEY,txt)}catch(e){lsOk=false}
  try{bkTick()}catch(_){}
  srvTick(lsOk);
@@ -548,7 +549,7 @@ function rango(ej,p){
  return{d:`${ej}-01-01`,h:`${ej}-12-31`};
 }
 const sinAc=s=>sinT(s).replace(/\s+/g,' ');
-let P='',F={factura:'',nif:'',nombre:'',fecha:'',codigo:'',base:'',cuota:''},LIM=5000,NV=null,MSG=['',0];
+let P='',F={factura:'',nif:'',nombre:'',fecha:'',codigo:'',base:'',cuota:''},LIM=300,NV=null,MSG=['',0];
 function buscaNum(v,q){q=String(q).trim();if(!/^[-+]?[\d.,\s€]+$/.test(q)||!/\d/.test(q))return false;const n=parseES(q);if(isNaN(n))return false;return/^[-+]/.test(q)?Math.abs(v-n)<.006:Math.abs(Math.abs(v)-Math.abs(n))<.006}
 function lineas(sinRegla,xk){
  const r=rango(A.ejercicio,P);let f=LIB.map((l,i)=>[l,i]).filter(([l])=>l.fecha>=r.d&&l.fecha<=r.h);
@@ -773,11 +774,12 @@ function pintaLib(){
 }
 function opcFiltros(){for(const k of ["factura","nif","nombre","fecha","codigo"]){const dl=document.getElementById("dl_"+k);if(!dl)continue;const s=new Set();for(const [l] of lineas(true,k)){const v=k==="fecha"?fmt(l.fecha):String(l[k]??"").trim();if(v)s.add(v);if(s.size>3000)break}
   dl.innerHTML=[...s].sort((a,b)=>a.localeCompare(b,"es",{numeric:true})).slice(0,1500).map(v=>`<option value="${esc(v)}"></option>`).join("")}}
-function pintaTabla(){ALLISS=controlLibro(LIB,SEN);opcFiltros();pintaCtl(lineas(true));const t=tabla();document.getElementById('tw').innerHTML=LIB.length||NV?t.html:`<p style="padding:18px;color:var(--mu)">Sin datos: carga el libro de IVA ${SEN==='E'?'repercutido':'soportado'}.</p>`;document.getElementById('cuenta').textContent=t.n+' facturas'}
+function ctlCache(){const k=LIB.length+"|"+SEN+"|"+A.ejercicio;if(CLC&&CLC.lib===LIB&&CLC.k===k)return CLC.r;const r=controlLibro(LIB,SEN);CLC={lib:LIB,k,r};return r}
+function pintaTabla(){ALLISS=ctlCache();opcFiltros();pintaCtl(lineas(true));const t=tabla();document.getElementById('tw').innerHTML=LIB.length||NV?t.html:`<p style="padding:18px;color:var(--mu)">Sin datos: carga el libro de IVA ${SEN==='E'?'repercutido':'soportado'}.</p>`;document.getElementById('cuenta').textContent=t.n+' facturas'}
 const TITULO={E:'Libro IVA repercutido · facturas de clientes',R:'Libro IVA soportado · facturas de proveedores'};
 function abrirLib(nombre){document.getElementById('back').style.opacity=1;
  SEN=/proveedor|soportado/i.test(nombre||'')?'R':'E';LIB=LIBS[SEN];
- P='';F={factura:'',nif:'',nombre:'',fecha:'',codigo:'',base:'',cuota:''};LIM=5000;NV=null;MSG=['',0];RSEL='';CTRL=false;
+ P='';F={factura:'',nif:'',nombre:'',fecha:'',codigo:'',base:'',cuota:''};LIM=300;NV=null;MSG=['',0];RSEL='';CTRL=false;
  document.getElementById('libt').textContent=(/cliente|proveedor/i.test(nombre||'')?TITULO[SEN]:(SEN==='E'?'Libro IVA repercutido':'Libro IVA soportado'))+(empActiva()?' · '+empActiva().nombre:'');
  if(!empActiva())MSG=['Sin empresa activa: crea una en Configuración → Crear empresa para que cada empresa tenga sus propios libros.',0];
  pintaLib();document.getElementById('plib').classList.add('show')}
@@ -790,7 +792,7 @@ document.addEventListener('click',ev=>{const t=ev.target;if(!t||!t.closest||!t.c
  if(SEN!=='E'){window.open(ESKER_URL+'#hgfac='+encodeURIComponent(n),'esker');return}
  // cliente: D365 filtra la factura y abre su vista previa con la extension de Chrome, el servicio local o el enlace d365:// (como en ContaGestion)
  const enlace=()=>{const a=Object.assign(document.createElement('a'),{href:'d365://fac/'+encodeURIComponent(n)+'?cmp='+encodeURIComponent(cmp)});document.body.appendChild(a);a.click();a.remove()};
- const servicio=()=>fetch('http://127.0.0.1:47831/abrir?tipo=fac&c='+encodeURIComponent(n)+'&cmp='+encodeURIComponent(cmp)).then(r=>{if(!r.ok)throw 0}).catch(enlace);
+ const servicio=()=>fetch('http://127.0.0.1:47831/abrir?tipo=fac&c='+encodeURIComponent(n)+'&cmp='+encodeURIComponent(cmp),{signal:AbortSignal.timeout(1200)}).then(r=>{if(!r.ok)throw 0}).catch(enlace);
  new Promise(ok=>{try{if(!window.chrome||!chrome.runtime||!chrome.runtime.sendMessage)return ok(false);chrome.runtime.sendMessage('fndcidhkaoadpaceikbelbnbobhdnnaj',{tipo:'fac',num:n,cmp},r=>{void chrome.runtime.lastError;ok(!!(r&&r.ok))})}catch(_){ok(false)}}).then(h=>{if(!h)servicio()})});
 function cerrarLib(){document.getElementById('plib').classList.remove('show');document.getElementById('plib').style.zIndex='';RETORNO=false;document.getElementById('back').style.opacity=VISTA<0?.3:1}
 async function cargar(f){progIni(3);await progPaso(0);
@@ -812,7 +814,7 @@ pl.addEventListener('click',e=>{const t=e.target;
  if(t===pl||t.id==='cerrarlib')return cerrarLib();
  if(t.closest('#drop'))return document.getElementById('file').click();
  if(t.id==='ctrl'){CTRL=!CTRL;if(!CTRL)RSEL='';return pintaTabla()}
- if(t.dataset.rs!==undefined){RSEL=RSEL===t.dataset.rs?'':t.dataset.rs;LIM=5000;return pintaTabla()}
+ if(t.dataset.rs!==undefined){RSEL=RSEL===t.dataset.rs?'':t.dataset.rs;LIM=300;return pintaTabla()}
  if(t.id==='fixs'){const n=corregirSignos();MSG=[`${n} líneas con los signos corregidos.`,0];return pintaLib()}
  if(t.id==='nvb'){NV={fecha:'',factura:'',nif:'',nombre:'',codigo:'',base:'',pct:'21',cuota:''};return pintaTabla()}
  if(t.dataset.nvx!==undefined){NV=null;return pintaTabla()}
@@ -825,10 +827,10 @@ pl.addEventListener('click',e=>{const t=e.target;
  if(t.dataset.del!==undefined){if(confirm('¿Quitar esta línea?')){LIB.splice(+t.dataset.del,1);save();pintaTabla()}return}
  if(t.dataset.mas!==undefined){LIM=t.dataset.mas==='all'?1e9:LIM+500;pintaTabla()}
 });
-pl.addEventListener('input',e=>{const t=e.target;if(t.dataset.f){F[t.dataset.f]=t.value;LIM=5000;pintaTabla()}if(t.dataset.nv)NV[t.dataset.nv]=t.value});
+pl.addEventListener('input',e=>{const t=e.target;if(t.dataset.f){F[t.dataset.f]=t.value;LIM=300;pintaTabla()}if(t.dataset.nv)NV[t.dataset.nv]=t.value});
 pl.addEventListener('change',e=>{const t=e.target;
- if(t.id==='libej'){A.ejercicio=+t.value;P='';LIM=5000;save();return pintaLib()}
- if(t.id==='per'){P=t.value;LIM=5000;pintaTabla()}
+ if(t.id==='libej'){A.ejercicio=+t.value;P='';LIM=300;save();return pintaLib()}
+ if(t.id==='per'){P=t.value;LIM=300;pintaTabla()}
  if(t.id==='file'&&t.files.length)LOTES.lib(archivosDe(t));
  if(t.dataset.e){const[i,k]=t.dataset.e.split('|'),l=LIB[+i];let v=t.value;
   if(k==='fecha'||k==='ff'){const x=fIso(v);if(!x){t.value=fmt(l[k]);return}l[k]=x}
