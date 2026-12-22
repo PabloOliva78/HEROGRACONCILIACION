@@ -549,17 +549,17 @@ function rango(ej,p){
 const sinAc=s=>sinT(s).replace(/\s+/g,' ');
 let P='',F={factura:'',nif:'',nombre:'',fecha:'',codigo:'',base:'',cuota:''},LIM=5000,NV=null,MSG=['',0];
 function buscaNum(v,q){q=String(q).trim();if(!/^[-+]?[\d.,\s€]+$/.test(q)||!/\d/.test(q))return false;const n=parseES(q);if(isNaN(n))return false;return/^[-+]/.test(q)?Math.abs(v-n)<.006:Math.abs(Math.abs(v)-Math.abs(n))<.006}
-function lineas(sinRegla){
+function lineas(sinRegla,xk){
  const r=rango(A.ejercicio,P);let f=LIB.map((l,i)=>[l,i]).filter(([l])=>l.fecha>=r.d&&l.fecha<=r.h);
  const U=s=>String(s??'').toUpperCase().replace(/\s/g,'');
- if(F.factura.trim()){const q=sinAc(F.factura).replace(/\s/g,'');f=f.filter(([l])=>sinAc(l.factura).replace(/\s/g,'').includes(q))}
- if(F.nif.trim()){const q=U(F.nif);f=f.filter(([l])=>U(l.nif).includes(q))}
- if(F.nombre.trim()){const q=sinAc(F.nombre);f=f.filter(([l])=>sinAc(l.nombre).includes(q))}
- if(F.codigo.trim()){const q=U(F.codigo);f=f.filter(([l])=>U(l.codigo).includes(q))}
- if(F.fecha.trim()){const q=F.fecha.trim();f=f.filter(([l])=>l.fecha.includes(q)||fmt(l.fecha).includes(q))}
- if(F.base.trim())f=f.filter(([l])=>buscaNum(l.base,F.base));
- if(F.cuota.trim())f=f.filter(([l])=>buscaNum(l.cuota,F.cuota));
- if(RSEL&&CTRL&&!sinRegla){const q=new Set(ALLISS.filter(x=>x.r===RSEL).map(x=>x.i));f=f.filter(([,k])=>q.has(k))}
+ if(xk!=="factura"&&F.factura.trim()){const q=sinAc(F.factura).replace(/\s/g,'');f=f.filter(([l])=>sinAc(l.factura).replace(/\s/g,'').includes(q))}
+ if(xk!=="nif"&&F.nif.trim()){const q=U(F.nif);f=f.filter(([l])=>U(l.nif).includes(q))}
+ if(xk!=="nombre"&&F.nombre.trim()){const q=sinAc(F.nombre);f=f.filter(([l])=>sinAc(l.nombre).includes(q))}
+ if(xk!=="codigo"&&F.codigo.trim()){const q=U(F.codigo);f=f.filter(([l])=>U(l.codigo).includes(q))}
+ if(xk!=="fecha"&&F.fecha.trim()){const q=F.fecha.trim();f=f.filter(([l])=>l.fecha.includes(q)||fmt(l.fecha).includes(q))}
+ if(xk!=="base"&&F.base.trim())f=f.filter(([l])=>buscaNum(l.base,F.base));
+ if(xk!=="cuota"&&F.cuota.trim())f=f.filter(([l])=>buscaNum(l.cuota,F.cuota));
+ if(RSEL&&CTRL&&!sinRegla&&!xk){const q=new Set(ALLISS.filter(x=>x.r===RSEL).map(x=>x.i));f=f.filter(([,k])=>q.has(k))}
  return f;
 }
 const COLS=[['fecha','Fecha'],['asiento','Asiento'],['ff','Fecha factura'],['factura','Nº factura'],['nif','NIF'],['nombre','Nombre'],['codigo','Código'],['base','Base','n'],['pct','% IVA','n'],['cuota','Cuota','n']];
@@ -607,6 +607,11 @@ function cliMapa(e,k0){const l=e&&e[k0||'cli']&&e[k0||'cli'].l;if(!l)return null
  CLI_MAP.set(l,m);return m}
 // pais del cliente de una linea del libro: {p3:'PRT',p2:'PT'}, o null si el cliente no esta en los ficheros cargados
 const paisEf=(r,man)=>r[3]==='ESP'&&/^(35|38)\d{3}$/.test(String(r[6]).trim())&&!(man&&man[r[0]+'|3']!==undefined)?'ESPX':r[3];
+let P2P3=null;
+function paisLin(nif){const pc=paisCliente(nif,SEN==='E'?'cli':'prv');if(pc&&pc.p3)return esc(pc.p3);
+ const x=nkCli(nif);if(!x)return '';if(!P2P3){P2P3={EL:'GRC',XI:'GBR'};for(const k in PAIS3)if(k!=='ESPX'&&PAIS3[k]&&!P2P3[PAIS3[k]])P2P3[PAIS3[k]]=k}
+ const q=P2P3[x.slice(0,2)];const p=q&&/^[A-Z]{2}[A-Z0-9]/.test(x)&&/\d/.test(x.slice(2))?q:(/^[A-Z]?\d{7,8}[A-Z0-9]?$/.test(x)?'ESP':'');
+ return p?`<span style="color:#7a869a" title="Deducido del NIF (el cliente/proveedor no está en los ficheros cargados)">${p}</span>`:''}
 function paisCliente(nif,k0){const e=empActiva(),m=cliMapa(e,k0);if(!m)return null;const k=nkCli(nif),r=m.get(k)||m.get(k.slice(2));if(!r||!r[3])return null;const p3=paisEf(r,((e[k0||'cli']||{}).man));return{p3,p2:PAIS3[p3]||'??'}}
 // Composicion del NIF-IVA (VIES) por pais, segun el documento de la Oficina de Control Interno (datos del modelo 349): [longitudes del cuerpo, n=numerico / a=alfanumerico]. Belgica admite 10, Irlanda 8 o 9 y Republica Checa 8, 9 o 10 por la numeracion vigente.
 const FMT_NIF_UE={DE:[[9],'n'],AT:[[9],'a'],BE:[[9,10],'n'],BG:[[9,10],'n'],CY:[[9],'a'],DK:[[8],'n'],SI:[[8],'n'],EE:[[9],'n'],FI:[[8],'n'],FR:[[11],'a'],EL:[[9],'n'],GB:[[5,9,12],'a'],NL:[[12],'a'],HU:[[8],'n'],IT:[[11],'n'],IE:[[8,9],'a'],LV:[[11],'n'],LT:[[9,12],'n'],LU:[[8],'n'],MT:[[8],'n'],PL:[[10],'n'],PT:[[9],'n'],CZ:[[8,9,10],'n'],SK:[[9,10],'n'],SE:[[12],'n']};
@@ -730,7 +735,7 @@ function pintaCtl(f){
 function tabla(){
  const f=lineas(),ej=A.ejercicio;
  const sr=f.filter(([l])=>!/^(R\.)?I\./.test(l.codigo)),sum=k=>rr(sr.reduce((a,[l])=>a+l[k],0));
- const filas=f.slice(0,LIM).map(([l,i])=>`<tr data-r="${i}" class="${ISS.get(i)==='e'?'er':ISS.get(i)==='a'?'av':''}">${COLS.map(([k,,c])=>`<td class="${c||''}"><span class="sz">${esc(val(l,k))}</span><input data-e="${i}|${k}" value="${esc(val(l,k))}" readonly tabindex="-1"></td>`).join('')}${(SEN==='E'||SEN==='R')?`<td>${esc((paisCliente(l.nif,SEN==='E'?'cli':'prv')||{}).p3||'')}</td>`:''}<td><button class="pill" data-fac="${i}" title="${SEN==='E'?'Abrir esta factura en D365':'Abrir esta factura en Esker'}">${SEN==='E'?'D365':'Esker'}</button> <button class="pill" data-del="${i}">✕ línea</button></td></tr>`).join('');
+ const filas=f.slice(0,LIM).map(([l,i])=>`<tr data-r="${i}" class="${ISS.get(i)==='e'?'er':ISS.get(i)==='a'?'av':''}">${COLS.map(([k,,c])=>`<td class="${c||''}"><span class="sz">${esc(val(l,k))}</span><input data-e="${i}|${k}" value="${esc(val(l,k))}" readonly tabindex="-1"></td>`).join('')}${(SEN==='E'||SEN==='R')?`<td>${paisLin(l.nif)}</td>`:''}<td><button class="pill" data-fac="${i}" title="${SEN==='E'?'Abrir esta factura en D365':'Abrir esta factura en Esker'}">${SEN==='E'?'D365':'Esker'}</button> <button class="pill" data-del="${i}">✕ línea</button></td></tr>`).join('');
  const nv=NV?`<tr class="nv">${[['fecha','dd/mm/aaaa'],['','' ],['','' ],['factura','nº factura'],['nif','NIF'],['nombre','nombre'],['codigo','código'],['base','base','n'],['pct','% IVA','n'],['cuota','cuota (auto)','n']].map(([k,p,c])=>k?`<td class="${c||''}"><input data-nv="${k}" placeholder="${p}" value="${esc(NV[k]??'')}"></td>`:'<td></td>').join('')}${(SEN==='E'||SEN==='R')?'<td></td>':''}<td><button class="pill" data-nvok>✔ Añadir</button> <button class="pill" data-nvx>✕</button></td></tr>`:'';
  const tot=f.length?`<tr class="tot"><td colspan="7">Total (sin retenciones)</td><td class="n">${fnum(sum('base'))}</td><td></td><td class="n">${fnum(sum('cuota'))}</td>${(SEN==='E'||SEN==='R')?'<td></td>':''}<td></td></tr>`:'';
  const mas=f.length>LIM?`<tr><td colspan="12" style="text-align:center;padding:10px">Se muestran ${LIM} de ${f.length}. <button class="pill" data-mas>Mostrar 500 más</button> <button class="pill" data-mas="all">Todas</button></td></tr>`:'';
@@ -752,7 +757,7 @@ document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.clos
 function pintaLib(){
  const ej=A.ejercicio;
  const per=`<option value="">Todo el ejercicio ${ej}</option>`+MESES.map((m,i)=>{const v=String(i+1).padStart(2,'0');return`<option value="${v}"${P===v?' selected':''}>Periodo ${v} (${m}) ${ej}</option>`}).join('')+['1T','2T','3T','4T'].map(q=>`<option value="${q}"${P===q?' selected':''}>Trimestre ${q} ${ej}</option>`).join('');
- const fi=(k,p)=>`<input type="search" data-f="${k}" placeholder="${p}" value="${esc(F[k])}">`;
+ const fi=(k,p)=>`<input type="search" data-f="${k}" list="dl_${k}" autocomplete="off" placeholder="${p}" value="${esc(F[k])}"><datalist id="dl_${k}"></datalist>`;
  document.getElementById('libc').innerHTML=`
  <div class="drop" id="drop">Suelta aquí el libro de IVA ${SEN==='E'?'repercutido':'soportado'} <small>(Excel del ERP o CSV) o haz clic para elegirlo</small><input type="file" id="file" accept=".xlsx,.xls,.csv,.txt" hidden multiple></div>
  <p class="msg ${MSG[1]?'err':''}" id="msg">${esc(MSG[0])}</p>
@@ -763,7 +768,9 @@ function pintaLib(){
  <div id="ctl"></div><div class="tw" id="tw"></div>`;
  pintaTabla();
 }
-function pintaTabla(){ALLISS=controlLibro(LIB,SEN);pintaCtl(lineas(true));const t=tabla();document.getElementById('tw').innerHTML=LIB.length||NV?t.html:`<p style="padding:18px;color:var(--mu)">Sin datos: carga el libro de IVA ${SEN==='E'?'repercutido':'soportado'}.</p>`;document.getElementById('cuenta').textContent=t.n+' facturas'}
+function opcFiltros(){for(const k of ["factura","nif","nombre","fecha","codigo"]){const dl=document.getElementById("dl_"+k);if(!dl)continue;const s=new Set();for(const [l] of lineas(true,k)){const v=k==="fecha"?fmt(l.fecha):String(l[k]??"").trim();if(v)s.add(v);if(s.size>3000)break}
+  dl.innerHTML=[...s].sort((a,b)=>a.localeCompare(b,"es",{numeric:true})).slice(0,1500).map(v=>`<option value="${esc(v)}"></option>`).join("")}}
+function pintaTabla(){ALLISS=controlLibro(LIB,SEN);opcFiltros();pintaCtl(lineas(true));const t=tabla();document.getElementById('tw').innerHTML=LIB.length||NV?t.html:`<p style="padding:18px;color:var(--mu)">Sin datos: carga el libro de IVA ${SEN==='E'?'repercutido':'soportado'}.</p>`;document.getElementById('cuenta').textContent=t.n+' facturas'}
 const TITULO={E:'Libro facturas cliente',R:'Libro facturas proveedor'};
 function abrirLib(nombre){document.getElementById('back').style.opacity=1;
  SEN=/proveedor|soportado/i.test(nombre||'')?'R':'E';LIB=LIBS[SEN];
