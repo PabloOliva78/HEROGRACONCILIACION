@@ -60,6 +60,19 @@ const q = {
   podaCopias: db.prepare('DELETE FROM copias WHERE dia NOT IN (SELECT dia FROM copias ORDER BY dia DESC LIMIT ?)')
 };
 const meta = c => { const r = q.meta.get(c); return r ? r.valor : null; };
+// Cache en memoria de los libros (texto JSON tal cual esta en la base): leer 100 MB de la base en Drive tarda decenas de segundos, asi solo se hace una vez
+let CL = null;
+function cargaCache() { const m = new Map(); for (const r of q.libros.all()) m.set(r.empresa + '\u0000' + r.libro, r.datos); CL = m; }
+function cset(k, t) { if (CL) { if (t === null) CL.delete(k); else CL.set(k, t); } }
+function leerTxt() {
+  const stamp = meta('actualizado');
+  if (!stamp) return '{\"actualizado\":null,\"datos\":null}';
+  if (!CL) cargaCache();
+  const por = new Map();
+  for (const [k, t] of CL) { const i = k.indexOf('\u0000'), e = k.slice(0, i), l = k.slice(i + 1); let a = por.get(e); if (!a) por.set(e, a = []); a.push(JSON.stringify(l) + ':' + t); }
+  const libs = [...por].map(([e, a]) => JSON.stringify(e) + ':{' + a.join(',') + '}').join(',');
+  return '{\"actualizado\":' + JSON.stringify(stamp) + ',\"datos\":{\"ajustes\":' + (meta('ajustes') || '{}') + ',\"libs\":{' + libs + '},\"emp\":[' + q.empresas.all().map(r => r.datos).join(',') + '],\"empa\":' + JSON.stringify(meta('empa') || '') + '}}';
+}
 
 // Lee el estado completo con la misma forma que guarda la app: {ajustes, libs:{empresa:{libro:filas}}, emp:[...], empa}
 function leer() {
@@ -93,12 +106,12 @@ function guardar(texto, stamp) {
     const vistos = new Set();
     for (const [emp, libros] of Object.entries(d.libs || {})) for (const [lib, filas] of Object.entries(libros || {})) {
       const k = emp + '\u0000' + lib; vistos.add(k); const t = JSON.stringify(filas);
-      if (actuales.get(k) !== t) q.setLib.run(emp, lib, t);
+      if (actuales.get(k) !== t) { q.setLib.run(emp, lib, t); cset(k, t); }
     }
-    for (const k of actuales.keys()) if (!vistos.has(k)) { const [e, l] = k.split('\u0000'); q.delLib.run(e, l); }
+    for (const k of actuales.keys()) if (!vistos.has(k)) { const [e, l] = k.split('\u0000'); q.delLib.run(e, l); cset(k, null); }
     q.setMeta.run('actualizado', stamp);
     db.exec('COMMIT');
-  } catch (e) { db.exec('ROLLBACK'); throw e; }
+  } catch (e) { db.exec('ROLLBACK'); CL = null; throw e; }
 }
 
 // Guardado parcial: la app solo envia los libros que han cambiado (como texto JSON ya hecho) y la lista de los que se mantienen.
@@ -118,13 +131,13 @@ function guardarParcial(d, stamp) {
     for (const r of q.empresas.all()) if (!idsEmp.has(r.id)) q.delEmp.run(r.id);
     for (const [emp, libros] of Object.entries(d.libs || {})) for (const [lib, texto] of Object.entries(libros || {})) {
       if (typeof texto !== 'string' || !/^[\[{]/.test(texto)) throw new Error('Libro no válido');
-      q.setLib.run(emp, lib, texto);
+      q.setLib.run(emp, lib, texto); cset(emp + '\u0000' + lib, texto);
     }
     const mant = d.mant || {};
-    for (const r of db.prepare('SELECT empresa,libro FROM libros').all()) if (!(mant[r.empresa] || []).includes(r.libro)) q.delLib.run(r.empresa, r.libro);
+    for (const r of db.prepare('SELECT empresa,libro FROM libros').all()) if (!(mant[r.empresa] || []).includes(r.libro)) { q.delLib.run(r.empresa, r.libro); cset(r.empresa + '\u0000' + r.libro, null); }
     q.setMeta.run('actualizado', stamp);
     db.exec('COMMIT');
-  } catch (e) { db.exec('ROLLBACK'); throw e; }
+  } catch (e) { db.exec('ROLLBACK'); CL = null; throw e; }
 }
 
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.pdf': 'application/pdf', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.woff': 'font/woff', '.ttf': 'font/ttf' };
@@ -146,7 +159,7 @@ http.createServer((req, res) => {
     if (req.method === 'OPTIONS') return fin(204, '');
     const url = new URL(req.url, 'http://x');
     if (url.pathname === '/api/ping') return fin(200, JSON.stringify({ ok: true, app: 'conta-sqlite', bd: BD, parcial: 1 }));
-    if (url.pathname === '/api/estado' && req.method === 'GET') return fin(200, JSON.stringify(leer()));
+    if (url.pathname === '/api/estado' && req.method === 'GET') return fin(200, leerTxt());
     if (url.pathname === '/api/estado' && req.method === 'PUT') {
       const trozos = []; let n = 0;
       req.on('data', c => { n += c.length; if (n > 400e6) { req.destroy(); } else trozos.push(c); });
@@ -185,7 +198,7 @@ http.createServer((req, res) => {
     if (!f.startsWith(APP + path.sep) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) return fin(404, 'No encontrado', 'text/plain; charset=utf-8');
     fin(200, fs.readFileSync(f), MIME[path.extname(f).toLowerCase()] || 'application/octet-stream');
   } catch (e) { fin(500, JSON.stringify({ error: e.message })); }
-}).listen(PUERTO, '127.0.0.1', () => console.log(`Conta: servidor en http://127.0.0.1:${PUERTO}  ·  base de datos: ${BD}`));
+}).listen(PUERTO, '127.0.0.1', () => { console.log(`Conta: servidor en http://127.0.0.1:${PUERTO}  ·  base de datos: ${BD}`); setTimeout(() => { try { cargaCache(); } catch (e) { _log('precarga: ' + e.message); } }, 200); });
 
 // El servidor no debe caerse por un error suelto: se anota en DATOS\servidor.log y sigue funcionando
 const _log = (m) => { try { fs.appendFileSync(path.join(path.dirname(BD), 'servidor.log'), new Date().toISOString() + ' ' + m + '\n'); } catch (_) {} };
