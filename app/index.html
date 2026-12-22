@@ -234,7 +234,7 @@ table.mov td:first-child input{min-width:92px}table.mov td:nth-child(2) input{mi
 <body>
 <div class="glow"></div>
 <div id="toast" style="display:none;position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:50;background:#d63b3b;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px"></div>
-<header><div class="logo">CONCILIACIÓN FISCAL - CONTABLE <small id="appver" style="font-weight:600;font-size:11px;opacity:.7;margin-left:8px;letter-spacing:0" title="Versión de la app">v1.0.209</small></div><div class="mid" id="mid"></div><div class="lang" id="empsel"></div></header>
+<header><div class="logo">CONCILIACIÓN FISCAL - CONTABLE <small id="appver" style="font-weight:600;font-size:11px;opacity:.7;margin-left:8px;letter-spacing:0" title="Versión de la app">v1.0.210</small></div><div class="mid" id="mid"></div><div class="lang" id="empsel"></div></header>
 <button class="back" id="back" title="Volver" aria-label="Volver">←</button>
 <div class="stage" id="stage"><div class="wall" id="wall"></div></div>
 
@@ -2705,6 +2705,7 @@ async function preLeeUno(pdfjs,e,f){
  for(const c of Object.keys(val))if(!man[k+'|'+c])nuevo[c]=val[c];
  const dest=((e.prs??={})[ej]??={});dest[k]={...(dest[k]||{}),...nuevo};
  ((e.prsPdf??={})[ej]??={})[k]={r:f.r,n:f.n};
+ if(modelo==='349'){const ops=[];for(const ln of t.split('\n')){const m=/^\s*([A-Z]{2})\s+([A-Z0-9]{4,})\s+(.+?)\s+([EASICMTHD])\s+(-?\d{1,3}(?:\.\d{3})*,\d{2})\s*$/.exec(ln);if(m)ops.push({p:m[1],n:m[2],nom:m[3].trim(),c:m[4],b:parseES(m[5])})}if(ops.length)((e.op349??={})[ej]??={})[per||'A']=ops}
  return{ok:true,txt:`modelo ${modelo} · ${ej} · ${per||'—'} · ${Object.entries(val).slice(0,4).map(([c,v])=>c+' '+fnum(v)).join(', ')}`}}
 async function preLee(){
  const e=empActiva();if(!e||PRE.leyendo)return;
@@ -2877,6 +2878,33 @@ function conc349Calc(e,ej,x){
  const N=v=>+v||0,SV=new Set(((e.srv349||{})[ej]||[]).map(s=>String(s).trim())),en=l=>x.ms.includes(+String(l.fecha).slice(5,7))&&String(l.fecha).slice(0,4)==String(ej);
  const mE=rr((LIBS.E||[]).filter(l=>String(l.codigo||'')==='R.UE'&&en(l)&&!SV.has(String(l.factura||'').trim())).reduce((s,l)=>s+N(l.base),0)),mA=rr((LIBS.R||[]).filter(C349_A).filter(en).reduce((s,l)=>s+N(l.base),0));
  return{E:{i:x.X,l:mE,p:x.pE},A:{i:x.L,l:mA,p:x.pA}}}
+// 349 presentado por operador (leído del PDF presentado) frente al libro de IVA y al Intrastat
+function conc349Oper(e,ej,x,ix,pyme,SV){
+ const per=pyme?(ix+1)+'T':String(ix+1).padStart(2,'0'),OP=((e.op349||{})[ej]||{})[per];
+ const box='border:1.5px solid #1a73e8;background:#fff;border-radius:14px;padding:8px 12px;margin:10px 0';
+ if(!OP)return '<div style="'+box+'"><b>349 presentado · por operador</b><div style="font-size:12px;opacity:.8;margin-top:3px">No hay detalle por operador leído de este mes. En «Liquidaciones presentadas» pulsa «Leer las casillas de los PDF» del ejercicio '+ej+' y aquí aparecerá la comparación.</div></div>';
+ const N=v=>+v||0,n=s=>String(s||'').toUpperCase().replace(/[\s.\-\/]/g,''),en=l=>x.ms.includes(+String(l.fecha).slice(5,7))&&String(l.fecha).slice(0,4)==String(ej);
+ const lk=(txt,a)=>'<span data-c349="'+a+'" style="color:#1a73e8;text-decoration:underline;cursor:pointer">'+txt+'</span>',ym=ej+'-'+String(x.ms[0]).padStart(2,'0');
+ const out=[];let sp=0,sl=0,si=0;
+ for(const [cl,dir] of [['E','D'],['A','L']]){
+  const P=new Map(),Lb=new Map(),Ib=new Map();
+  for(const o of OP.filter(o=>o.c===cl)){const k=n(o.p+o.n),a=P.get(k)||{b:0,nom:o.nom,nif:o.p+o.n};a.b=rr(a.b+o.b);P.set(k,a)}
+  const lib=cl==='E'?(LIBS.E||[]).filter(l=>String(l.codigo||'')==='R.UE'&&!SV.has(String(l.factura||'').trim())&&en(l)):(LIBS.R||[]).filter(C349_A).filter(en);
+  for(const l of lib){const k=n(l.nif),a=Lb.get(k)||{b:0,nom:l.nombre||'',nif:l.nif,f:new Map()};a.b=rr(a.b+N(l.base));a.f.set(l.factura,rr((a.f.get(l.factura)||0)+N(l.base)));Lb.set(k,a)}
+  for(const l of (LIBS.INT||[]).filter(l=>l.dir===dir&&en(l))){const k=n(l.nif),a=Ib.get(k)||{b:0};a.b=rr(a.b+N(l.imp));Ib.set(k,a)}
+  for(const k of new Set([...P.keys(),...Lb.keys(),...Ib.keys()])){
+   const p=(P.get(k)||{}).b||0,l=(Lb.get(k)||{}).b||0,i=(Ib.get(k)||{}).b||0,dpl=rr(p-l),dli=rr(l-i);
+   sp=rr(sp+p);sl=rr(sl+l);si=rr(si+i);
+   if(Math.abs(dpl)<=CONC349_TOL&&Math.abs(dli)<=CONC349_TOL)continue;
+   const m=P.get(k)||Lb.get(k)||{nif:k,nom:''},fl=(Lb.get(k)||{}).f;
+   out.push({cl,dir,k,nif:m.nif||k,nom:m.nom||'',p,l,i,dpl,dli,f:fl?[...fl]:[],m:Math.max(Math.abs(dpl),Math.abs(dli))})}}
+ out.sort((a,b)=>b.m-a.m);
+ const th=a=>'<th style="text-align:left;padding:3px 7px;color:#3a4f80;font-size:11px">'+a+'</th>',c=(v,bad,a)=>'<td'+(a?' data-c349="'+a+'"':'')+' style="text-align:right;padding:3px 7px;border-top:1px solid #eef1f6;white-space:nowrap;'+(bad?'color:#d93025;font-weight:700':'')+'">'+(Math.abs(v)<.005?'—':fnum(v))+'</td>';
+ const rows=out.map(o=>'<tr><td style="padding:3px 7px;border-top:1px solid #eef1f6">'+o.cl+'</td><td style="padding:3px 7px;border-top:1px solid #eef1f6">'+esc(o.nif)+'<div style="opacity:.7">'+esc(String(o.nom).slice(0,30))+'</div></td>'+c(o.p)+c(o.l,false,'n|'+o.dir+'||'+esc(o.nif))+c(o.i,false,'i|'+o.dir+'|'+ym+'|'+esc(o.nif))+c(o.dpl,Math.abs(o.dpl)>CONC349_TOL)+c(o.dli,Math.abs(o.dli)>CONC349_TOL)+'<td style="padding:3px 7px;border-top:1px solid #eef1f6;font-size:11px">'+o.f.slice(0,10).map(([f,b])=>lk(esc(f),'f|'+o.dir+'||'+esc(f))+' <span style="opacity:.7">'+fnum(b)+'</span>').join(' · ')+(o.f.length>10?' · … +'+(o.f.length-10):'')+'</td></tr>').join('');
+ const tp=OP.reduce((s,o)=>s+(o.c==='E'||o.c==='A'?o.b:0),0);
+ return '<div style="'+box+'"><b>349 presentado · por operador · '+esc(x.etq)+' '+ej+'</b> · '+(out.length?'<span style="color:#d93025">✖ '+out.length+' operador'+(out.length===1?'':'es')+' no cuadra'+(out.length===1?'':'n')+' entre el 349 presentado, el libro y el Intrastat</span>':'<span style="color:#0a6">✓ todos los operadores cuadran</span>')+
+ '<div style="font-size:12px;opacity:.8;margin:3px 0 6px">Leído del PDF presentado ('+OP.length+' líneas). Presentado − Libro: lo declarado frente a lo que dice hoy el libro; Libro − Intrastat: por NIF. Claves E (entregas) y A (adquisiciones); S e I solo existen en el 349.</div>'+
+ (out.length?'<table style="border-collapse:collapse;width:100%;font-size:12px;background:#fff;border-radius:10px"><tr>'+['Clave','Operador','349 presentado','Libro IVA (→)','Intrastat (→)','Pres. − Libro','Libro − Intrastat','Facturas del libro (→ formulario)'].map(th).join('')+'</tr>'+rows+'</table>':'')+'</div>'};
 function pintaConc349(){const e=empActiva(),el=document.getElementById('pmodc');
  if(!e){el.innerHTML='<h2>Conciliación Mod. 349 - Intrastat</h2><p class="msg">Crea y activa una empresa en Configuración → Crear empresa.</p>';return}
  const ys=ejsConDatos();if(!CONC.ej||!ys.includes(CONC.ej))CONC.ej=ys.includes(+A.ejercicio)?+A.ejercicio:ys[0];
@@ -2907,6 +2935,7 @@ function pintaConc349(){const e=empActiva(),el=document.getElementById('pmodc');
  const chips=R.map((x,i)=>{const k=ko[i],on=i===ix;return '<span data-concmc="'+i+'" style="border:1.5px solid '+(on?'#1a73e8':k?'#d93025':'#188038')+';background:'+(on?'#e8f0fe':k?'#fdecea':'#e4f5ec')+';border-radius:99px;padding:2px 11px;margin:0 5px 5px 0;font-size:12px;font-weight:'+(on?700:500)+';cursor:pointer;display:inline-block">'+lbl(x,i)+(k?' · '+k+' ✖':' ✓')+'</span>'}).join('');
  const SVl=((e.srv349||{})[ej]||[]);
  const svRows=SVl.map((fac,i)=>{const ls=(LIBS.E||[]).filter(l=>String(l.codigo||'')==='R.UE'&&String(l.factura||'').trim()===String(fac).trim()),l0=ls[0];return '<tr><td style="padding:3px 7px;border-top:1px solid #eef1f6">'+esc(fac)+'</td><td style="padding:3px 7px;border-top:1px solid #eef1f6">'+(l0?esc(String(l0.fecha).slice(0,10)):'<b style="color:#d93025">No encontrada</b>')+'</td><td style="padding:3px 7px;border-top:1px solid #eef1f6">'+esc(l0?l0.nif:'')+'</td><td style="padding:3px 7px;border-top:1px solid #eef1f6">'+esc(l0?(l0.nombre||''):'')+'</td><td style="text-align:right;padding:3px 7px;border-top:1px solid #eef1f6">'+fnum(rr(ls.reduce((s,l)=>s+(+l.base||0),0)))+'</td><td style="border-top:1px solid #eef1f6"><button type="button" class="small" data-srvdel="'+i+'">Quitar</button></td></tr>'}).join('');
+ const opsHtml=conc349Oper(e,ej,sel,ix,pyme,new Set(((e.srv349||{})[ej]||[]).map(s=>String(s).trim())));
  const sec='border:1.5px solid #b8c2d6;background:#fff;border-radius:18px;padding:12px 14px;margin-top:12px';
  el.innerHTML='<style>'+CN_CSS+'[data-c349],[data-concmc],[data-concm]{cursor:pointer}</style><h2>Conciliación Mod. 349 · Intrastat (bienes) · '+esc(e.nombre)+'</h2>'+
  '<div class="bar"><label style="flex-direction:row;align-items:center;gap:6px">Ejercicio <select id="concej">'+ys.map(y=>'<option'+(y===ej?' selected':'')+'>'+y+'</option>').join('')+'</select></label><label style="flex-direction:row;align-items:center;gap:6px">Mes <select id="concmes">'+R.map((x,i)=>'<option value="'+i+'"'+(i===ix?' selected':'')+'>'+x.etq+'</option>').join('')+'</select></label></div>'+
@@ -2915,7 +2944,7 @@ function pintaConc349(){const e=empActiva(),el=document.getElementById('pmodc');
  '<div style="display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap">'+globo('Periodo',['&nbsp;'],rowsP)+globo('Expediciones / entregas (clave E)',['Intrastat','Libro IVA','349 presentado','Intrastat − Libro','Libro − 349','Estado'],rowsE)+globo('Introducciones / adquisiciones (clave A)',['Intrastat','Libro IVA','349 presentado','Intrastat − Libro','Libro − 349','Estado'],rowsA)+'</div></div>'+
  '<div style="'+sec+';border-color:#1a73e8;background:#f4f8ff"><div style="font-weight:700;color:#0b3d91;margin-bottom:6px">Conciliación por nº de factura · Intrastat vs 349 · '+esc(sel.etq)+' '+ej+'</div><div>'+chips+'</div>'+
  '<div style="font-weight:700;margin:4px 0">Control antes de presentar · '+esc(sel.etq)+' '+ej+' · '+(listo?'<span style="color:#0a6">✓ listo para presentar</span>':'<span style="color:#d93025">✖ revisar antes de presentar</span>')+'</div>'+
- '<table style="border-collapse:collapse;width:100%;font-size:12px;background:#fff;border-radius:10px"><tr>'+['Operaciones','Fuente','Importe €','Frente a','Importe €','Diferencia','Estado / qué hacer'].map(th).join('')+'</tr>'+ctl.map(c=>c[1]).join('')+'</table>'+
+ '<table style="border-collapse:collapse;width:100%;font-size:12px;background:#fff;border-radius:10px"><tr>'+['Operaciones','Fuente','Importe €','Frente a','Importe €','Diferencia','Estado / qué hacer'].map(th).join('')+'</tr>'+ctl.map(c=>c[1]).join('')+'</table>'+opsHtml+
  (grupos?'<div style="font-weight:700;margin:10px 0 0">Facturas a revisar, por motivo</div>'+grupos:'')+'</div>'+
  '<div style="'+sec+'"><div style="font-weight:700;color:#0b3d91;margin-bottom:4px">Servicios incluidos en el 349 (R.UE) · se descuentan en la conciliación · '+ej+'</div><div style="font-size:12px;opacity:.8;margin-bottom:6px">Facturas del libro de repercutido con código R.UE que en realidad son servicios: no van en el Intrastat, así que se restan del 349 calculado.</div>'+
  '<table style="border-collapse:collapse;width:100%;font-size:12px"><tr>'+['Factura','Fecha','NIF','Nombre','Base 349 (€)',''].map(th).join('')+'</tr>'+svRows+'</table><div style="margin-top:6px"><input id="srvin" placeholder="Nº de factura" size="18"> <button type="button" class="small" data-srvadd="1">Añadir</button></div></div>'}
@@ -3226,7 +3255,7 @@ pmod.addEventListener('dblclick',ev=>{if(MOD.id!=='CSE'&&MOD.id!=='CSR')return;c
 // conciliación 349: clic en una cantidad de Intrastat o del libro de IVA abre esa pantalla con la factura y un botón para volver
 function conc349Ir(k,dir,ym,f){
  if(k==='i'){MOD={id:'INT',per:'',msg:''};INT={per:ym||'',msg:['',0],lim:300,q:f,ret:true};pintaMod();return}
- RETORNO=true;abrirLib(dir==='L'?'Libro facturas proveedor':'Libro facturas cliente');F.factura=f;if(!f&&dir==='D')F.codigo='R.UE';pintaLib();
+ RETORNO=true;abrirLib(dir==='L'?'Libro facturas proveedor':'Libro facturas cliente');F.factura=k==='n'?'':f;if(k==='n')F.nif=f;if(!f&&dir==='D')F.codigo='R.UE';pintaLib();
  const pn=document.getElementById('plib');pn.style.zIndex='12';const box=pn.querySelector('.box');let b=box.querySelector('.cse-volver');
  if(!b){b=document.createElement('button');b.className='cse-volver';b.type='button';box.insertBefore(b,box.firstChild)}
  b.textContent='← Volver a la conciliación 349 - Intrastat';b.style.cssText='align-self:flex-start;margin:0 0 8px;border:0;background:none;padding:0;font:inherit;font-weight:600;cursor:pointer;color:inherit';
