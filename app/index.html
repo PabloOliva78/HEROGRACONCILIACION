@@ -234,7 +234,7 @@ table.mov td:first-child input{min-width:92px}table.mov td:nth-child(2) input{mi
 <body>
 <div class="glow"></div>
 <div id="toast" style="display:none;position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:50;background:#d63b3b;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px"></div>
-<header><div class="logo">CONCILIACIÓN FISCAL - CONTABLE <small id="appver" style="font-weight:600;font-size:11px;opacity:.7;margin-left:8px;letter-spacing:0" title="Versión de la app">v1.0.197</small></div><div class="mid" id="mid"></div><div class="lang" id="empsel"></div></header>
+<header><div class="logo">CONCILIACIÓN FISCAL - CONTABLE <small id="appver" style="font-weight:600;font-size:11px;opacity:.7;margin-left:8px;letter-spacing:0" title="Versión de la app">v1.0.198</small></div><div class="mid" id="mid"></div><div class="lang" id="empsel"></div></header>
 <button class="back" id="back" title="Volver" aria-label="Volver">←</button>
 <div class="stage" id="stage"><div class="wall" id="wall"></div></div>
 
@@ -748,10 +748,13 @@ function pintaCtl(f){
  <div class="ctlg"><div class="tw2"><table><thead><tr><th>Código</th><th class="n">Líneas</th><th class="n">Base</th><th class="n">Cuota</th></tr></thead><tbody>${filas}</tbody></table></div>
  <div class="tw2"><table><thead><tr><th></th><th>Regla</th><th>Factura</th><th>NIF</th><th>Detalle</th></tr></thead><tbody>${lis||'<tr><td colspan="5">Todo correcto</td></tr>'}${vis.length>1000?`<tr><td colspan="5">… y ${vis.length-1000} más</td></tr>`:''}</tbody></table></div></div></div>`;
 }
+// autorrepercutidas: son del libro soportado aunque lleven codigo de repercutido, y se abren en D365 (no en Esker)
+const AUTOREP_L=new Set(['R.UE.NR','R.UE.NR.SR','R.UE.NR.S','R.UE.RD','R.UE.RD.SR','R.UE.RD.S','R.UE.SR','R.ISP.NR','R.ISP.RD','S.NAC.ISP.A']);
+const esAU=l=>!!l&&AUTOREP_L.has(String(l.codigo||'').trim().toUpperCase());
 function tabla(){
  const f=lineas(),ej=A.ejercicio,LBLIB=SEN==='E'?'Repercutido':'Soportado';
  const sr=f.filter(([l])=>!/^(R\.)?I\./.test(l.codigo)),sum=k=>rr(sr.reduce((a,[l])=>a+l[k],0));
- const filas=f.slice(0,LIM).map(([l,i])=>`<tr data-r="${i}" class="${ISS.get(i)==='e'?'er':ISS.get(i)==='a'?'av':''}"><td>${LBLIB}</td>${COLS.map(([k,,c])=>`<td class="${c||''}"><span class="sz">${esc(val(l,k))}</span><input data-e="${i}|${k}" value="${esc(val(l,k))}" readonly tabindex="-1"></td>`).join('')}${(SEN==='E'||SEN==='R')?`<td>${paisLin(l.nif,l.nombre)}</td>`:''}<td><button class="pill" data-fac="${i}" title="${SEN==='E'?'Abrir esta factura en D365':'Abrir esta factura en Esker'}">${SEN==='E'?'D365':'Esker'}</button> <button class="pill" data-del="${i}">✕ línea</button></td></tr>`).join('');
+ const filas=f.slice(0,LIM).map(([l,i])=>`<tr data-r="${i}" class="${ISS.get(i)==='e'?'er':ISS.get(i)==='a'?'av':''}"><td>${esAU(l)?'Soportado':LBLIB}</td>${COLS.map(([k,,c])=>`<td class="${c||''}"><span class="sz">${esc(val(l,k))}</span><input data-e="${i}|${k}" value="${esc(val(l,k))}" readonly tabindex="-1"></td>`).join('')}${(SEN==='E'||SEN==='R')?`<td>${paisLin(l.nif,l.nombre)}</td>`:''}<td><button class="pill" data-fac="${i}" title="${SEN==='E'||esAU(l)?'Abrir esta factura en D365':'Abrir esta factura en Esker'}">${SEN==='E'||esAU(l)?'D365':'Esker'}</button> <button class="pill" data-del="${i}">✕ línea</button></td></tr>`).join('');
  const nv=NV?`<tr class="nv"><td></td>${[['fecha','dd/mm/aaaa'],['','' ],['','' ],['factura','nº factura'],['nif','NIF'],['nombre','nombre'],['codigo','código'],['base','base','n'],['pct','% IVA','n'],['cuota','cuota (auto)','n']].map(([k,p,c])=>k?`<td class="${c||''}"><input data-nv="${k}" placeholder="${p}" value="${esc(NV[k]??'')}"></td>`:'<td></td>').join('')}${(SEN==='E'||SEN==='R')?'<td></td>':''}<td><button class="pill" data-nvok>✔ Añadir</button> <button class="pill" data-nvx>✕</button></td></tr>`:'';
  const tot=f.length?`<tr class="tot"><td colspan="8">Total (sin retenciones)</td><td class="n">${fnum(sum('base'))}</td><td></td><td class="n">${fnum(sum('cuota'))}</td>${(SEN==='E'||SEN==='R')?'<td></td>':''}<td></td></tr>`:'';
  const mas=f.length>LIM?`<tr><td colspan="13" style="text-align:center;padding:10px">Se muestran ${LIM} de ${f.length}. <button class="pill" data-mas>Mostrar 500 más</button> <button class="pill" data-mas="all">Todas</button></td></tr>`:'';
@@ -805,7 +808,7 @@ document.addEventListener('click',ev=>{const t=ev.target;if(!t||!t.closest||!t.c
  const n=String((LIB[+i.dataset.fac]||{}).factura||'').trim();if(!n)return;const e=empActiva();
  const cmp=((e?sigEmp(e):'').replace(/[^A-Za-z0-9]/g,'')||'HER').toUpperCase();
  try{navigator.clipboard.writeText(n).catch(()=>{})}catch(_){}
- if(SEN!=='E'){window.open(ESKER_URL+'#hgfac='+encodeURIComponent(n),'esker');return}
+ if(SEN!=='E'&&!esAU(LIB[+i.dataset.fac])){window.open(ESKER_URL+'#hgfac='+encodeURIComponent(n),'esker');return}
  // cliente: D365 filtra la factura y abre su vista previa con la extension de Chrome, el servicio local o el enlace d365:// (como en ContaGestion)
  const enlace=()=>{const a=Object.assign(document.createElement('a'),{href:'d365://fac/'+encodeURIComponent(n)+'?cmp='+encodeURIComponent(cmp)});document.body.appendChild(a);a.click();a.remove()};
  const servicio=()=>fetch('http://127.0.0.1:47831/abrir?tipo=fac&c='+encodeURIComponent(n)+'&cmp='+encodeURIComponent(cmp),{signal:AbortSignal.timeout(1200)}).then(r=>{if(!r.ok)throw 0}).catch(enlace);
