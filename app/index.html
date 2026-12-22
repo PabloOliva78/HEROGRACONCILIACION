@@ -234,7 +234,7 @@ table.mov td:first-child input{min-width:92px}table.mov td:nth-child(2) input{mi
 <body>
 <div class="glow"></div>
 <div id="toast" style="display:none;position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:50;background:#d63b3b;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px"></div>
-<header><div class="logo">CONCILIACIÓN FISCAL - CONTABLE <small id="appver" style="font-weight:600;font-size:11px;opacity:.7;margin-left:8px;letter-spacing:0" title="Versión de la app">v1.0.195</small></div><div class="mid" id="mid"></div><div class="lang" id="empsel"></div></header>
+<header><div class="logo">CONCILIACIÓN FISCAL - CONTABLE <small id="appver" style="font-weight:600;font-size:11px;opacity:.7;margin-left:8px;letter-spacing:0" title="Versión de la app">v1.0.196</small></div><div class="mid" id="mid"></div><div class="lang" id="empsel"></div></header>
 <button class="back" id="back" title="Volver" aria-label="Volver">←</button>
 <div class="stage" id="stage"><div class="wall" id="wall"></div></div>
 
@@ -1756,7 +1756,7 @@ function pinta390(){const e=empActiva(),el=document.getElementById('pmodc'),ej=+
  for(const it of C390){
   if(it.sec){F.push({sec:it.sec});continue}
   if(it.grp){it.codes.forEach((k,i)=>{const cat=CAT_E[k]||CAT_R[k],r={txt:i?'':it.grp,cod:k,tipo:cat?cat[0]:null,g:idx=>sum(idx,m=>D.K[m][k])};F.push(r);if(!it.inf)blq.push(r)});continue}
-  if(it.otros){const s=it.otros;if(!D.otros[s].size){tot['OTROS_'+s]=[];continue}const r={txt:'OTROS CÓDIGOS (fuera del catálogo)',cod:[...D.otros[s]].join(', '),tipo:null,g:idx=>sum(idx,m=>D.O[m][s])};F.push(r);tot['OTROS_'+s]=[r];continue}
+  if(it.otros){continue; /* los codigos fuera del catalogo (retenciones, etc.) no van en el 390 */ const s=it.otros;if(!D.otros[s].size){tot['OTROS_'+s]=[];continue}const r={txt:'OTROS CÓDIGOS (fuera del catálogo)',cod:[...D.otros[s]].join(', '),tipo:null,g:idx=>sum(idx,m=>D.O[m][s])};F.push(r);tot['OTROS_'+s]=[r];continue}
   if(it.sub){const rs=blq;blq=[];tot[it.id]=rs;F.push({txt:it.sub,sub:1,g:idx=>sum(idx,m=>({b:rs.reduce((s,r)=>s+r.g([m]).b,0),q:rs.reduce((s,r)=>s+r.g([m]).q,0)}))});continue}
   if(it.verde&&it.de){const rs=it.de.flatMap(k=>tot[k]||[]);tot[it.id]=rs;F.push({txt:it.verde,verde:1,g:idx=>({b:null,q:rr(rs.reduce((s,r)=>s+r.g(idx).q,0))})});continue}
   if(it.verde&&it.resta){const [a,b]=it.resta.map(k=>tot[k]||[]);F.push({txt:it.verde,verde:1,dif:1,g:idx=>({b:null,q:rr(a.reduce((s,r)=>s+r.g(idx).q,0)-b.reduce((s,r)=>s+r.g(idx).q,0))})});continue}
@@ -1784,7 +1784,7 @@ function pinta390(){const e=empActiva(),el=document.getElementById('pmodc'),ej=+
  const kk=(c,t,v)=>`<div class="${c}"><span>${t}</span><b>${fnum(v)}</b></div>`,nM=D.n.filter(x=>x).length;
  el.innerHTML=CLI_CSS+`<div class="m390"><div class="top"><div><h2 style="margin:0">Modelo 390 · Resumen anual del IVA</h2><p class="msg" style="margin:2px 0 0">${esc(e.nombre)} · ejercicio ${ej} · ${nM} de 12 meses con datos</p></div><div class="tg">${[['ano','Año'],['trim','Trimestres'],['mes','Meses']].map(([k,t])=>`<button type="button" data-v390="${k}" class="${k===ver?'on':''}">${t}</button>`).join('')}</div></div>
  <div class="kk">${kk('a','IVA devengado',dev.g(all).q)}${kk('b','IVA deducible',ded.g(all).q)}${kk('c','Resultado (devengado − deducible)',dif.g(all).q)}</div>
- ${D.otros.E.size||D.otros.R.size?`<p class="msg err">Códigos fuera del catálogo (van en «Otros códigos»): ${esc([...D.otros.E,...D.otros.R].join(', '))}</p>`:''}
+
  ${ver==='nunca'?`<div class="cols">${colH('d','IVA devengado',gl.d)}${colH('s','IVA soportado',gl.s)}</div><div class="cmp"><h4>Comprobación con la casilla 46 del 303 de cada mes</h4><div class="ch">${meses12}</div></div>${lq.length?`<div class="cmp"><h4>Del 303 presentado</h4>${lq.map(r=>`<div class="st"><span>${esc(r.txt)}</span><span>${fnum(r.g(all).q)}</span></div>`).join('')}</div>`:''}${gl.i.length?`<div class="cmp"><h4>Retenciones IRPF · informativo, no van en el 390</h4><div class="cols">${colH('d','Repercutido',gl.i.slice(0,1))}${colH('s','Soportado',gl.i.slice(1,2))}</div></div>`:''}`:`<div class="bx"><table><thead>${head}</thead><tbody>${body}</tbody></table></div>`}
  <p class="msg">Suma por código de impuesto de los libros de clientes y proveedores (base y cuota de cada línea). Se muestran todos los códigos, también los que no tienen importe. La fila de comprobación compara la diferencia por códigos con la casilla 46 del 303 calculado de cada mes; las filas de liquidación vienen de los 303 presentados.</p></div>`}
 document.getElementById('pmod').addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-v390]');if(!b||MOD.id!=='390')return;MOD.v390=b.dataset.v390;pinta390()});
