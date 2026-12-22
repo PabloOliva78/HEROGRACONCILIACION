@@ -857,7 +857,7 @@ function pintaDet(){
  const L=DET.lines;if(!L.length)return cerrarDet();
  const h=L[0],cods=Object.keys(catDe(SEN)),otro=SEN==='E'?'proveedor':'cliente';
  document.getElementById('detc').innerHTML=`<h2>Factura ${esc(h.factura)}</h2><p class="msg ${DET.err?'err':''}" id="detmsg">${esc(DET.msg)}</p>
- <div class="dg">${[['factura','Nº factura',h.factura],['nif','NIF',h.nif],['nombre','Nombre',h.nombre],['fecha','Fecha contable',fmt(h.fecha)],['ff','Fecha factura',fmt(h.ff)],['asiento','Asiento',h.asiento]].map(([k,t,v])=>`<label>${t}<input data-h="${k}" value="${esc(v)}"></label>`).join('')}</div>
+ <div class="dg">${[['factura','Nº factura',h.factura],['nif','NIF',h.nif],['nombre','Nombre',h.nombre],['fecha','Fecha contable',fmt(h.fecha)],['ff','Fecha factura',fmt(h.ff)],['asiento','Asiento',h.asiento]].map(([k,t,v])=>`<label>${t}<input data-h="${k}" value="${esc(v)}"></label>`).join('')}<label>País (del )<input data-pais="1" list="dpais" value="${esc(paisFicha(h))}" placeholder="ESP, PRT, FRA…"></label><datalist id="dpais">${Object.keys(PAIS3).map(c=>`<option value="${c}">`).join('')}</datalist></div>
  <h4>Líneas de la factura</h4>
  <table class="dl"><thead><tr><th>Código</th><th class="n">Base</th><th class="n">% IVA</th><th class="n">Cuota</th><th></th></tr></thead><tbody>
  ${L.map((l,j)=>`<tr>${[['codigo',l.codigo,''],['base',num(l.base),'n'],['pct',num(l.pct),'n'],['cuota',num(l.cuota),'n']].map(([k,v,c])=>`<td class="${c}"><input ${k==='codigo'?'list="dcod" ':''}data-l="${j}|${k}" value="${esc(v)}"></td>`).join('')}
@@ -869,7 +869,13 @@ function pintaDet(){
  pintaInc();
 }
 const detMsg=(t,err)=>{DET.msg=t;DET.err=!!err;const m=document.getElementById('detmsg');if(m){m.textContent=t;m.className='msg'+(err?' err':'')}};
+function paisFicha(h){const pc=paisCliente(h.nif,SEN==='E'?'cli':'prv',h.nombre);if(pc&&pc.p3)return pc.p3;const s=paisLin(h.nif,h.nombre).replace(/<[^>]*>/g,'');return s}
+function ponPais(h,v){const e=empActiva(),k=SEN==='E'?'cli':'prv';if(!e)return false;if(!e[k])e[k]={f:new Date().toLocaleDateString('es-ES'),l:[],man:{}};const o=e[k],nk=nkCli(h.nif);
+ let r=o.l.find(x=>nk&&nkCli(x[2])===nk)||o.l.find(x=>nk&&nkCli(x[2]).slice(2)===nk);
+ if(!r){r=['MAN-'+(nk||nkCli(h.nombre)),h.nombre||'',h.nif||'',v,'','','','','',''];if(k==='prv')r.push('');o.l.push(r)}else r[3]=v;
+ (o.man??={})[r[0]+'|3']=v;CLI_MAP.delete(o.l);return true}
 pdet.addEventListener('change',e=>{const t=e.target;if(!DET)return;
+ if(t.dataset.pais){const v=t.value.trim().toUpperCase();if(v&&!PAIS3[v]){t.value=paisFicha(DET.lines[0]);return detMsg('País no válido: usa el código de 3 letras (ESP, PRT, FRA…).',1)}if(!v)return;ponPais(DET.lines[0],v);detMsg('País guardado en la ficha del '+(SEN==='E'?'cliente':'proveedor')+'.');save();return}
  if(t.dataset.h){const k=t.dataset.h;let v=t.value.trim();
   if(k==='fecha'||k==='ff'){const x=fIso(v);if(!x){t.value=fmt(DET.lines[0][k]);return detMsg('Fecha no válida (dd/mm/aaaa).',1)}v=x}
   else if(k==='nif'||k==='factura'){if(k==='nif')v=v.toUpperCase();if(!v){t.value=DET.lines[0][k];return detMsg('No puede quedar vacío.',1)}}
