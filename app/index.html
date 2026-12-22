@@ -93,10 +93,11 @@ tr.tt td{font-weight:700;color:var(--ac);padding:4px 6px}
 table.ajus{width:max-content;min-width:100%}
 table.ajus td,table.ajus th{white-space:nowrap;position:relative}
 table.ajus td{height:32px}
-table.ajus .sz{display:block;visibility:hidden;height:0;overflow:hidden;white-space:pre;padding:0 10px;font-size:12.5px}
-table.ajus tr:not(.nv) td input{position:absolute;left:0;top:0;width:100%;height:100%;min-width:0;box-sizing:border-box;padding:0 6px}
+table.ajus .sz{display:block;visibility:hidden;height:0;overflow:hidden;white-space:pre;padding:0 2px;font-size:12.5px}
+table.ajus tr:not(.nv) td input{position:absolute;left:0;top:0;width:100%;height:100%;min-width:0;box-sizing:border-box;padding:0 4px}
 table.ajus tr.nv td input{min-width:96px}
-table.ajus th{padding:8px 10px}
+table.ajus th{padding:8px 4px}
+table.ajus td{padding-left:4px;padding-right:4px}
 table.ajus td:last-child{padding:0 6px;min-width:84px}
 .dg{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-bottom:10px}
 .dg label{display:flex;flex-direction:column;font-size:12px;color:var(--mu);gap:3px}
@@ -603,16 +604,18 @@ const PAIS3={ESPX:'XC',ESP:'ES',PRT:'PT',ITA:'IT',DEU:'DE',FRA:'FR',AUT:'AT',BEL
 const nkCli=n=>String(n??'').toUpperCase().replace(/[^A-Z0-9]/g,'');
 const CLI_MAP=new WeakMap();
 function cliMapa(e,k0){const l=e&&e[k0||'cli']&&e[k0||'cli'].l;if(!l)return null;let m=CLI_MAP.get(l);if(m)return m;m=new Map();
- for(const r of l){const k=nkCli(r[2]);if(!k)continue;m.set(k,r);if(/^[A-Z]{2}[A-Z0-9]/.test(k)&&!m.has(k.slice(2)))m.set(k.slice(2),r)}
+ const nn=s=>"#"+String(s??"").toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^A-Z0-9]/g,"");
+ const pon=(k,r)=>{const o=m.get(k);if(!o||(!o[3]&&r[3]))m.set(k,r)};
+ for(const r of l){const nm=nn(r[1]);if(nm.length>3)pon(nm,r);const k=nkCli(r[2]);if(!k)continue;pon(k,r);if(/^[A-Z]{2}[A-Z0-9]/.test(k))pon(k.slice(2),r)}
  CLI_MAP.set(l,m);return m}
 // pais del cliente de una linea del libro: {p3:'PRT',p2:'PT'}, o null si el cliente no esta en los ficheros cargados
 const paisEf=(r,man)=>r[3]==='ESP'&&/^(35|38)\d{3}$/.test(String(r[6]).trim())&&!(man&&man[r[0]+'|3']!==undefined)?'ESPX':r[3];
 let P2P3=null;
-function paisLin(nif){const pc=paisCliente(nif,SEN==='E'?'cli':'prv');if(pc&&pc.p3)return esc(pc.p3);
+function paisLin(nif,nom){const pc=paisCliente(nif,SEN==='E'?'cli':'prv',nom);if(pc&&pc.p3)return esc(pc.p3);
  const x=nkCli(nif);if(!x)return '';if(!P2P3){P2P3={EL:'GRC',XI:'GBR'};for(const k in PAIS3)if(k!=='ESPX'&&PAIS3[k]&&!P2P3[PAIS3[k]])P2P3[PAIS3[k]]=k}
  const q=P2P3[x.slice(0,2)];const p=q&&/^[A-Z]{2}[A-Z0-9]/.test(x)&&/\d/.test(x.slice(2))?q:(/^[A-Z]?\d{7,8}[A-Z0-9]?$/.test(x)?'ESP':'');
  return p?`<span style="color:#7a869a" title="Deducido del NIF (el cliente/proveedor no está en los ficheros cargados)">${p}</span>`:''}
-function paisCliente(nif,k0){const e=empActiva(),m=cliMapa(e,k0);if(!m)return null;const k=nkCli(nif),r=m.get(k)||m.get(k.slice(2));if(!r||!r[3])return null;const p3=paisEf(r,((e[k0||'cli']||{}).man));return{p3,p2:PAIS3[p3]||'??'}}
+function paisCliente(nif,k0,nombre){const e=empActiva(),m=cliMapa(e,k0);if(!m)return null;const k=nkCli(nif);let r=m.get(k);if(!r||!r[3])r=m.get(k.slice(2))||r;if((!r||!r[3])&&nombre){const q=m.get("#"+String(nombre).toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^A-Z0-9]/g,""));if(q)r=q}if(!r||!r[3])return null;const p3=paisEf(r,((e[k0||'cli']||{}).man));return{p3,p2:PAIS3[p3]||'??'}}
 // Composicion del NIF-IVA (VIES) por pais, segun el documento de la Oficina de Control Interno (datos del modelo 349): [longitudes del cuerpo, n=numerico / a=alfanumerico]. Belgica admite 10, Irlanda 8 o 9 y Republica Checa 8, 9 o 10 por la numeracion vigente.
 const FMT_NIF_UE={DE:[[9],'n'],AT:[[9],'a'],BE:[[9,10],'n'],BG:[[9,10],'n'],CY:[[9],'a'],DK:[[8],'n'],SI:[[8],'n'],EE:[[9],'n'],FI:[[8],'n'],FR:[[11],'a'],EL:[[9],'n'],GB:[[5,9,12],'a'],NL:[[12],'a'],HU:[[8],'n'],IT:[[11],'n'],IE:[[8,9],'a'],LV:[[11],'n'],LT:[[9,12],'n'],LU:[[8],'n'],MT:[[8],'n'],PL:[[10],'n'],PT:[[9],'n'],CZ:[[8,9,10],'n'],SK:[[9,10],'n'],SE:[[12],'n']};
 function formatoNifUE(nif){const p=nif.slice(0,2),f=FMT_NIF_UE[p];if(!f)return null;const b=nif.slice(2),ok=f[0].includes(b.length)&&(f[1]==='n'?/^\d+$/:/^[A-Z0-9]+$/).test(b);
@@ -735,7 +738,7 @@ function pintaCtl(f){
 function tabla(){
  const f=lineas(),ej=A.ejercicio;
  const sr=f.filter(([l])=>!/^(R\.)?I\./.test(l.codigo)),sum=k=>rr(sr.reduce((a,[l])=>a+l[k],0));
- const filas=f.slice(0,LIM).map(([l,i])=>`<tr data-r="${i}" class="${ISS.get(i)==='e'?'er':ISS.get(i)==='a'?'av':''}">${COLS.map(([k,,c])=>`<td class="${c||''}"><span class="sz">${esc(val(l,k))}</span><input data-e="${i}|${k}" value="${esc(val(l,k))}" readonly tabindex="-1"></td>`).join('')}${(SEN==='E'||SEN==='R')?`<td>${paisLin(l.nif)}</td>`:''}<td><button class="pill" data-fac="${i}" title="${SEN==='E'?'Abrir esta factura en D365':'Abrir esta factura en Esker'}">${SEN==='E'?'D365':'Esker'}</button> <button class="pill" data-del="${i}">✕ línea</button></td></tr>`).join('');
+ const filas=f.slice(0,LIM).map(([l,i])=>`<tr data-r="${i}" class="${ISS.get(i)==='e'?'er':ISS.get(i)==='a'?'av':''}">${COLS.map(([k,,c])=>`<td class="${c||''}"><span class="sz">${esc(val(l,k))}</span><input data-e="${i}|${k}" value="${esc(val(l,k))}" readonly tabindex="-1"></td>`).join('')}${(SEN==='E'||SEN==='R')?`<td>${paisLin(l.nif,l.nombre)}</td>`:''}<td><button class="pill" data-fac="${i}" title="${SEN==='E'?'Abrir esta factura en D365':'Abrir esta factura en Esker'}">${SEN==='E'?'D365':'Esker'}</button> <button class="pill" data-del="${i}">✕ línea</button></td></tr>`).join('');
  const nv=NV?`<tr class="nv">${[['fecha','dd/mm/aaaa'],['','' ],['','' ],['factura','nº factura'],['nif','NIF'],['nombre','nombre'],['codigo','código'],['base','base','n'],['pct','% IVA','n'],['cuota','cuota (auto)','n']].map(([k,p,c])=>k?`<td class="${c||''}"><input data-nv="${k}" placeholder="${p}" value="${esc(NV[k]??'')}"></td>`:'<td></td>').join('')}${(SEN==='E'||SEN==='R')?'<td></td>':''}<td><button class="pill" data-nvok>✔ Añadir</button> <button class="pill" data-nvx>✕</button></td></tr>`:'';
  const tot=f.length?`<tr class="tot"><td colspan="7">Total (sin retenciones)</td><td class="n">${fnum(sum('base'))}</td><td></td><td class="n">${fnum(sum('cuota'))}</td>${(SEN==='E'||SEN==='R')?'<td></td>':''}<td></td></tr>`:'';
  const mas=f.length>LIM?`<tr><td colspan="12" style="text-align:center;padding:10px">Se muestran ${LIM} de ${f.length}. <button class="pill" data-mas>Mostrar 500 más</button> <button class="pill" data-mas="all">Todas</button></td></tr>`:'';
