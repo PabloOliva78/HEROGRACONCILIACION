@@ -558,7 +558,7 @@ function lineas(sinRegla,xk){
  if(xk!=="factura"&&F.factura.trim()){const q=sinAc(F.factura).replace(/\s/g,'');f=f.filter(([l])=>sinAc(l.factura).replace(/\s/g,'').includes(q))}
  if(xk!=="nif"&&F.nif.trim()){const q=U(F.nif);f=f.filter(([l])=>U(l.nif).includes(q))}
  if(xk!=="nombre"&&F.nombre.trim()){const q=sinAc(F.nombre);f=f.filter(([l])=>sinAc(l.nombre).includes(q))}
- if(xk!=="codigo"&&F.codigo.trim()){const q=U(F.codigo);f=f.filter(([l])=>U(l.codigo).includes(q))}
+ if(xk!=="codigo"&&F.codigo.trim()){const q=U(F.codigo);const ex=LIB.some(l=>U(l.codigo)===q);f=f.filter(([l])=>ex?U(l.codigo)===q:U(l.codigo).includes(q))}
  if(xk!=="fecha"&&F.fecha.trim()){const q=F.fecha.trim();f=f.filter(([l])=>l.fecha.includes(q)||fmt(l.fecha).includes(q))}
  if(xk!=="base"&&F.base.trim())f=f.filter(([l])=>buscaNum(l.base,F.base));
  if(xk!=="cuota"&&F.cuota.trim())f=f.filter(([l])=>buscaNum(l.cuota,F.cuota));
