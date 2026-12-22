@@ -774,11 +774,11 @@ function pintaLib(){
 function opcFiltros(){for(const k of ["factura","nif","nombre","fecha","codigo"]){const dl=document.getElementById("dl_"+k);if(!dl)continue;const s=new Set();for(const [l] of lineas(true,k)){const v=k==="fecha"?fmt(l.fecha):String(l[k]??"").trim();if(v)s.add(v);if(s.size>3000)break}
   dl.innerHTML=[...s].sort((a,b)=>a.localeCompare(b,"es",{numeric:true})).slice(0,1500).map(v=>`<option value="${esc(v)}"></option>`).join("")}}
 function pintaTabla(){ALLISS=controlLibro(LIB,SEN);opcFiltros();pintaCtl(lineas(true));const t=tabla();document.getElementById('tw').innerHTML=LIB.length||NV?t.html:`<p style="padding:18px;color:var(--mu)">Sin datos: carga el libro de IVA ${SEN==='E'?'repercutido':'soportado'}.</p>`;document.getElementById('cuenta').textContent=t.n+' facturas'}
-const TITULO={E:'Libro facturas cliente',R:'Libro facturas proveedor'};
+const TITULO={E:'Libro IVA repercutido · facturas de clientes',R:'Libro IVA soportado · facturas de proveedores'};
 function abrirLib(nombre){document.getElementById('back').style.opacity=1;
  SEN=/proveedor|soportado/i.test(nombre||'')?'R':'E';LIB=LIBS[SEN];
  P='';F={factura:'',nif:'',nombre:'',fecha:'',codigo:'',base:'',cuota:''};LIM=5000;NV=null;MSG=['',0];RSEL='';CTRL=false;
- document.getElementById('libt').textContent=(/cliente|proveedor/i.test(nombre||'')?TITULO[SEN]:(SEN==='E'?'Libro repercutido':'Libro soportado'))+(empActiva()?' · '+empActiva().nombre:'');
+ document.getElementById('libt').textContent=(/cliente|proveedor/i.test(nombre||'')?TITULO[SEN]:(SEN==='E'?'Libro IVA repercutido':'Libro IVA soportado'))+(empActiva()?' · '+empActiva().nombre:'');
  if(!empActiva())MSG=['Sin empresa activa: crea una en Configuración → Crear empresa para que cada empresa tenga sus propios libros.',0];
  pintaLib();document.getElementById('plib').classList.add('show')}
 // libros de IVA: clic en el numero de factura abre la factura (cliente: D365; proveedor: Esker). Sin esperas: abre la pestana al instante con la factura en la direccion y copia el numero al portapapeles
