@@ -234,7 +234,7 @@ table.mov td:first-child input{min-width:92px}table.mov td:nth-child(2) input{mi
 <body>
 <div class="glow"></div>
 <div id="toast" style="display:none;position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:50;background:#d63b3b;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px"></div>
-<header><div class="logo">CONCILIACIÓN FISCAL - CONTABLE <small id="appver" style="font-weight:600;font-size:11px;opacity:.7;margin-left:8px;letter-spacing:0" title="Versión de la app">v1.0.193</small></div><div class="mid" id="mid"></div><div class="lang" id="empsel"></div></header>
+<header><div class="logo">CONCILIACIÓN FISCAL - CONTABLE <small id="appver" style="font-weight:600;font-size:11px;opacity:.7;margin-left:8px;letter-spacing:0" title="Versión de la app">v1.0.194</small></div><div class="mid" id="mid"></div><div class="lang" id="empsel"></div></header>
 <button class="back" id="back" title="Volver" aria-label="Volver">←</button>
 <div class="stage" id="stage"><div class="wall" id="wall"></div></div>
 
@@ -843,7 +843,10 @@ pl.addEventListener('click',e=>{const t=e.target;
  if(t.dataset.del!==undefined){if(confirm('¿Quitar esta línea?')){LIB.splice(+t.dataset.del,1);save();pintaTabla()}return}
  if(t.dataset.mas!==undefined){LIM=t.dataset.mas==='all'?1e9:LIM+500;pintaTabla()}
 });
-pl.addEventListener('input',e=>{const t=e.target;if(t.dataset.f){F[t.dataset.f]=t.value;LIM=300;pintaTabla()}if(t.dataset.nv)NV[t.dataset.nv]=t.value});
+// al entrar en un filtro que ya tiene valor se vacia (sin quitar el filtro) para que el desplegable ensene TODAS las opciones; si no se toca nada, al salir vuelve su valor
+pl.addEventListener('focusin',e=>{const t=e.target;if(t.dataset&&t.dataset.f&&t.value){t.dataset.prev=t.value;delete t.dataset.tocado;t.dataset.ph=t.placeholder;t.value='';t.placeholder=t.dataset.prev}});
+pl.addEventListener('focusout',e=>{const t=e.target;if(t.dataset&&t.dataset.f&&t.dataset.prev!==undefined){if(!t.dataset.tocado&&t.value==='')t.value=t.dataset.prev;t.placeholder=t.dataset.ph||t.placeholder;delete t.dataset.prev}});
+pl.addEventListener('input',e=>{const t=e.target;if(t.dataset.f){t.dataset.tocado='1';F[t.dataset.f]=t.value;LIM=300;pintaTabla()}if(t.dataset.nv)NV[t.dataset.nv]=t.value});
 pl.addEventListener('change',e=>{const t=e.target;
  if(t.id==='libej'){A.ejercicio=+t.value;P='';LIM=300;save();return pintaLib()}
  if(t.id==='per'){P=t.value;LIM=300;pintaTabla()}
