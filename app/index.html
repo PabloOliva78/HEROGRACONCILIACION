@@ -234,7 +234,7 @@ table.mov td:first-child input{min-width:92px}table.mov td:nth-child(2) input{mi
 <body>
 <div class="glow"></div>
 <div id="toast" style="display:none;position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:50;background:#d63b3b;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px"></div>
-<header><div class="logo">CONCILIACIÓN FISCAL - CONTABLE <small id="appver" style="font-weight:600;font-size:11px;opacity:.7;margin-left:8px;letter-spacing:0" title="Versión de la app">v1.0.214</small></div><div class="mid" id="mid"></div><div class="lang" id="empsel"></div></header>
+<header><div class="logo">CONCILIACIÓN FISCAL - CONTABLE <small id="appver" style="font-weight:600;font-size:11px;opacity:.7;margin-left:8px;letter-spacing:0" title="Versión de la app">v1.0.215</small></div><div class="mid" id="mid"></div><div class="lang" id="empsel"></div></header>
 <button class="back" id="back" title="Volver" aria-label="Volver">←</button>
 <div class="stage" id="stage"><div class="wall" id="wall"></div></div>
 
@@ -1839,7 +1839,7 @@ const DLS=c=>/\.S$/.test(String(c||''));
 const dlNf=(v,d=2)=>Number(v||0).toLocaleString('es-ES',{minimumFractionDigits:d,maximumFractionDigits:d});
 const dlIso=v=>{if(v===null||v===undefined||v==='')return '';if(typeof v==='number'){if(v<30000)return '';return new Date(Math.round((v-25569)*864e5)).toISOString().slice(0,10)}
  const s=String(v),m=s.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})/);if(m)return m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0');const n=s.match(/^(\d{4})-(\d{2})-(\d{2})/);return n?n[0]:''};
-const dlMk=l=>String(l.ff||l.fd||'').slice(0,7);
+const dlMk=l=>String(l.ff||l.fd||'').slice(0,7),DLZ=a=>/^ZZZ/i.test(String(a||'').trim()),DLN={f:''};
 function leeDl(fl){
  const nz=s=>String(s??'').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
  let h=-1;for(let i=0;i<Math.min(fl.length,15);i++){const r=(fl[i]||[]).map(nz);if(r.includes('factura')&&r.includes('referencia')&&r.some(x=>x.startsWith('codigo de art'))){h=i;break}}
@@ -1859,7 +1859,7 @@ async function cargaDl(f){progIni(3);await progPaso(0);
   if(!R||!R.l.length){MOD.msg=['No reconozco el fichero: faltan las columnas Factura, Referencia, Número, Código de artículo, Cantidad e Importe de coste (Transacciones de inventario de D365, con Referencia «Pedido de ventas» o «Pedido de compra»).',1];return pintaDl()}
   const e=empActiva();if(!e)return;await progPaso();
   const rep=new Set(R.l.map(l=>l.t+'|'+dlMk(l)));
-  LIBS.DL=(LIBS.DL||[]).filter(l=>!rep.has(l.t+'|'+dlMk(l))).concat(R.l);save();
+  LIBS.DL=(LIBS.DL||[]).filter(l=>l.man||!rep.has(l.t+'|'+dlMk(l))).concat(R.l);save();
   const nV=R.l.filter(l=>l.t==='V').length,nC=R.l.length-nV,ms={};for(const l of R.l){const m=dlMk(l);ms[m]=(ms[m]||0)+1}
   const lista=Object.entries(ms).sort().map(([m,n])=>m.slice(5)+'/'+m.slice(0,4)+' ('+n+')').join(', ');
   MOD.msg=['Cargadas de '+f.name+': '+nV+' líneas de venta y '+nC+' de compra'+(R.otras?' ('+R.otras+' de otras referencias, ignoradas)':'')+'. Sustituyen a las que había de esos mismos meses (por fecha financiera): '+lista+'.',0];
@@ -1878,7 +1878,7 @@ function pintaDl(){
  const per=MOD.per||'',L=todas.filter(l=>per==='todo'||dlMk(l)===per);
  const lib=(V?LIBS.E:LIBS.R)||[],LM=lib.filter(l=>per==='todo'||String(l.fecha).slice(0,7)===per),lf=new Map();
  for(const l of LM)(lf.get(l.factura)||lf.set(l.factura,[]).get(l.factura)).push(l);
- const idx=dlIdx(t),tipoDe=f=>{const n=(idx.get(f)||[]).length,sv=(lf.get(f)||[]).some(x=>DLS(x.codigo));return n?(sv?'Mixta':'Bien'):'Servicio'};
+ const idx=dlIdx(t),tipoDe=f=>{const ls=idx.get(f)||[],n=ls.filter(x=>!DLZ(x.a)).length,sv=(lf.get(f)||[]).some(x=>DLS(x.codigo))||ls.some(x=>DLZ(x.a));return n?(sv?'Mixta':'Bien'):'Servicio'};
  const facL=new Set(L.filter(l=>l.f).map(l=>l.f)),sinLin=[...lf.keys()].filter(f=>!idx.has(f)),sinFac=L.filter(l=>!l.f).length;
  const mixtas=[...facL].filter(f=>tipoDe(f)==='Mixta').length;
  const q=String(MOD.q||'').toLowerCase().trim(),srt=[...L].sort((x,y)=>(x.f||'\uffff').localeCompare(y.f||'\uffff')||x.a.localeCompare(y.a));
@@ -1924,13 +1924,22 @@ pmod.addEventListener('drop',ev=>{if((MOD.id==='DLV'||MOD.id==='DLC')&&ev.dataTr
 // ficha de la factura: líneas de stock de D365 y reparto bienes / servicio
 function dlFicha(h,L){
  if(!(LIBS.DL||[]).length)return '';
- const t=SEN==='E'?'V':'C',ls=dlIdx(t).get(h.factura)||[],sv=L.filter(x=>DLS(x.codigo)),bi=L.filter(x=>!DLS(x.codigo));
- const sum=a=>rr(a.reduce((s,x)=>s+(+x.base||0),0)),tipo=ls.length?(sv.length?'Mixta':'Bien'):'Servicio';
+ const t=SEN==='E'?'V':'C',ls=dlIdx(t).get(h.factura)||[],sv=L.filter(x=>DLS(x.codigo)),bi=L.filter(x=>!DLS(x.codigo)),st=ls.filter(x=>!DLZ(x.a)),zz=ls.filter(x=>DLZ(x.a));
+ const sum=a=>rr(a.reduce((s,x)=>s+(+x.base||0),0)),tipo=st.length?(sv.length||zz.length?'Mixta':'Bien'):'Servicio';
  let r='<h4>Líneas de D365 (stock) · '+dlPill(tipo)+'</h4>';
  if(!ls.length)return r+'<p class="msg" style="margin:0 0 6px">Esta factura no tiene líneas de stock en los ficheros cargados: se trata como servicio (si el movimiento físico es de otro mes, falta cargarlo).</p>';
- r+='<div class="tw"><table class="dl"><thead><tr><th>Pedido</th><th>Artículo</th><th>Fecha física</th><th class="n">Cantidad</th><th class="n">Importe de coste</th></tr></thead><tbody>'+ls.map(l=>'<tr><td>'+esc(l.p)+'</td><td>'+esc(l.a)+'</td><td>'+fmt(l.fd)+'</td><td class="n">'+dlNf(l.q,3)+' '+esc(l.u)+'</td><td class="n">'+dlNf(l.c)+'</td></tr>').join('')+'</tbody></table></div>';
- if(tipo==='Mixta')r+='<p class="msg" style="margin:6px 0">Mixta: se declaran por separado la parte de <b>bienes</b> ('+dlNf(sum(bi))+', la que cuadra con el Intrastat) y la de <b>servicios</b> ('+dlNf(sum(sv))+'), aunque se compensen entre sí.</p>';
+ r+='<div class="tw"><table class="dl"><thead><tr><th>Pedido</th><th>Artículo</th><th>Fecha física</th><th class="n">Cantidad</th><th class="n">Importe de coste</th><th></th></tr></thead><tbody>'+ls.map(l=>l.man?'<tr><td>'+esc(l.p)+'</td><td>'+esc(l.a)+' <small style="opacity:.7">(servicio · a mano)</small></td><td></td><td class="n"></td><td class="n">'+dlNf(l.c)+'</td><td><a href="#" data-dldelm="'+l.id+'" title="Quitar esta línea">✕</a></td></tr>':'<tr><td>'+esc(l.p)+'</td><td>'+esc(l.a)+'</td><td>'+fmt(l.fd)+'</td><td class="n">'+dlNf(l.q,3)+' '+esc(l.u)+'</td><td class="n">'+dlNf(l.c)+'</td><td></td></tr>').join('')+'</tbody></table></div>'+dlNuevo(h);
+ if(tipo==='Mixta')r+='<p class="msg" style="margin:6px 0">Mixta: se declaran por separado la parte de <b>bienes</b> ('+dlNf(sum(bi))+', la que cuadra con el Intrastat) y la de <b>servicios</b> ('+dlNf(sv.length?sum(sv):sum(zz.map(x=>({base:x.c}))))+'), aunque se compensen entre sí.</p>';
  return r}
+function dlNuevo(h){return DLN.f===h.factura?'<div class="bar" style="margin:6px 0">Artículo <input id="dlnart" value="ZZZ" style="width:110px"> Importe <input id="dlnimp" placeholder="-26.705,00" style="width:130px"> <button type="button" class="pill" data-dlsave="1">Guardar</button> <button type="button" class="ghost" data-dlcan="1">Cancelar</button></div>':'<div style="margin:6px 0"><button type="button" class="ghost" data-dlnew="'+esc(h.factura)+'">+ Añadir línea de servicio</button></div>'}
+document.addEventListener('click',ev=>{const t=ev.target;if(!t||!t.closest)return;
+ const n=t.closest('[data-dlnew]');if(n){DLN.f=n.dataset.dlnew;return pintaDet()}
+ if(t.closest('[data-dlcan]')){DLN.f='';return pintaDet()}
+ const d=t.closest('[data-dldelm]');if(d){ev.preventDefault();const id=+d.dataset.dldelm;LIBS.DL=(LIBS.DL||[]).filter(l=>l.id!==id);save();return pintaDet()}
+ if(t.closest('[data-dlsave]')){const a=String(document.getElementById('dlnart').value||'').trim().toUpperCase(),v=parseES(String(document.getElementById('dlnimp').value||'').replace('−','-'));
+  if(!DLZ(a)||!isFinite(v)||!v){alert('El artículo debe empezar por ZZZ y el importe no puede ser cero.');return}
+  const f=DLN.f,tp=SEN==='E'?'V':'C',b=(dlIdx(tp).get(f)||[]).find(x=>!x.man)||{};
+  LIBS.DL.push({t:tp,f,p:b.p||'',a,fd:b.fd||'',ff:b.ff||b.fd||'',q:0,u:'',c:rr(v),al:'',man:1,id:Date.now()});DLN.f='';save();pintaDet()}});
 async function cargaInt(f){progIni(3);await progPaso(0);
  try{const fl=await filasExcel(f);await progPaso();const L=leerIntrastat(fl);if(!L){INT.msg=['No reconozco el fichero: faltan las columnas Fecha, Código Intrastat de la mercancía y Factura.',1];return pintaInt()}
   const e=empActiva();if(!e)return;const k=l=>[l.fecha,l.dir,l.factura,l.nc8,l.imp,l.peso,l.art].join('|'),ya=new Set((LIBS.INT||[]).map(k)),nuevas=L.filter(l=>!ya.has(k(l)));
