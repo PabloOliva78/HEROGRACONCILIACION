@@ -234,7 +234,7 @@ table.mov td:first-child input{min-width:92px}table.mov td:nth-child(2) input{mi
 <body>
 <div class="glow"></div>
 <div id="toast" style="display:none;position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:50;background:#d63b3b;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px"></div>
-<header><div class="logo">CONCILIACIÓN FISCAL - CONTABLE <small id="appver" style="font-weight:600;font-size:11px;opacity:.7;margin-left:8px;letter-spacing:0" title="Versión de la app">v1.0.210</small></div><div class="mid" id="mid"></div><div class="lang" id="empsel"></div></header>
+<header><div class="logo">CONCILIACIÓN FISCAL - CONTABLE <small id="appver" style="font-weight:600;font-size:11px;opacity:.7;margin-left:8px;letter-spacing:0" title="Versión de la app">v1.0.211</small></div><div class="mid" id="mid"></div><div class="lang" id="empsel"></div></header>
 <button class="back" id="back" title="Volver" aria-label="Volver">←</button>
 <div class="stage" id="stage"><div class="wall" id="wall"></div></div>
 
@@ -292,7 +292,7 @@ const save=()=>{if(CLC)CLC.s=1;try{CONC.ca=null}catch(_){}let txt;try{txt=estado
 // Módulos: los que tengan on:true son funcionales. Añadir aquí cada módulo nuevo.
 // Bloques principales; al abrir uno salen sus módulos. [nombre, descripción, siglas, activo]
 const BLOQUES=[
- {n:'Contabilidad',d:'Libros y cuentas',ic:'CO',h:[['Cuentas contables','Cuentas de la empresa','CC',1],['Libros IVA','Facturas de clientes y proveedores','LI',1],['Clientes - Proveedores','Clientes, proveedores y transacciones','CP',1]]},
+ {n:'Contabilidad',d:'Libros y cuentas',ic:'CO',h:[['Cuentas contables','Cuentas de la empresa','CC',1],['Libros IVA','Facturas de clientes y proveedores','LI',1],['Clientes - Proveedores','Clientes, proveedores y transacciones','CP',1],['Desglose línea Facturas Cliente','Líneas de D365: bienes y servicios','DC',1],['Desglose línea Facturas Proveedor','Líneas de D365: bienes y servicios','DP',1]]},
  {n:'Fiscal',d:'IVA y modelos',ic:'FI',h:[['Libros SII','Emitidas y recibidas','LS',1],['Autoliquidaciones','303, 111, 115, 123, 202, 349','AU',1],['Informativas','180, 190, 193, 232, 390, Intrastat','IN',1],['Liquidaciones presentadas','Importes presentados por modelo','LP',1],['Calendario fiscal','Plazos y estado','CF',1]]},
  {n:'Laboral',d:'Nóminas y personal',ic:'LA',h:[['Nómina mes','Resumen contable de nómina','NM',1],['Nómina anual','Cuadrante por mes y concepto','NA',1],['RLC Liquidación de cotizaciones','Seguridad Social por mes','RL',1]]},
  {n:'Conciliación',d:'Cruces y control',ic:'CN',h:[['Fiscales','Conciliación de impuestos','CF',1],['Laborales','Conciliación de nóminas y seguros sociales','CL',1],['Contables','Conciliación de cuentas','CC',1]]},
@@ -448,7 +448,7 @@ wall.addEventListener('click',e=>{if(moved>=6)return;
  const mo=e.target.closest('[data-mod]');if(mo)return abrirMod(mo.dataset.mod);
  const ca=e.target.closest('[data-cta]');if(ca)return abrirExt(+ca.dataset.cta);
  if(e.target.closest('[data-cta-edit]'))return abrirCta();
- const c=e.target.closest('[data-open]');if(c)c.dataset.open==='Ajustes'?abrir():c.dataset.open==='Crear empresa'?abrirEmp():c.dataset.open==='Empresa'?abrirVer():c.dataset.open==='Calendario fiscal'?abrirObl():c.dataset.open==='Cuentas contables'?(SUBV=SUBV==='cuentas'?'':'cuentas',pintaMuro()):c.dataset.open==='Libros SII'?(SUBV=SUBV==='sii'?'':'sii',pintaMuro()):c.dataset.open==='Libros IVA'?(SUBV=SUBV==='iva'?'':'iva',pintaMuro()):c.dataset.open==='Autoliquidaciones'?(SUBV=SUBV==='auto'?'':'auto',pintaMuro()):c.dataset.open==='Informativas'?(SUBV=SUBV==='info'?'':'info',pintaMuro()):c.dataset.open==='Fiscales'?(SUBV=SUBV==='cfi'?'':'cfi',pintaMuro()):c.dataset.open==='Liquidaciones presentadas'?abrirMod('PRE'):c.dataset.open==='Tareas'?abrirMod('TAR'):NOMS.some(m=>m[0]===c.dataset.open)?abrirMod(NOMS.find(m=>m[0]===c.dataset.open)[2]):CONCS.some(m=>m[0]===c.dataset.open)?abrirMod(CONCS.find(m=>m[0]===c.dataset.open)[2]):/^Libro SII/.test(c.dataset.open)?abrirSii(c.dataset.open):c.dataset.open==='Clientes - Proveedores'?(SUBV=SUBV==='cp'?'':'cp',pintaMuro()):CPS.some(m=>m[0]===c.dataset.open)?abrirMod(CPS.find(m=>m[0]===c.dataset.open)[2]):c.dataset.open==='Modelo 303'?abrir303():abrirLib(c.dataset.open)});
+ const c=e.target.closest('[data-open]');if(c)c.dataset.open==='Ajustes'?abrir():c.dataset.open==='Crear empresa'?abrirEmp():c.dataset.open==='Empresa'?abrirVer():c.dataset.open==='Calendario fiscal'?abrirObl():c.dataset.open==='Cuentas contables'?(SUBV=SUBV==='cuentas'?'':'cuentas',pintaMuro()):c.dataset.open==='Libros SII'?(SUBV=SUBV==='sii'?'':'sii',pintaMuro()):c.dataset.open==='Libros IVA'?(SUBV=SUBV==='iva'?'':'iva',pintaMuro()):c.dataset.open==='Autoliquidaciones'?(SUBV=SUBV==='auto'?'':'auto',pintaMuro()):c.dataset.open==='Informativas'?(SUBV=SUBV==='info'?'':'info',pintaMuro()):c.dataset.open==='Fiscales'?(SUBV=SUBV==='cfi'?'':'cfi',pintaMuro()):c.dataset.open==='Liquidaciones presentadas'?abrirMod('PRE'):c.dataset.open==='Tareas'?abrirMod('TAR'):c.dataset.open==='Desglose línea Facturas Cliente'?abrirMod('DLV'):c.dataset.open==='Desglose línea Facturas Proveedor'?abrirMod('DLC'):NOMS.some(m=>m[0]===c.dataset.open)?abrirMod(NOMS.find(m=>m[0]===c.dataset.open)[2]):CONCS.some(m=>m[0]===c.dataset.open)?abrirMod(CONCS.find(m=>m[0]===c.dataset.open)[2]):/^Libro SII/.test(c.dataset.open)?abrirSii(c.dataset.open):c.dataset.open==='Clientes - Proveedores'?(SUBV=SUBV==='cp'?'':'cp',pintaMuro()):CPS.some(m=>m[0]===c.dataset.open)?abrirMod(CPS.find(m=>m[0]===c.dataset.open)[2]):c.dataset.open==='Modelo 303'?abrir303():abrirLib(c.dataset.open)});
 document.getElementById('cerrar').onclick=cerrar;
 panel.addEventListener('click',e=>{if(e.target===panel)cerrar()});
 form.addEventListener('submit',e=>{e.preventDefault();const d=Object.fromEntries(new FormData(form));A=Object.assign(A,d,{ejercicio:+d.ejercicio});save();pintaCab();document.getElementById('ok').textContent='Guardado'});
@@ -886,7 +886,7 @@ function pintaDet(){
  <td><button class="pill" data-auto="${j}" title="Calcula la cuota con la base y el %">cuota = base × %</button> <button class="pill" data-dl="${j}">✕ línea</button></td></tr>`).join('')}</tbody></table>
  <datalist id="dcod">${cods.map(c=>`<option value="${c}">`).join('')}</datalist>
  <div class="bar" style="margin-top:8px"><button class="ghost" id="dadd">＋ Añadir línea</button><span class="msg" id="dettot" style="margin:0"></span></div>
- <h4>Incidencias</h4><div id="detinc"></div>
+ ${dlFicha(h,L)}<h4>Incidencias</h4><div id="detinc"></div>
  <div class="bar" style="margin-top:12px"><button class="ghost" id="dmove">Pasar al libro ${otro}</button><button class="ghost" id="ddel">Quitar la factura</button><button class="btn" id="dcerrar">Cerrar</button></div>`;
  pintaInc();
 }
@@ -1527,6 +1527,7 @@ function pintaMod(){
  if(MOD.id==='NAN')return pintaNomAnual();
  if(MOD.id==='RLC')return pintaRlc();
  if(MOD.id==='PRE')return pintaPre();
+  if(MOD.id==='DLV'||MOD.id==='DLC')return pintaDl();
   if(/^C(111|115|123|303|349)$/.test(MOD.id))return pintaConc();
   if(MOD.id==='CSE')return pintaCse();
   if(MOD.id==='CSR')return pintaCsr();
@@ -1831,6 +1832,96 @@ function leerIntrastat(filas){
  for(const f of filas.slice(h+1)){if(!f||f[c.fe]==null||f[c.fa]==null&&f[c.nc]==null)continue;const fecha=fechaIso(f[c.fe]);if(!fecha)continue;
   out.push({fecha,dir:/lleg/i.test(String(f[c.di]||''))?'L':'D',pais:String(f[c.pa]??'').trim().toUpperCase(),prov:String(f[c.pr]??'').trim(),trans:String(f[c.tr]??'').trim(),transp:String(f[c.tp]??'').trim(),nc8:String(f[c.nc]??'').trim(),peso:numero(f[c.pe]),imp:numero(f[c.im]),est:numero(f[c.es]),nif:String(f[c.ni]??'').trim().toUpperCase(),art:String(f[c.ar]??'').trim(),cat:String(f[c.ca]??'').trim(),factura:String(f[c.fa]??'').trim()})}
  return out}
+// ================= Desglose de líneas de factura (D365 · Transacciones de inventario) =================
+// Cada línea es un movimiento de inventario de un artículo con stock: una factura con líneas es de bienes; una factura del libro sin ninguna línea de stock es un servicio.
+// Una factura con bienes y con líneas de servicio (código acabado en .S) es mixta: la parte de bienes (Intrastat, clave E) y la de servicios (clave S) se declaran por separado, aunque se compensen.
+const DLS=c=>/\.S$/.test(String(c||''));
+const dlNf=(v,d=2)=>Number(v||0).toLocaleString('es-ES',{minimumFractionDigits:d,maximumFractionDigits:d});
+const dlIso=v=>{if(v===null||v===undefined||v==='')return '';if(typeof v==='number'){if(v<30000)return '';return new Date(Math.round((v-25569)*864e5)).toISOString().slice(0,10)}
+ const s=String(v),m=s.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})/);if(m)return m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0');const n=s.match(/^(\d{4})-(\d{2})-(\d{2})/);return n?n[0]:''};
+const dlMk=l=>String(l.ff||l.fd||'').slice(0,7);
+function leeDl(fl){
+ const nz=s=>String(s??'').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+ let h=-1;for(let i=0;i<Math.min(fl.length,15);i++){const r=(fl[i]||[]).map(nz);if(r.includes('factura')&&r.includes('referencia')&&r.some(x=>x.startsWith('codigo de art'))){h=i;break}}
+ if(h<0)return null;
+ const H=fl[h].map(nz),ix=(n,ex)=>H.findIndex(x=>ex?x===n:x.startsWith(n));
+ const c={f:ix('factura',1),r:ix('referencia',1),n:ix('numero',1),a:ix('codigo de art'),fd:ix('fecha fisica'),ff:ix('fecha financiera'),q:ix('cantidad',1),u:ix('unidad',1),c:ix('importe de coste'),al:ix('almacen')};
+ if(c.f<0||c.r<0||c.n<0||c.a<0||c.q<0||c.c<0)return null;
+ const out=[];let otras=0;
+ for(let i=h+1;i<fl.length;i++){const r=fl[i];if(!r)continue;const ref=nz(r[c.r]),t=/venta/.test(ref)?'V':/compra/.test(ref)?'C':'';
+  if(!t){if(ref)otras++;continue}
+  const sg=t==='V'?-1:1;
+  out.push({t,f:String(r[c.f]??'').trim(),p:String(r[c.n]??'').trim(),a:String(r[c.a]??'').trim(),fd:c.fd>=0?dlIso(r[c.fd]):'',ff:c.ff>=0?dlIso(r[c.ff]):'',q:Math.round((+r[c.q]||0)*sg*1000)/1000+0,u:c.u>=0?String(r[c.u]??'').trim():'',c:rr((+r[c.c]||0)*sg)+0,al:c.al>=0?String(r[c.al]??'').trim():''})}
+ return {l:out,otras}}
+async function cargaDl(f){progIni(3);await progPaso(0);
+ try{const fl=await filasExcel(f);await progPaso();const R=leeDl(fl);
+  if(!R||!R.l.length){MOD.msg=['No reconozco el fichero: faltan las columnas Factura, Referencia, Número, Código de artículo, Cantidad e Importe de coste (Transacciones de inventario de D365, con Referencia «Pedido de ventas» o «Pedido de compra»).',1];return pintaDl()}
+  const e=empActiva();if(!e)return;await progPaso();
+  const rep=new Set(R.l.map(l=>l.t+'|'+dlMk(l)));
+  LIBS.DL=(LIBS.DL||[]).filter(l=>!rep.has(l.t+'|'+dlMk(l))).concat(R.l);save();
+  const nV=R.l.filter(l=>l.t==='V').length,nC=R.l.length-nV,ms={};for(const l of R.l){const m=dlMk(l);ms[m]=(ms[m]||0)+1}
+  const lista=Object.entries(ms).sort().map(([m,n])=>m.slice(5)+'/'+m.slice(0,4)+' ('+n+')').join(', ');
+  MOD.msg=['Cargadas de '+f.name+': '+nV+' líneas de venta y '+nC+' de compra'+(R.otras?' ('+R.otras+' de otras referencias, ignoradas)':'')+'. Sustituyen a las que había de esos mismos meses (por fecha financiera): '+lista+'.',0];
+  MOD.per='';
+ }catch(x){MOD.msg=['No se pudo leer el fichero: '+x.message,1]}finally{progFin()}pintaDl()}
+LOTES.dl=f=>cargaVarios(f,cargaDl,()=>MOD.msg,()=>{MOD.msg=['',0]});
+const DLX={r:null,n:-1,V:new Map(),C:new Map()};
+function dlIdx(t){const a=LIBS.DL||[];if(DLX.r!==a||DLX.n!==a.length){DLX.r=a;DLX.n=a.length;DLX.V=new Map();DLX.C=new Map();for(const l of a){if(!l.f)continue;const m=l.t==='V'?DLX.V:DLX.C;(m.get(l.f)||m.set(l.f,[]).get(l.f)).push(l)}}return t==='V'?DLX.V:DLX.C}
+const dlPill=k=>{const c={Bien:['#188038','#e4f5ec'],Servicio:['#8a4fd6','#f1e8fc'],Mixta:['#b26a00','#fff6cf']}[k]||['#5f6b85','#f1f3f8'];return '<span style="border:1.5px solid '+c[0]+';background:'+c[1]+';color:'+c[0]+';border-radius:99px;padding:1px 10px;font-weight:700;font-size:11px;white-space:nowrap">'+k+'</span>'};
+function pintaDl(){
+ const e=empActiva(),el=document.getElementById('pmodc'),V=MOD.id==='DLV',t=V?'V':'C',tit=V?'Desglose línea Facturas Cliente':'Desglose línea Facturas Proveedor';
+ if(!e){el.innerHTML='<h2>'+tit+'</h2><p class="msg">Crea y activa una empresa en Configuración → Crear empresa.</p>';return}
+ const todas=(LIBS.DL||[]).filter(l=>l.t===t),cnt={};for(const l of todas){const m=dlMk(l);if(m)cnt[m]=(cnt[m]||0)+1}
+ const meses=Object.keys(cnt).sort();if(MOD.lim===undefined)MOD.lim=300;
+ if(!MOD.per&&meses.length)MOD.per=[...meses].sort((a,b)=>cnt[b]-cnt[a])[0];
+ const per=MOD.per||'',L=todas.filter(l=>per==='todo'||dlMk(l)===per);
+ const lib=(V?LIBS.E:LIBS.R)||[],LM=lib.filter(l=>per==='todo'||String(l.fecha).slice(0,7)===per),lf=new Map();
+ for(const l of LM)(lf.get(l.factura)||lf.set(l.factura,[]).get(l.factura)).push(l);
+ const idx=dlIdx(t),tipoDe=f=>{const n=(idx.get(f)||[]).length,sv=(lf.get(f)||[]).some(x=>DLS(x.codigo));return n?(sv?'Mixta':'Bien'):'Servicio'};
+ const facL=new Set(L.filter(l=>l.f).map(l=>l.f)),sinLin=[...lf.keys()].filter(f=>!idx.has(f)),sinFac=L.filter(l=>!l.f).length;
+ const mixtas=[...facL].filter(f=>tipoDe(f)==='Mixta').length;
+ const q=String(MOD.q||'').toLowerCase().trim(),srt=[...L].sort((x,y)=>(x.f||'\uffff').localeCompare(y.f||'\uffff')||x.a.localeCompare(y.a));
+ const LF=q?srt.filter(l=>[l.f,l.p,l.a].some(x=>String(x).toLowerCase().includes(q))):srt;
+ const chip=(l,v,c,bg)=>'<span style="border:1.5px solid '+c+';background:'+bg+';border-radius:12px;padding:4px 12px"><small style="display:block;opacity:.7">'+l+'</small><b>'+v+'</b></span>';
+ const filas=LF.slice(0,MOD.lim).map((l,i,ar)=>{const first=i===0||ar[i-1].f!==l.f,ls=lf.get(l.f)||[];
+  return '<tr><td>'+(l.f?(first?'<a href="#" data-dlf="'+esc(l.f)+'" style="color:#1a73e8;text-decoration:underline">'+esc(l.f)+'</a>':''):'<i style="opacity:.6">sin factura</i>')+'</td><td>'+esc(l.p)+'</td><td>'+esc(l.a)+'</td><td>'+fmt(l.fd)+'</td><td class="n">'+dlNf(l.q,3)+' '+esc(l.u)+'</td><td class="n">'+dlNf(l.c)+'</td><td>'+(first&&l.f?dlPill(tipoDe(l.f)):'')+'</td><td>'+(first&&l.f?esc([...new Set(ls.map(x=>x.codigo))].join(' + ')||'— no está en el libro'):'')+'</td></tr>'}).join('');
+ const sl=sinLin.slice(0,200).map(f=>{const ls=lf.get(f),b=rr(ls.reduce((s,x)=>s+(+x.base||0),0));return '<tr><td><a href="#" data-dlf="'+esc(f)+'" style="color:#1a73e8;text-decoration:underline">'+esc(f)+'</a></td><td>'+esc(ls[0].nombre||'')+'</td><td>'+esc([...new Set(ls.map(x=>x.codigo))].join(' + '))+'</td><td class="n">'+dlNf(b)+'</td><td>'+dlPill('Servicio')+'</td></tr>'}).join('');
+ el.innerHTML='<h2>'+tit+'</h2>'
+  +'<p class="msg '+(MOD.msg&&MOD.msg[1]?'err':'')+'">'+(esc(MOD.msg&&MOD.msg[0])||'Carga el fichero de D365 «Transacciones de inventario» filtrado por Referencia (Pedido de ventas y Pedido de compra) y por Fecha financiera del mes. Las ventas se guardan con el signo cambiado. Una factura con líneas es de bienes; una factura del libro sin líneas de stock es un servicio; con ambas es mixta y se declara la parte de bienes y la de servicios por separado.')+'</p>'
+  +'<div class="drop" id="dldrop" style="margin:8px 0">Suelta aquí el fichero de D365 (Excel o CSV), o haz clic para elegirlo<input type="file" id="dlfile" accept=".xlsx,.xls,.csv,.txt" hidden multiple></div>'
+  +(todas.length?'<div class="bar" style="margin:6px 0"><label>Periodo <select id="dlper">'+meses.map(m=>'<option value="'+m+'"'+(m===per?' selected':'')+'>'+m.slice(5)+'/'+m.slice(0,4)+'</option>').join('')+'<option value="todo"'+(per==='todo'?' selected':'')+'>Todo lo cargado</option></select></label> <label>Buscar <input id="dlq" value="'+esc(MOD.q||'')+'" placeholder="factura, pedido o artículo" style="width:210px"></label> <button class="ghost" data-dldel="1">Borrar las líneas cargadas</button></div>'
+   +'<div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0">'+chip('Líneas',L.length,'#188038','#e4f5ec')+chip('Facturas con líneas',facL.size,'#1a73e8','#e8f0fe')+chip('Facturas mixtas',mixtas,'#b26a00','#fff6cf')+chip('Facturas del libro',lf.size,'#1a73e8','#e8f0fe')+chip('Del libro sin líneas (servicio)',sinLin.length,'#8a4fd6','#f1e8fc')+chip('Líneas sin factura',sinFac,'#f2c200','#fff6cf')+'</div>'
+   +'<h4 class="sb">Líneas de '+(V?'venta':'compra')+(q?' · filtro «'+esc(q)+'»':'')+'</h4><div class="tw exw"><table class="dl"><thead><tr><th>Factura</th><th>Pedido</th><th>Artículo</th><th>Fecha física</th><th class="n">Cantidad</th><th class="n">Importe de coste</th><th>Tipo</th><th>Libro IVA</th></tr></thead><tbody>'+filas+'</tbody></table></div>'
+   +(LF.length>MOD.lim?'<div class="bar"><button class="ghost" data-dlmas="1">Mostrar 500 más</button><span class="msg" style="margin:0">'+MOD.lim+' de '+LF.length+'</span></div>':'')
+   +(sinLin.length?'<h4 class="sb">Facturas del libro sin ninguna línea de stock (servicio) · '+sinLin.length+'</h4><p class="msg" style="margin:0 0 4px">Solo es fiable si cargaste todos los movimientos de ese mes por fecha financiera.</p><div class="tw exw"><table class="dl"><thead><tr><th>Factura</th><th>Nombre</th><th>Código</th><th class="n">Base</th><th>Tipo</th></tr></thead><tbody>'+sl+'</tbody></table></div>':'')
+   :'<p class="msg">Todavía no hay líneas cargadas.</p>');
+}
+function dlIr(f,V){RETORNO=true;abrirLib(V?'Libro facturas cliente':'Libro facturas proveedor');F.factura=f;pintaLib();
+ const pn=document.getElementById('plib');pn.style.zIndex='12';const box=pn.querySelector('.box');let b=box.querySelector('.cse-volver');
+ if(!b){b=document.createElement('button');b.className='cse-volver';b.type='button';box.insertBefore(b,box.firstChild)}
+ b.textContent='← Volver al '+(V?'desglose de facturas de cliente':'desglose de facturas de proveedor');b.style.cssText='align-self:flex-start;margin:0 0 8px;border:1px solid #1a73e8;background:#e8f0fe;color:#0b3d91;border-radius:99px;padding:4px 14px;font-weight:600;cursor:pointer';
+ const i=LIB.findIndex(x=>x.factura===f);if(i>=0)abrirDet(i)}
+pmod.addEventListener('click',ev=>{if(MOD.id!=='DLV'&&MOD.id!=='DLC')return;const t=ev.target;if(!t.closest)return;
+ if(t.closest('#dldrop')){document.getElementById('dlfile').click();return}
+ const a=t.closest('[data-dlf]');if(a){ev.preventDefault();return dlIr(a.dataset.dlf,MOD.id==='DLV')}
+ if(t.closest('[data-dlmas]')){MOD.lim+=500;return pintaDl()}
+ if(t.closest('[data-dldel]')){const tp=MOD.id==='DLV'?'V':'C';if(!confirm('¿Borrar las líneas de '+(tp==='V'?'venta':'compra')+' cargadas?'))return;LIBS.DL=(LIBS.DL||[]).filter(l=>l.t!==tp);save();MOD.per='';pintaDl()}});
+pmod.addEventListener('change',ev=>{if(MOD.id!=='DLV'&&MOD.id!=='DLC')return;const t=ev.target;
+ if(t.id==='dlfile'&&t.files.length)return LOTES.dl(archivosDe(t));
+ if(t.id==='dlper'){MOD.per=t.value;MOD.lim=300;return pintaDl()}
+ if(t.id==='dlq'){MOD.q=t.value;MOD.lim=300;return pintaDl()}});
+pmod.addEventListener('dragover',ev=>{if(MOD.id==='DLV'||MOD.id==='DLC')ev.preventDefault()});
+pmod.addEventListener('drop',ev=>{if((MOD.id==='DLV'||MOD.id==='DLC')&&ev.dataTransfer.files.length){ev.preventDefault();LOTES.dl([...ev.dataTransfer.files])}});
+// ficha de la factura: líneas de stock de D365 y reparto bienes / servicio
+function dlFicha(h,L){
+ if(!(LIBS.DL||[]).length)return '';
+ const t=SEN==='E'?'V':'C',ls=dlIdx(t).get(h.factura)||[],sv=L.filter(x=>DLS(x.codigo)),bi=L.filter(x=>!DLS(x.codigo));
+ const sum=a=>rr(a.reduce((s,x)=>s+(+x.base||0),0)),tipo=ls.length?(sv.length?'Mixta':'Bien'):'Servicio';
+ let r='<h4>Líneas de D365 (stock) · '+dlPill(tipo)+'</h4>';
+ if(!ls.length)return r+'<p class="msg" style="margin:0 0 6px">Esta factura no tiene líneas de stock en los ficheros cargados: se trata como servicio (si el movimiento físico es de otro mes, falta cargarlo).</p>';
+ r+='<div class="tw"><table class="dl"><thead><tr><th>Pedido</th><th>Artículo</th><th>Fecha física</th><th class="n">Cantidad</th><th class="n">Importe de coste</th></tr></thead><tbody>'+ls.map(l=>'<tr><td>'+esc(l.p)+'</td><td>'+esc(l.a)+'</td><td>'+fmt(l.fd)+'</td><td class="n">'+dlNf(l.q,3)+' '+esc(l.u)+'</td><td class="n">'+dlNf(l.c)+'</td></tr>').join('')+'</tbody></table></div>';
+ if(tipo==='Mixta')r+='<p class="msg" style="margin:6px 0">Mixta: se declaran por separado la parte de <b>bienes</b> ('+dlNf(sum(bi))+', la que cuadra con el Intrastat) y la de <b>servicios</b> ('+dlNf(sum(sv))+'), aunque se compensen entre sí.</p>';
+ return r}
 async function cargaInt(f){progIni(3);await progPaso(0);
  try{const fl=await filasExcel(f);await progPaso();const L=leerIntrastat(fl);if(!L){INT.msg=['No reconozco el fichero: faltan las columnas Fecha, Código Intrastat de la mercancía y Factura.',1];return pintaInt()}
   const e=empActiva();if(!e)return;const k=l=>[l.fecha,l.dir,l.factura,l.nc8,l.imp,l.peso,l.art].join('|'),ya=new Set((LIBS.INT||[]).map(k)),nuevas=L.filter(l=>!ya.has(k(l)));
