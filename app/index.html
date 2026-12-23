@@ -234,7 +234,7 @@ table.mov td:first-child input{min-width:92px}table.mov td:nth-child(2) input{mi
 <body>
 <div class="glow"></div>
 <div id="toast" style="display:none;position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:50;background:#d63b3b;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px"></div>
-<header><div class="logo">GESTION CONTABLE <small id="appver" style="font-weight:600;font-size:11px;opacity:.7;margin-left:8px;letter-spacing:0" title="Versión de la app">v1.0.219</small></div><div class="mid" id="mid"></div><div class="lang" id="empsel"></div></header>
+<header><div class="logo">GESTION CONTABLE <small id="appver" style="font-weight:600;font-size:11px;opacity:.7;margin-left:8px;letter-spacing:0" title="Versión de la app">v1.0.220</small></div><div class="mid" id="mid"></div><div class="lang" id="empsel"></div></header>
 <button class="back" id="back" title="Volver" aria-label="Volver">←</button>
 <div class="stage" id="stage"><div class="wall" id="wall"></div></div>
 
@@ -1503,7 +1503,7 @@ p303.addEventListener('change',e=>{const t=e.target,em=empActiva();
 const pmod=document.getElementById('pmod');
 let MOD={id:'',per:'',msg:''},CAS={};
 const AUTOS=[['Modelo 111','Retenciones IRPF','111'],['Modelo 115','Alquileres','115'],['Modelo 123','Capital mobiliario','123'],['Modelo 202','Pago fraccionado IS','202'],['Modelo 303','IVA','303'],['Modelo 349','Operaciones intracomunitarias','349']];
-const INFOS=[['Modelo 180','Retenciones de alquileres','180'],['Modelo 190','Retenciones del trabajo','190'],['Modelo 193','Capital mobiliario','193'],['Modelo 232','Operaciones vinculadas','232'],['Modelo 390','Resumen anual del IVA','390'],['Intrastat','Comercio intracomunitario','INT']];
+const INFOS=[['Modelo 180','Retenciones de alquileres','180'],['Modelo 190','Retenciones del trabajo','190'],['Modelo 193','Capital mobiliario','193'],['Modelo 232','Operaciones vinculadas','232'],['Modelo 390','Resumen anual del IVA','390'],['Intrastat','Comercio intracomunitario','INT'],['CBAM','Importaciones UE','CBM']];
 const CONCS=[['Fiscales','Conciliación de impuestos','CFI'],['Laborales','Conciliación de nóminas y seguros sociales','CLA'],['Contables','Conciliación de cuentas','CCO']];
 const CPS=[['Clientes','Saldos y facturas por cliente','CLI'],['Proveedores','Saldos y facturas por proveedor','PRV'],['Transacciones proveedor','Pagos y cobros por proveedor','TRP']];
 const SUBS={cp:CPS.map(m=>[m[0],m[1],m[2].slice(0,2),1]),sii:[['Libro SII emitidas','Suministro inmediato','SE',1],['Libro SII recibidas','Suministro inmediato','SR',1]],iva:[['Libro facturas cliente','Facturas emitidas','FC',1],['Libro facturas proveedor','Facturas recibidas','FP',1]]},SUBN={sii:'Libros SII',iva:'Libros IVA',cp:'Clientes - Proveedores'};
@@ -1523,7 +1523,8 @@ function op349Auto(e,ej,per){const mp=new Map();
 const fnumM=v=>v===0||v===null||v===undefined||v===''||isNaN(v)?'':fnum(v);
 function pintaMod(){
  const e=empActiva(),el=document.getElementById('pmodc'),ej=+A.ejercicio,M=AUTOS.concat(INFOS,CONCS,NOMS,CONCT).find(m=>m[2]===MOD.id);
- if(MOD.id==='NOM')return pintaNom();
+ if(MOD.id==='CBM')return pintaCbam();
+  if(MOD.id==='NOM')return pintaNom();
  if(MOD.id==='NAN')return pintaNomAnual();
  if(MOD.id==='RLC')return pintaRlc();
  if(MOD.id==='PRE')return pintaPre();
@@ -1922,6 +1923,168 @@ pmod.addEventListener('change',ev=>{if(MOD.id!=='DLV'&&MOD.id!=='DLC')return;con
  if(t.id==='dlq'){MOD.q=t.value;MOD.lim=300;return pintaDl()}});
 pmod.addEventListener('dragover',ev=>{if(MOD.id==='DLV'||MOD.id==='DLC')ev.preventDefault()});
 pmod.addEventListener('drop',ev=>{if((MOD.id==='DLV'||MOD.id==='DLC')&&ev.dataTransfer.files.length){ev.preventDefault();LOTES.dl([...ev.dataTransfer.files])}});
+// ================= Informativas · CBAM · DUA-H1 (importaciones con IVA diferido): lector y lógica copiados de ContaGestión (modulos.js) =================
+  const DUA_CAMPOS = [['num', 'Número del DUA'], ['grab', 'Fecha de grabación'], ['levante', 'Fecha de levante'], ['aduana', 'Aduana de presentación'], ['importador', 'Importador'], ['declarante', 'Declarante'], ['expedidor', 'Expedidor / exportador'],
+    ['paisExp', 'País de expedición'], ['paisDest', 'País de destino'], ['transporte', 'Medio de transporte de llegada'], ['contenedores', 'Contenedores'], ['codEntrega', 'Código de entrega'], ['lugar', 'Lugar precisado'], ['divisa', 'Divisa'],
+    ['totalFac', 'Total factura'], ['modoTr', 'Modo de transporte en frontera'], ['desc', 'Descripción de las mercancías'], ['taric', 'Código TARIC'], ['bruta', 'Masa bruta (kg)'], ['neta', 'Masa neta (kg)']];
+  const DUA_GLOBO = { B00: 'IVA de la importación: se calcula sobre el valor en aduana más derechos y demás gastos.', A00: 'Derechos de aduana (arancel) de la mercancía importada.', A30: 'Derechos antidumping sobre la mercancía.', '1PL': 'Impuesto especial sobre envases de plástico no reutilizables.' };
+  const DUA_TRIB = { A00: 'Derechos Aduana', A30: 'Derechos Antidumping', '1PL': 'Impuesto Plástico', B00: 'IVA Importación' };
+  const duaNum = (s) => { const v = String(s || '').replace(/,/g, '.'), p = v.split('.'); return p.length > 2 ? +(`${p.slice(0, -1).join('')}.${p[p.length - 1]}`) : +v; };
+  const duaEur = (s) => +String(s || '0').replace(/[€\s]/g, '').replace(/\./g, '').replace(',', '.');
+  // códigos mal leídos por el OCR (APL, IPL, A0O, BOO…) → código correcto
+  const duaCod = (k) => { const c = String(k).toUpperCase().replace(/[OQ]/g, '0'); return /^[AÁIL1|]PL$/.test(c) ? '1PL' : /^B0+$/.test(c) ? 'B00' : /^A0+$/.test(c) ? 'A00' : c; };
+  const duaTipo = (t) => String(t || '').replace(/,000(?=\s*(%|\/))/, '');
+  const duaFecha = (s) => { const m = /(\d\d)-(\d\d)-(\d{4})/.exec(String(s || '')); return m ? { d: +m[1], m: +m[2], y: +m[3] } : null; };
+  // Formato antiguo («Consulta del D.U.A. de importación», años atrás): casillas numeradas 02., 08., 14., 15., 17., 31., 33., 35., 38. y tabla de tributos «Declarado / Calculado»
+  function duaAntiguo(T) {
+    const g = (re, i = 1) => { const m = T.match(re); return m ? m[i].replace(/[ \t]+/g, ' ').trim() : ''; }, R = {};
+    R.num = g(/^D\.U\.A\.:\s*([0-9A-Z ]+?)\s*$/m).replace(/\s/g, '');
+    R.grab = g(/^Grabado el:\s*(\d\d-\d\d-\d{4}(?:\s+\d\d:\d\d:\d\d)?)/m) || g(/Fecha de Predeclaraci[oó]n Incompleta:\s*(\d\d-\d\d-\d{4})/); R.levante = g(/^Fecha de Levante:\s*(\d\d-\d\d-\d{4}(?:\s+\d\d:\d\d:\d\d)?)/mi);
+    R.aduana = g(/^A\.\s*Aduana de Destino:\s*(.+)/m);
+    const eori = (n) => g(new RegExp(`^${n}\\.EORI:\\s*(\\S+)`, 'm')), nom = (n) => g(new RegExp(`^${n}\\.\\s*Nombre:\\s*(.*)`, 'm'));
+    R.importador = [eori('08'), nom('08')].filter(Boolean).join(' - ') || g(/^Importador:\s*(.+?)(?:\s+Sujeto IVA Diferido)?$/m);
+    R.declarante = [eori('14'), nom('14')].filter(Boolean).join(' - ') || g(/^Declarante:\s*(.+?)(?:\s+Operador Econ.*)?$/m);
+    R.expedidor = g(/^02\.\s*Nombre:\s*(.*)/m); R.paisExp = g(/^15\.\s*Pa[ií]s de expedici[oó]n\s*:\s*(.*)/m);
+    R.paisDest = g(/^17\.a\s*Pa[ií]s:\s*(.+)/m); const prov = g(/^17\.b\s*Provincia:\s*(.+)/m); if (prov && prov !== '-') R.paisDest += ` (${prov})`;
+    R.transporte = g(/^18\.\s*Ident\.?\s*Medio Transporte Llegada\s*:\s*(.+)/m);
+    const cont = [...T.matchAll(/\b[A-Z]{4}\d{7}\b/g)].map((m) => m[0]);
+    R.contenedores = cont.length ? [...new Set(cont)].join(', ') : g(/^19\.\s*Contenedores\s*:\s*(.+)/m);
+    R.codEntrega = g(/^20\.1\s*C[oó]digo incoterms:\s*(.+)/m); R.lugar = g(/^20\.2\s*Lugar precisado:\s*(.+)/m); R.divisa = g(/^22\.1\s*Divisa:\s*(.+)/m);
+    R.totalFac = g(/^Total Factura en €:\s*([\d.,]+)/m) || g(/^22\.2\s*Total Divisas:\s*([\d.,]+)/m);
+    R.modoTr = g(/^25\.\s*Modo de Transporte en Frontera:\s*(.+)/m);
+    const desc = []; [...T.matchAll(/^31\.\s*Descripci[oó]n de las mercanc[ií]as:\s*\n(?:Descripci[oó]n de las mercanc[ií]as\s*\n)?([^\n]+)/gm)].forEach((m) => desc.push(m[1].trim()));
+    R.desc = desc.join(' · '); R.taric = [...T.matchAll(/^33\.1-2\s*C[oó]digo TARIC:\s*(.+)/gm)].map((m) => m[1].trim()).join(' · ');
+    const sum = (re) => { const v = [...T.matchAll(re)].map((m) => duaNum(m[1])).filter((x) => !Number.isNaN(x)); return v.length ? String(rr(v.reduce((a, b) => a + b, 0))) : ''; };
+    R.bruta = sum(/^35\.\s*Masa Bruta\s*\(Kg\):\s*([\d.,]+)/gmi); R.neta = sum(/^38\.\s*Masa Neta\s*\(kg\):\s*([\d.,]+)/gmi);
+    // tributos: «A00 Derechos … Declarado 5.000,00 € 0,000000 % 0,00 € 0,00 €», «1PL … Calculado 73,000 0,450000 KN 32,85 € 32,85 €»
+    R.declarados = {}; R.calculados = {};
+    const num2 = (s) => { const v = duaEur(s); return Number.isFinite(v) ? v : 0; }, fmtTipo = (n, u) => `${String(rr(duaEur(n)) || 0).replace('.', ',')} ${u || '%'}`.trim();
+    for (const l of T.split('\n').map((x) => x.trim())) {
+      const m = /^([A-Z0-9]{3})\s+.*?\b(Declarado|Calculado)\s+([\d.,]+)(?:\s*€)?\s+([\d.,]+)\s*(%|KN|KGM|[A-Z]{2,3})?\s+(?:[\d.,]+\s+)?([\d.,]+)\s*€/.exec(l);
+      if (!m) continue;
+      const k = duaCod(m[1]), esKg = m[5] && m[5] !== '%', o = m[2] === 'Declarado' ? R.declarados : R.calculados, prev = o[k];
+      const base = num2(m[3]), imp = num2(m[6]);
+      o[k] = { cod: k, base: prev ? rr((prev.base || 0) + base) : base, ud: esKg ? 'kg' : '', tipo: fmtTipo(m[4], m[5]), imp: rr((prev ? prev.imp : 0) + imp) };
+    }
+    R.ivaDif = g(/^Total de IVA diferido:\s*([\d.,]+)/m) || g(/^Importe IVA Diferido:\s*([\d.,]+)/m);
+    return R;
+  }
+  function duaDeTexto(T) {
+    if (/CONSULTA DEL D\.U\.A\./i.test(T) || (/^D\.U\.A\.:\s*\d\d\s*ES/m.test(T) && !/Importaci[oó]n\.\s*Detallada/.test(T))) return duaAntiguo(T);
+    const L = T.split('\n').map((x) => x.trim()), g = (re, i = 1) => { const m = T.match(re); return m ? m[i].replace(/\s+/g, ' ').trim() : ''; },
+      all = (re) => [...T.matchAll(re)].map((m) => m[1].replace(/\s+/g, ' ').trim()).filter((x) => x && x !== '-');
+    const R = {}, limpia = (s) => String(s || '').replace(/\s/g, '').replace(/[|l]/g, 'I'), valido = (s) => /^\d\d[A-Z]{2}\d{6}[A-Z0-9]{8}$/.test(s);
+    // el número sale de «Importación. Detallada …» o de la línea MRN (en los escaneos el OCR separa las letras y cambia la I por «|» o «1»)
+    R.num = limpia(g(/Importaci[oó]n\.\s*Detallada\s+([0-9A-Z |]+?)\s*$/m));
+    if (!valido(R.num)) { const m = limpia(g(/^MRN:\s*([0-9A-Z |]+?)\s*$/m)); R.num = valido(m) ? m : ''; }
+    R.grab = g(/Fecha de grabaci[oó]n:\s*(\d\d-\d\d-\d{4}(?:\s+\d\d:\d\d:\d\d)?)/); R.levante = g(/Fecha de levante:\s*(\d\d-\d\d-\d{4}(?:\s+\d\d:\d\d:\d\d)?)/);
+    R.aduana = g(/Aduana de Presentaci[oó]n\s*:\s*(.+)/); R.importador = g(/1304\.\s*NIF:\s*(.+)/); R.declarante = g(/1305\.\s*NIF:\s*(.+)/);
+    R.expedidor = [...new Set(all(/1301\.\s*Nombre:[ \t]*(.*)/g))].join(' · '); R.paisExp = [...new Set(all(/1606\.\s*Pa[ií]s de expedici[oó]n:\s*(.*)/g))].join(' · ');
+    R.paisDest = g(/1603\.a\.\s*Pa[ií]s:\s*(.+)/); const prov = g(/1603\.b\.\s*Provincia:\s*(.+)/); if (prov && prov !== '-') R.paisDest += ` (${prov})`;
+    R.transporte = g(/1906\.\s*N[uú]mero de Identificaci[oó]n medio transporte llegada\s*:\s*(.+)/);
+    const cont = []; [...T.matchAll(/1907\.\s*Contenedores([\s\S]{0,400})/g)].forEach((m) => { (m[1].match(/\b[A-Z]{4}\d{7}\b/g) || []).forEach((c) => cont.push(c)); });
+    R.contenedores = cont.length ? [...new Set(cont)].join(', ') : g(/1901\.\s*Contenedores\s*:\s*(.+)/);
+    R.codEntrega = g(/C[oó]digo de entrega:\s*(.+)/); R.lugar = g(/Lugar precisado:\s*(.+)/); R.divisa = g(/1405\.\s*Divisa\s*:\s*(.+)/); R.totalFac = g(/1406\.\s*Total Factura\s*:\s*([\d.,]+)/);
+    R.modoTr = g(/1903\.\s*Modo de Transporte en Frontera:[ \t]*(\S[^\n]*)/); R.desc = all(/1805\.\s*Descripci[oó]n de las mercanc[ií]as:\s*(.*)/g).join(' · '); R.taric = all(/1809\.\s*C[oó]digo TARIC:\s*(.*)/g).join(' · ');
+    const sum = (re) => { const v = all(re).map(duaNum).filter((x) => !Number.isNaN(x)); return v.length ? String(rr(v.reduce((a, b) => a + b, 0))) : ''; };
+    R.bruta = sum(/1804\.\s*Masa Bruta \(Kg\):\s*([\d.,]+)/g); R.neta = sum(/1801\.\s*Masa Neta\s*\(kg\):\s*([\d.,]+)/g);
+    { // una entrada por partida (código TARIC, descripción, país de origen, masa neta y régimen), para el CBAM
+      const pT = all(/1809\.\s*C[oó]digo TARIC:\s*(\d{8,10})/g), pD = all(/1805\.\s*Descripci[oó]n de las mercanc[ií]as:\s*(.*)/g), pO = all(/1608\.\s*Pa[ií]s de Origen:\s*([A-Z]{2})/g), pN = all(/1801\.\s*Masa Neta\s*\(kg\):\s*([\d.,]+)/g), pR = all(/1109\.\s*R[eé]gimen Aduanero:\s*(\d{2,4})/g);
+      R.partidas = pT.map((t, i) => ({ n: i + 1, taric: t, desc: pD[i] ?? '', origen: pO[i] ?? '', neta: duaNum(pN[i]) || 0, reg: String(pR[i] ?? '').slice(0, 2) }));
+    }
+    const trib = (ini, fin) => {
+      const a = L.findIndex((l) => l.startsWith(ini)); if (a < 0) return {};
+      const o = {};
+      for (let i = a + 1; i < L.length && !L[i].startsWith(fin) && !/^Calculado a Pagar|^1314\./.test(L[i]); i++) {
+        const m = L[i].match(/^([A-Za-zÁÉÍÓÚ0-9]{3,4})\s+(.+)$/); if (!m || !/€|%|\/\s*KGM/.test(m[2])) continue;
+        const s = (`${m[2]} ${L[i + 1] && !/^[A-Z0-9]{3,4}\s/.test(L[i + 1]) ? L[i + 1] : ''}`).replace(/(\d)\s+,(\d)/g, '$1,$2'), esp = s.match(/(\d[\d.]*,\d{4,6})\s*K/), adv = s.match(/([\d.]+,\d\d)\s*€\s+[\d.,]+\s*%/),
+          tip = s.match(/([\d.,]+\s*%|[\d.,]+\s*\/\s*KGM)/), imps = [...s.matchAll(/([\d.]+,\d\d)\s*€/g)].map((x) => duaEur(x[1]));
+        const base = adv ? duaEur(adv[1]) : esp ? duaNum(esp[1]) : null, bTxt = adv ? '' : esp ? 'kg' : '', impo = adv ? imps[1] : imps[0];
+        const k = /envases de pl/i.test(s) ? '1PL' : /antidumping/i.test(s) ? 'A30' : /Derechos\s+(de\s+)?Aduana/i.test(s) ? 'A00' : /I\.?\s*V\.?\s*A\.?/.test(s) ? 'B00' : duaCod(m[1]), prev = o[k];
+        o[k] = { cod: k, base: prev && base !== null ? rr((prev.base || 0) + base) : base, ud: bTxt, tipo: tip ? tip[1].replace(/\s+/g, ' ') : '', imp: rr((prev ? prev.imp : 0) + (impo || 0)) };
+      }
+      return o;
+    };
+    R.declarados = trib('Tributos Declarados', 'Tributos Calculados'); R.calculados = trib('Tributos Calculados', 'Importe IVA Diferido');
+    R.ivaDif = g(/Importe IVA Diferido:\s*([\d.,]+)/);
+    return R;
+  }
+  const duaVal = (R, k) => (R.man && R.man[k] !== undefined ? R.man[k] : R[k] || '');
+  const duaFixTrib = (R) => { ['declarados', 'calculados'].forEach((t) => { const o = R[t] || {}, n = {}; Object.keys(o).forEach((k) => { const c = duaCod(k), x = { ...o[k], cod: c }; n[c] = n[c] ? { ...x, imp: rr((n[c].imp || 0) + (x.imp || 0)) } : x; }); R[t] = n; }); return R; };
+const duaRegs=()=>{const e=empActiva();return e?(e.dua||[]).map(r=>duaFixTrib({...r})):[]};
+const DUA_ORD=['B00','A00','1PL','A30'],DUA_MN=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+const duaNf=(v,d=2)=>Number(v||0).toLocaleString('es-ES',{minimumFractionDigits:d,maximumFractionDigits:d});
+// texto del PDF del DUA (solo PDF con capa de texto; un escaneo necesitaría OCR y no se descarga nada de internet)
+async function duaTexto(f){
+ const pdfjs=await rlcPdfjs(),doc=await pdfjs.getDocument({data:new Uint8Array(await f.arrayBuffer())}).promise,pags=[];
+ for(let p=1;p<=doc.numPages;p++){const tc=await(await doc.getPage(p)).getTextContent();pags.push(PRE_LEC.lineasPagina(tc.items.filter(i=>i.str&&i.str.trim()).map(i=>({x:i.transform[4],y:i.transform[5],str:i.str}))).join('\n'))}
+ if(pags.join('').replace(/\s/g,'').length<60*doc.numPages)throw new Error('es un escaneo sin texto (haría falta OCR) y no lo puedo leer');
+ return pags.join('\n')}
+async function cargaDua(f){
+ const e=empActiva();if(!e)return;
+ try{
+  if(!/\.pdf$/i.test(f.name)){MOD.msg=[f.name+': solo se leen PDF de DUA.',1];return pintaCbam()}
+  const R=duaDeTexto(await duaTexto(f));
+  // el número del nombre del archivo manda si el PDF no lo trae o se ha leído con un par de errores
+  const fm=/\d\dES\d{6}[A-Z0-9]{8}/i.exec(String(f.name).replace(/\s/g,'')),fn=fm?fm[0].toUpperCase():'';
+  if(fn&&(!R.num||[...fn].filter((ch,i)=>ch!==R.num[i]).length<=2))R.num=fn;
+  if(!R.num){MOD.msg=[f.name+': no parece un DUA de importación (no encuentro «Importación. Detallada» ni «Consulta del D.U.A.»).',1];return pintaCbam()}
+  e.dua=e.dua||[];const i=e.dua.findIndex(r=>r.num===R.num),prev=i>=0?e.dua[i]:null;
+  const rec={...R,archivo:f.name,man:prev?(prev.man||{}):{}};
+  if(i>=0)e.dua[i]=rec;else e.dua.push(rec);
+  save();const fe=duaFecha(R.levante||R.grab);MOD.sel=R.num;if(fe){MOD.anio=String(fe.y);MOD.mes=fe.y+'-'+String(fe.m).padStart(2,'0')}
+  const nifImp=(/^ES([A-Z0-9]+)/.exec(R.importador)||[])[1],nifE=String(e.nif||'').toUpperCase();
+  MOD.msg=['DUA '+R.num+' leído de '+f.name+(nifImp&&nifE&&nifImp!==nifE?' · ojo: el importador ('+nifImp+') no es la empresa activa':'')+'.',0];
+ }catch(x){MOD.msg=['No se pudo leer '+f.name+': '+x.message,1]}
+ pintaCbam()}
+LOTES.dua=fs=>cargaVarios(fs,cargaDua,()=>MOD.msg,()=>{MOD.msg=['',0]});
+function pintaCbam(){
+ const e=empActiva(),el=document.getElementById('pmodc');
+ const cab='<h2>CBAM</h2><div style="display:flex;gap:14px;align-items:center;margin:8px 0 14px"><div class="c on" data-cbsub="dua" style="box-shadow:0 0 0 3px #1a73e855"><h3>DUA-H1</h3><div class="f"><i>DUA</i><span><b>Importaciones · IVA diferido</b></span></div></div></div>';
+ if(!e){el.innerHTML=cab+'<p class="msg">Crea y activa una empresa en Configuración → Crear empresa.</p>';return}
+ const regs=duaRegs(),mesDe=R=>{const f=duaFecha(R.levante||R.grab);return f?f.y+'-'+String(f.m).padStart(2,'0'):'sin fecha'};
+ const mesesTodos=[...new Set(regs.map(mesDe))].sort(),anios=[...new Set(mesesTodos.map(k=>k.slice(0,4)).filter(y=>/^\d{4}$/.test(y)))].sort().reverse();
+ const anioSel=MOD.anio&&(anios.includes(MOD.anio)||MOD.anio==='todos')?MOD.anio:(anios.includes(String(A.ejercicio))?String(A.ejercicio):'todos');
+ const meses=anioSel==='todos'?mesesTodos:mesesTodos.filter(k=>k.startsWith(anioSel)),mesSel=MOD.mes&&(meses.includes(MOD.mes)||MOD.mes==='todos')?MOD.mes:'todos';
+ const nomM=k=>{const m=/^(\d{4})-(\d\d)$/.exec(k);return m?DUA_MN[+m[2]-1]+' '+m[1]:k};
+ const tr=(R,c)=>(R.declarados||{})[c]||(R.calculados||{})[c]||null;
+ const cods=[...new Set(['B00','A00','1PL'].concat(...regs.map(R=>Object.keys(R.declarados||{}).concat(Object.keys(R.calculados||{})))))].sort((a,b)=>{const x=DUA_ORD.indexOf(a),y=DUA_ORD.indexOf(b);return (x<0?99:x)-(y<0?99:y)||a.localeCompare(b)});
+ const nomC=c=>DUA_TRIB[c]?c+' · '+DUA_TRIB[c]:c,GC={B00:['#e4f5ec','#188038'],A00:['#fff6cf','#7a5b00'],'1PL':['#e8f0fe','#0b3d91'],A30:['#fdecea','#b42318']};
+ const celdas=(R,c)=>{const t=tr(R,c);return t?'<td class="n">'+(t.base===null?'—':t.ud==='kg'?t.base.toLocaleString('es-ES',{maximumFractionDigits:3})+' kg':duaNf(t.base))+'</td><td style="text-align:center">'+esc(duaTipo(t.tipo))+'</td><td class="n">'+duaNf(t.imp)+'</td>':'<td class="n">—</td><td style="text-align:center">—</td><td class="n">—</td>'};
+ const neta=R=>{const v=duaVal(R,'neta');return v&&!Number.isNaN(duaNum(v))?duaNum(v).toLocaleString('es-ES',{maximumFractionDigits:3}):esc(v)};
+ const tabla=(lista,tit)=>{
+  const tot={};cods.forEach(c=>{tot[c]=[0,0,false]});
+  lista.forEach(R=>cods.forEach(c=>{const t=tr(R,c);if(t){if(t.ud!=='kg')tot[c][0]+=t.base||0;else tot[c][2]=true;tot[c][1]+=t.imp||0}}));
+  const gh=cods.map(c=>{const g=GC[c]||['#f1f3f8','#5f6b85'];return '<th colspan="3" style="text-align:center;background:'+g[0]+';color:'+g[1]+'">'+esc(nomC(c))+'</th>'}).join(''),sh=cods.map(()=>'<th class="n">Base</th><th style="text-align:center">Tipo</th><th class="n">Importe</th>').join('');
+  return '<h4 class="sb">'+esc(tit)+' · '+lista.length+' DUA</h4><div class="tw exw"><table class="dl dlc"><thead><tr><th rowspan="2">Nº DUA</th><th rowspan="2">Importador</th><th rowspan="2">Expedidor</th><th rowspan="2">País</th><th rowspan="2">TARIC</th><th rowspan="2" class="n">Masa neta kg</th><th rowspan="2">Lugar</th><th rowspan="2">Transporte</th>'+gh+'</tr><tr>'+sh+'</tr></thead><tbody>'
+   +lista.map(R=>'<tr data-duasel="'+esc(R.num)+'" style="cursor:pointer'+(R.num===MOD.sel?';background:#fff6d6':'')+'"><td>'+esc(R.num)+'</td><td>'+esc(String(duaVal(R,'importador')).replace(/^ES[A-Z0-9]+\s*-\s*/,''))+'</td><td>'+esc(duaVal(R,'expedidor'))+'</td><td>'+esc(duaVal(R,'paisExp'))+'</td><td>'+esc((String(duaVal(R,'taric')).replace(/\s/g,'').match(/\d{8,10}/g)||[]).join(' · '))+'</td><td class="n">'+neta(R)+'</td><td>'+esc(duaVal(R,'lugar'))+'</td><td>'+esc(duaVal(R,'transporte'))+'</td>'+cods.map(c=>celdas(R,c)).join('')+'</tr>').join('')
+   +'<tr style="font-weight:700;background:#f3f5f9"><td colspan="8">Total '+esc(tit)+'</td>'+cods.map(c=>'<td class="n">'+(tot[c][2]&&!tot[c][0]?'':duaNf(rr(tot[c][0])))+'</td><td></td><td class="n">'+duaNf(rr(tot[c][1]))+'</td>').join('')+'</tr></tbody></table></div>'};
+ const porMes=mesSel==='todos'?meses:[mesSel];
+ const tablas=regs.length?porMes.map(k=>tabla(regs.filter(R=>mesDe(R)===k).sort((a,b)=>String(a.levante||'').localeCompare(String(b.levante||''))),nomM(k))).join(''):'<p class="msg">Todavía no hay DUA cargados para esta empresa. Suelta arriba los PDF de los DUA.</p>';
+ const lstSel=regs.filter(R=>porMes.includes(mesDe(R))),codsR=cods.filter(c=>lstSel.some(R=>tr(R,c)));
+ const resumen=porMes.length>1&&lstSel.length?'<h4 class="sb">Total '+(anioSel==='todos'?'de todos los ejercicios':'del ejercicio '+anioSel)+' · '+lstSel.length+' DUA</h4><div class="tw"><table class="dl dlc"><thead><tr><th>Tributo</th><th class="n">Base imponible</th><th class="n">Importe</th></tr></thead><tbody>'+codsR.map(c=>{let b=0,i=0,kg=false;lstSel.forEach(R=>{const t=tr(R,c);if(t){if(t.ud==='kg')kg=true;else b+=t.base||0;i+=t.imp||0}});return '<tr><td><b>'+esc(c)+'</b>'+(DUA_TRIB[c]?' · '+DUA_TRIB[c]:'')+'</td><td class="n">'+(kg&&!b?'':duaNf(rr(b)))+'</td><td class="n">'+duaNf(rr(i))+'</td></tr>'}).join('')+'</tbody></table></div>':'';
+ const Sel=regs.find(R=>R.num===MOD.sel)||null;
+ const tribT=(o,t)=>{const xs=Object.values(o||{});return xs.length?'<h4 class="sb">'+t+'</h4><table class="dl dlc"><thead><tr><th>Tributo</th><th class="n">Base</th><th class="n">Tipo</th><th class="n">Importe</th></tr></thead><tbody>'+xs.map(x=>'<tr><td><b>'+esc(x.cod)+'</b>'+(DUA_TRIB[x.cod]?'<br><small>'+DUA_TRIB[x.cod]+'</small>':'')+'</td><td class="n">'+(x.base===null?'—':x.ud==='kg'?x.base.toLocaleString('es-ES',{maximumFractionDigits:3})+' kg':duaNf(x.base))+'</td><td class="n">'+esc(duaTipo(x.tipo))+'</td><td class="n">'+duaNf(x.imp)+'</td></tr>').join('')+'</tbody></table>':''};
+ const ficha=Sel?'<div style="margin-top:14px;border:2px solid #1a73e8;background:#f4f8ff;border-radius:18px;padding:10px 14px"><h3 style="margin:0">DUA '+esc(Sel.num)+' <button type="button" class="small" data-duadel="'+esc(Sel.num)+'" style="border:1.5px solid #d93025;background:#fdecea;color:#d93025;border-radius:99px;padding:1px 12px;font-weight:700;cursor:pointer">Eliminar</button></h3><p class="msg" style="margin:2px 0 8px">Leído de '+esc(Sel.archivo||'')+'. Los campos se pueden corregir.</p>'
+   +'<div style="display:flex;gap:24px;align-items:flex-start;flex-wrap:wrap"><table style="border-collapse:collapse;font-size:12px;width:auto"><tbody>'+DUA_CAMPOS.map(([k,t])=>'<tr><td style="padding:2px 10px 2px 0;opacity:.8">'+esc(t)+'</td><td><input data-duacampo="'+esc(Sel.num)+'|'+k+'" value="'+esc(duaVal(Sel,k))+'" size="'+Math.max(8,String(duaVal(Sel,k)).length+1)+'" style="width:320px;max-width:100%;border:1px solid #c9d3e3;border-radius:8px;padding:1px 8px;background:#fff"></td></tr>').join('')+'</tbody></table>'
+   +'<div>'+tribT(Sel.calculados,'Tributos calculados')+tribT(Sel.declarados,'Tributos declarados')+(Sel.ivaDif?'<p><b>Importe IVA diferido: '+duaNf(duaNum(Sel.ivaDif))+'</b></p>':'')+'</div></div></div>':'';
+ el.innerHTML=cab+'<h3 style="margin:0 0 6px">DUA-H1 · '+esc(e.nombre)+'</h3><p class="msg '+(MOD.msg&&MOD.msg[1]?'err':'')+'">'+(esc(MOD.msg&&MOD.msg[0])||'Suelta los PDF de los DUA de importación (formato nuevo o antiguo): se leen en el equipo, no salen de él, y se ordenan por el mes de la fecha de levante. Los escaneos sin texto no se pueden leer.')+'</p>'
+  +'<div class="drop" id="duadrop" style="margin:8px 0">Suelta aquí los PDF de los DUA (H1), o haz clic para elegirlos<input type="file" id="duafile" accept=".pdf" hidden multiple></div>'
+  +(regs.length?'<div class="bar" style="margin:6px 0"><label>Ejercicio <select id="duaanio"><option value="todos"'+(anioSel==='todos'?' selected':'')+'>Todos los ejercicios</option>'+anios.map(y=>'<option value="'+y+'"'+(y===anioSel?' selected':'')+'>'+y+'</option>').join('')+'</select></label> <label>Mes <select id="duames"><option value="todos">Todos</option>'+meses.map(k=>'<option value="'+k+'"'+(k===mesSel?' selected':'')+'>'+nomM(k)+'</option>').join('')+'</select></label> <small style="opacity:.7">Pulsa una fila para ver su detalle.</small></div>':'')
+  +tablas+resumen+ficha}
+pmod.addEventListener('click',ev=>{if(MOD.id!=='CBM')return;const t=ev.target;if(!t.closest)return;
+ if(t.closest('#duadrop')){document.getElementById('duafile').click();return}
+ const d=t.closest('[data-duadel]');if(d){const em=empActiva(),n=d.dataset.duadel;if(!em||!confirm('¿Eliminar el DUA '+n+'?'))return;em.dua=(em.dua||[]).filter(r=>r.num!==n);if(MOD.sel===n)MOD.sel=null;save();return pintaCbam()}
+ const r=t.closest('[data-duasel]');if(r){MOD.sel=MOD.sel===r.dataset.duasel?null:r.dataset.duasel;return pintaCbam()}
+ if(t.closest('[data-cbsub]'))return pintaCbam()});
+pmod.addEventListener('change',ev=>{if(MOD.id!=='CBM')return;const t=ev.target;
+ if(t.id==='duafile'&&t.files.length)return LOTES.dua(archivosDe(t));
+ if(t.id==='duaanio'){MOD.anio=t.value;MOD.mes='todos';return pintaCbam()}
+ if(t.id==='duames'){MOD.mes=t.value;return pintaCbam()}
+ if(t.dataset&&t.dataset.duacampo){const em=empActiva(),[n,k]=t.dataset.duacampo.split('|'),R=((em&&em.dua)||[]).find(r=>r.num===n);if(!R)return;R.man={...(R.man||{}),[k]:String(t.value).trim()};save();pintaCbam()}});
+pmod.addEventListener('dragover',ev=>{if(MOD.id==='CBM')ev.preventDefault()});
+pmod.addEventListener('drop',ev=>{if(MOD.id==='CBM'&&ev.dataTransfer.files.length){ev.preventDefault();LOTES.dua([...ev.dataTransfer.files])}});
+
 // ficha de la factura: líneas de stock de D365 y reparto bienes / servicio
 function dlFicha(h,L){
  if(!(LIBS.DL||[]).length)return '';
