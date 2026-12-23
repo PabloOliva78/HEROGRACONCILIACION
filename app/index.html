@@ -234,7 +234,7 @@ table.mov td:first-child input{min-width:92px}table.mov td:nth-child(2) input{mi
 <body>
 <div class="glow"></div>
 <div id="toast" style="display:none;position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:50;background:#d63b3b;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px"></div>
-<header><div class="logo">GESTION CONTABLE <small id="appver" style="font-weight:600;font-size:11px;opacity:.7;margin-left:8px;letter-spacing:0" title="Versión de la app">v1.0.222</small></div><div class="mid" id="mid"></div><div class="lang" id="empsel"></div></header>
+<header><div class="logo">GESTION CONTABLE <small id="appver" style="font-weight:600;font-size:11px;opacity:.7;margin-left:8px;letter-spacing:0" title="Versión de la app">v1.0.223</small></div><div class="mid" id="mid"></div><div class="lang" id="empsel"></div></header>
 <button class="back" id="back" title="Volver" aria-label="Volver">←</button>
 <div class="stage" id="stage"><div class="wall" id="wall"></div></div>
 
@@ -2024,23 +2024,26 @@ async function duaTexto(f){
  for(let p=1;p<=doc.numPages;p++){const tc=await(await doc.getPage(p)).getTextContent();pags.push(PRE_LEC.lineasPagina(tc.items.filter(i=>i.str&&i.str.trim()).map(i=>({x:i.transform[4],y:i.transform[5],str:i.str}))).join('\n'))}
  if(pags.join('').replace(/\s/g,'').length<60*doc.numPages)throw new Error('es un escaneo sin texto (haría falta OCR) y no lo puedo leer');
  return pags.join('\n')}
-// lee los PDF de la carpeta DUAS (del equipo, a través del servidor local) del ejercicio activo y trae la información; no se guarda ningún PDF y un DUA ya leído se actualiza sin duplicarse
+// lee los PDF de la carpeta DUAS (del equipo, a través del servidor local) de TODOS los años y trae la información de los DUA de la empresa seleccionada; no se guarda ningún PDF y un DUA ya leído se actualiza sin duplicarse
 async function leeDua(){
  const e=empActiva();if(!e||MOD.leyendo)return;
  MOD.leyendo=true;MOD.msg=['Buscando los PDF de la carpeta DUAS…',0];pintaCbam();
- const anio=String(A.ejercicio),n={nuevo:0,act:0,otra:0,noDua:0,esc:0,err:0};
+ const n={nuevo:0,act:0,otra:0,noDua:0,esc:0,err:0},ays={},nom=String(e.nombre||'').toUpperCase(),sg=String(e.siglas||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
  try{
-  const rl=await fetch('/api/dua/lista?anio='+anio);
-  if(rl.status===404||rl.status===405){MOD.msg=['El servidor de la app todavía no conoce la carpeta DUAS: ciérralo y ábrelo otra vez (Iniciar servidor Conta.bat) y pulsa de nuevo.',1];return}
-  if(!rl.ok)throw new Error('el servidor respondió '+rl.status);
-  let L=await rl.json();
-  const sg=String(e.siglas||'').toUpperCase().replace(/[^A-Z0-9]/g,''),prop=sg?L.filter(x=>x.r.toUpperCase().startsWith(anio+'/'+sg+'/')):[];
-  if(prop.length)L=prop;
-  if(!L.length){MOD.msg=['No hay PDF en la carpeta DUAS de '+anio+'.',1];return}
+  const hoy=new Date().getFullYear();let L=[],ok=false;
+  for(let y=2019;y<=hoy;y++){
+   const rl=await fetch('/api/dua/lista?anio='+y);
+   if(rl.status===404||rl.status===405){MOD.msg=['El servidor de la app todavía no conoce la carpeta DUAS: ciérralo y ábrelo otra vez (Iniciar servidor Conta.bat) y pulsa de nuevo.',1];return}
+   if(!rl.ok)throw new Error('el servidor respondió '+rl.status);
+   ok=true;const li=await rl.json();
+   // si el año tiene una carpeta de la empresa (la sigla o su nombre) se lee solo esa; si no, se lee todo el año y se queda lo de su NIF
+   const prop=li.filter(x=>{const c=String(x.r.split('/')[1]||'').toUpperCase();return c.length>2&&((sg&&c===sg)||nom.startsWith(c))});
+   L=L.concat(prop.length?prop:li)}
+  if(!ok||!L.length){MOD.msg=['No hay PDF en la carpeta DUAS.',1];return}
   progIni(L.length);
-  const nifE=String(e.nif||'').toUpperCase().replace(/[^A-Z0-9]/g,'');let cambios=false;e.dua=e.dua||[];
+  const nifE=String(e.nif||'').toUpperCase().replace(/[^A-Z0-9]/g,'');let cambios=false,k=0;e.dua=e.dua||[];
   for(const x of L){
-   MOD.msg=['Leyendo '+(n.nuevo+n.act+n.otra+n.noDua+n.esc+n.err+1)+' de '+L.length+': '+x.n,0];pintaCbam();
+   k++;const mp=document.querySelector('#pmodc p.msg');if(mp)mp.textContent='Leyendo '+k+' de '+L.length+': '+x.r;
    try{
     const rf=await fetch('/api/dua/fichero?r='+encodeURIComponent(x.r));if(!rf.ok)throw new Error('no se pudo abrir');
     const f=new File([await rf.blob()],x.n);let T;
@@ -2054,14 +2057,15 @@ async function leeDua(){
     if(nifE&&nifImp&&nifImp!==nifE){n.otra++;continue}
     const i=e.dua.findIndex(r=>r.num===R.num),prev=i>=0?e.dua[i]:null;
     e.dua[i>=0?i:e.dua.length]={...R,archivo:x.n,man:prev?(prev.man||{}):{}};
+    const fe=duaFecha(R.levante||R.grab),ay=fe?fe.y:'s/f';ays[ay]=(ays[ay]||0)+1;
     cambios=true;if(prev)n.act++;else n.nuevo++;
    }catch(er){n.err++}
    finally{await progPaso()}
   }
   if(cambios)save();
-  MOD.anio=anio;MOD.mes='todos';
+  MOD.anio='todos';MOD.mes='todos';
   const om=[n.esc?n.esc+' escaneo(s) sin texto':'',n.noDua?n.noDua+' que no son DUA':'',n.otra?n.otra+' de otra empresa':'',n.err?n.err+' con error':''].filter(Boolean);
-  MOD.msg=['Leídos '+(n.nuevo+n.act)+' DUA de la carpeta DUAS '+anio+(prop.length?' ('+sg+')':'')+': '+n.nuevo+' nuevos y '+n.act+' que ya estaban (actualizados, sin duplicar).'+(om.length?' Omitidos: '+om.join(', ')+'.':''),0];
+  MOD.msg=['Leídos '+(n.nuevo+n.act)+' DUA de '+e.nombre+' en toda la carpeta DUAS ('+Object.keys(ays).sort().map(y=>y+': '+ays[y]).join(' · ')+'): '+n.nuevo+' nuevos y '+n.act+' que ya estaban (actualizados, sin duplicar).'+(om.length?' Omitidos: '+om.join(', ')+'.':''),0];
  }catch(er){MOD.msg=['No se pudo leer la carpeta DUAS: '+er.message,1]}
  finally{progFin();MOD.leyendo=false;if(MOD.id==='CBM')pintaCbam()}}
 function pintaCbam(){
@@ -2094,7 +2098,7 @@ function pintaCbam(){
  const ficha=Sel?'<div style="margin-top:14px;border:2px solid #1a73e8;background:#f4f8ff;border-radius:18px;padding:10px 14px"><h3 style="margin:0">DUA '+esc(Sel.num)+' <button type="button" class="small" data-duadel="'+esc(Sel.num)+'" style="border:1.5px solid #d93025;background:#fdecea;color:#d93025;border-radius:99px;padding:1px 12px;font-weight:700;cursor:pointer">Eliminar</button></h3><p class="msg" style="margin:2px 0 8px">Leído de '+esc(Sel.archivo||'')+'. Los campos se pueden corregir.</p>'
    +'<div style="display:flex;gap:24px;align-items:flex-start;flex-wrap:wrap"><table style="border-collapse:collapse;font-size:12px;width:auto"><tbody>'+DUA_CAMPOS.map(([k,t])=>'<tr><td style="padding:2px 10px 2px 0;opacity:.8">'+esc(t)+'</td><td><input data-duacampo="'+esc(Sel.num)+'|'+k+'" value="'+esc(duaVal(Sel,k))+'" size="'+Math.max(8,String(duaVal(Sel,k)).length+1)+'" style="width:320px;max-width:100%;border:1px solid #c9d3e3;border-radius:8px;padding:1px 8px;background:#fff"></td></tr>').join('')+'</tbody></table>'
    +'<div>'+tribT(Sel.calculados,'Tributos calculados')+tribT(Sel.declarados,'Tributos declarados')+(Sel.ivaDif?'<p><b>Importe IVA diferido: '+duaNf(duaNum(Sel.ivaDif))+'</b></p>':'')+'</div></div></div>':'';
- el.innerHTML=cab+'<h3 style="margin:0 0 6px">Importaciones con IVA diferido · '+esc(e.nombre)+'</h3><p class="msg '+(MOD.msg&&MOD.msg[1]?'err':'')+'">'+(esc(MOD.msg&&MOD.msg[0])||'Pulsa «Leer PDF de DUAS» para traer la información de los DUA de la carpeta DUAS del ejercicio activo (formato nuevo o antiguo). Se leen en el equipo, no se guarda ningún PDF y los que ya estén leídos se actualizan sin duplicarse. Los escaneos sin texto no se pueden leer.')+'</p>'
+ el.innerHTML=cab+'<h3 style="margin:0 0 6px">Importaciones con IVA diferido · '+esc(e.nombre)+'</h3><p class="msg '+(MOD.msg&&MOD.msg[1]?'err':'')+'">'+(esc(MOD.msg&&MOD.msg[0])||'Pulsa «Leer PDF de DUAS» para traer la información de los DUA de la empresa seleccionada de todos los años de la carpeta DUAS (formato nuevo o antiguo). Se leen en el equipo, no se guarda ningún PDF y los que ya estén leídos se actualizan sin duplicarse. Los escaneos sin texto no se pueden leer.')+'</p>'
   +'<p style="margin:8px 0"><button type="button" id="dualeer"'+(MOD.leyendo?' disabled':'')+' style="border:1.5px solid #1a73e8;background:#e8f0fe;color:#0b3d91;border-radius:99px;padding:6px 18px;font-weight:700;cursor:pointer">'+(MOD.leyendo?'Leyendo…':'Leer PDF de DUAS')+'</button></p>'
   +(regs.length?'<div class="bar" style="margin:6px 0"><label>Ejercicio <select id="duaanio"><option value="todos"'+(anioSel==='todos'?' selected':'')+'>Todos los ejercicios</option>'+anios.map(y=>'<option value="'+y+'"'+(y===anioSel?' selected':'')+'>'+y+'</option>').join('')+'</select></label> <label>Mes <select id="duames"><option value="todos">Todos</option>'+meses.map(k=>'<option value="'+k+'"'+(k===mesSel?' selected':'')+'>'+nomM(k)+'</option>').join('')+'</select></label> <small style="opacity:.7">Pulsa una fila para ver su detalle.</small></div>':'')
   +tablas+resumen+ficha}
