@@ -234,7 +234,7 @@ table.mov td:first-child input{min-width:92px}table.mov td:nth-child(2) input{mi
 <body>
 <div class="glow"></div>
 <div id="toast" style="display:none;position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:50;background:#d63b3b;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px"></div>
-<header><div class="logo">CONCILIACIÓN FISCAL - CONTABLE <small id="appver" style="font-weight:600;font-size:11px;opacity:.7;margin-left:8px;letter-spacing:0" title="Versión de la app">v1.0.213</small></div><div class="mid" id="mid"></div><div class="lang" id="empsel"></div></header>
+<header><div class="logo">CONCILIACIÓN FISCAL - CONTABLE <small id="appver" style="font-weight:600;font-size:11px;opacity:.7;margin-left:8px;letter-spacing:0" title="Versión de la app">v1.0.214</small></div><div class="mid" id="mid"></div><div class="lang" id="empsel"></div></header>
 <button class="back" id="back" title="Volver" aria-label="Volver">←</button>
 <div class="stage" id="stage"><div class="wall" id="wall"></div></div>
 
@@ -1882,19 +1882,26 @@ function pintaDl(){
  const facL=new Set(L.filter(l=>l.f).map(l=>l.f)),sinLin=[...lf.keys()].filter(f=>!idx.has(f)),sinFac=L.filter(l=>!l.f).length;
  const mixtas=[...facL].filter(f=>tipoDe(f)==='Mixta').length;
  const q=String(MOD.q||'').toLowerCase().trim(),srt=[...L].sort((x,y)=>(x.f||'\uffff').localeCompare(y.f||'\uffff')||x.a.localeCompare(y.a));
- const LF=q?srt.filter(l=>[l.f,l.p,l.a].some(x=>String(x).toLowerCase().includes(q))):srt;
- const chip=(l,v,c,bg)=>'<span style="border:1.5px solid '+c+';background:'+bg+';border-radius:12px;padding:4px 12px"><small style="display:block;opacity:.7">'+l+'</small><b>'+v+'</b></span>';
- const filas=LF.slice(0,MOD.lim).map((l,i,ar)=>{const first=i===0||ar[i-1].f!==l.f,ls=lf.get(l.f)||[];
+ const LF=q?srt.filter(l=>[l.f,l.p,l.a].some(x=>String(x).toLowerCase().includes(q))):srt,LV=MOD.vista==='sf'?LF.filter(l=>!l.f):LF;
+ const chip=(k,l,v,c,bg)=>'<span data-dlv="'+k+'" style="cursor:pointer;'+((MOD.vista||'lin')===k?'box-shadow:0 0 0 2px '+c+';':'')+'border:1.5px solid '+c+';background:'+bg+';border-radius:12px;padding:4px 12px"><small style="display:block;opacity:.7">'+l+'</small><b>'+v+'</b></span>';
+ const filas=LV.slice(0,MOD.lim).map((l,i,ar)=>{const first=i===0||ar[i-1].f!==l.f,ls=lf.get(l.f)||[];
   return '<tr><td>'+(l.f?(first?'<a href="#" data-dlf="'+esc(l.f)+'" style="color:#1a73e8;text-decoration:underline">'+esc(l.f)+'</a>':''):'<i style="opacity:.6">sin factura</i>')+'</td><td>'+esc(l.p)+'</td><td>'+esc(l.a)+'</td><td>'+fmt(l.fd)+'</td><td class="n">'+dlNf(l.q,3)+' '+esc(l.u)+'</td><td class="n">'+dlNf(l.c)+'</td><td>'+(first&&l.f?dlPill(tipoDe(l.f)):'')+'</td><td>'+(first&&l.f?esc([...new Set(ls.map(x=>x.codigo))].join(' + ')||'— no está en el libro'):'')+'</td></tr>'}).join('');
  const sl=sinLin.slice(0,200).map(f=>{const ls=lf.get(f),b=rr(ls.reduce((s,x)=>s+(+x.base||0),0));return '<tr><td><a href="#" data-dlf="'+esc(f)+'" style="color:#1a73e8;text-decoration:underline">'+esc(f)+'</a></td><td>'+esc(ls[0].nombre||'')+'</td><td>'+esc([...new Set(ls.map(x=>x.codigo))].join(' + '))+'</td><td class="n">'+dlNf(b)+'</td><td>'+dlPill('Servicio')+'</td></tr>'}).join('');
+ const vista=MOD.vista||'lin',mixF=f=>tipoDe(f)==='Mixta',lista=vista==='fcl'?[...facL]:vista==='mix'?[...facL].filter(mixF):vista==='lib'?[...lf.keys()]:vista==='sl'?sinLin:null,
+ titV={fcl:'Facturas con líneas de stock',mix:'Facturas mixtas (bienes y servicios)',lib:'Facturas del libro',sl:'Facturas del libro sin líneas de stock (servicio)'}[vista]||'',
+ nomF=f=>String(((lf.get(f)||[])[0]||{}).nombre||''),
+ LI=lista?lista.filter(f=>!q||String(f).toLowerCase().includes(q)||nomF(f).toLowerCase().includes(q)).sort((x,y)=>String(x).localeCompare(String(y))):null,
+ filaF=f=>{const ls=lf.get(f)||[],ln=idx.get(f)||[],b=rr(ls.reduce((s,x)=>s+(+x.base||0),0)),c=rr(ln.reduce((s,x)=>s+(+x.c||0),0));
+  return '<tr><td><a href="#" data-dlf="'+esc(f)+'" style="color:#1a73e8;text-decoration:underline">'+esc(f)+'</a></td><td>'+esc(nomF(f))+'</td><td>'+esc([...new Set(ls.map(x=>x.codigo))].join(' + ')||'— no está en el libro')+'</td><td class="n">'+(ls.length?dlNf(b):'')+'</td><td class="n">'+ln.length+'</td><td class="n">'+(ln.length?dlNf(c):'')+'</td><td>'+dlPill(tipoDe(f))+'</td></tr>'},
+ tablaF=LI?'<h4 class="sb">'+titV+' · '+LI.length+(q?' · filtro «'+esc(q)+'»':'')+'</h4><div class="tw exw"><table class="dl"><thead><tr><th>Factura</th><th>Nombre</th><th>Código en el libro</th><th class="n">Base del libro</th><th class="n">Líneas de stock</th><th class="n">Importe de coste</th><th>Tipo</th></tr></thead><tbody>'+LI.slice(0,MOD.lim).map(filaF).join('')+'</tbody></table></div>'+(LI.length>MOD.lim?'<div class="bar"><button class="ghost" data-dlmas="1">Mostrar 500 más</button><span class="msg" style="margin:0">'+MOD.lim+' de '+LI.length+'</span></div>':''):'';
  el.innerHTML='<h2>'+tit+'</h2>'
   +'<p class="msg '+(MOD.msg&&MOD.msg[1]?'err':'')+'">'+(esc(MOD.msg&&MOD.msg[0])||'Carga el fichero de D365 «Transacciones de inventario» filtrado por Referencia (Pedido de ventas y Pedido de compra) y por Fecha financiera del mes. Las ventas se guardan con el signo cambiado. Una factura con líneas es de bienes; una factura del libro sin líneas de stock es un servicio; con ambas es mixta y se declara la parte de bienes y la de servicios por separado.')+'</p>'
   +'<div class="drop" id="dldrop" style="margin:8px 0">Suelta aquí el fichero de D365 (Excel o CSV), o haz clic para elegirlo<input type="file" id="dlfile" accept=".xlsx,.xls,.csv,.txt" hidden multiple></div>'
   +(todas.length?'<div class="bar" style="margin:6px 0"><label>Periodo <select id="dlper">'+meses.map(m=>'<option value="'+m+'"'+(m===per?' selected':'')+'>'+m.slice(5)+'/'+m.slice(0,4)+'</option>').join('')+'<option value="todo"'+(per==='todo'?' selected':'')+'>Todo lo cargado</option></select></label> <label>Buscar <input id="dlq" value="'+esc(MOD.q||'')+'" placeholder="factura, pedido o artículo" style="width:210px"></label> <button class="ghost" data-dldel="1">Borrar las líneas cargadas</button></div>'
-   +'<div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0">'+chip('Líneas',L.length,'#188038','#e4f5ec')+chip('Facturas con líneas',facL.size,'#1a73e8','#e8f0fe')+chip('Facturas mixtas',mixtas,'#b26a00','#fff6cf')+chip('Facturas del libro',lf.size,'#1a73e8','#e8f0fe')+chip('Del libro sin líneas (servicio)',sinLin.length,'#8a4fd6','#f1e8fc')+chip('Líneas sin factura',sinFac,'#f2c200','#fff6cf')+'</div>'
-   +'<h4 class="sb">Líneas de '+(V?'venta':'compra')+(q?' · filtro «'+esc(q)+'»':'')+'</h4><div class="tw exw"><table class="dl"><thead><tr><th>Factura</th><th>Pedido</th><th>Artículo</th><th>Fecha física</th><th class="n">Cantidad</th><th class="n">Importe de coste</th><th>Tipo</th><th>Libro IVA</th></tr></thead><tbody>'+filas+'</tbody></table></div>'
-   +(LF.length>MOD.lim?'<div class="bar"><button class="ghost" data-dlmas="1">Mostrar 500 más</button><span class="msg" style="margin:0">'+MOD.lim+' de '+LF.length+'</span></div>':'')
-   +(sinLin.length?'<h4 class="sb">Facturas del libro sin ninguna línea de stock (servicio) · '+sinLin.length+'</h4><p class="msg" style="margin:0 0 4px">Solo es fiable si cargaste todos los movimientos de ese mes por fecha financiera.</p><div class="tw exw"><table class="dl"><thead><tr><th>Factura</th><th>Nombre</th><th>Código</th><th class="n">Base</th><th>Tipo</th></tr></thead><tbody>'+sl+'</tbody></table></div>':'')
+   +'<div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0">'+chip('lin','Líneas',L.length,'#188038','#e4f5ec')+chip('fcl','Facturas con líneas',facL.size,'#1a73e8','#e8f0fe')+chip('mix','Facturas mixtas',mixtas,'#b26a00','#fff6cf')+chip('lib','Facturas del libro',lf.size,'#1a73e8','#e8f0fe')+chip('sl','Del libro sin líneas (servicio)',sinLin.length,'#8a4fd6','#f1e8fc')+chip('sf','Líneas sin factura',sinFac,'#f2c200','#fff6cf')+'</div>'
+   +(LI?tablaF:'<h4 class="sb">Líneas de '+(V?'venta':'compra')+(vista==='sf'?' sin factura':'')+(q?' · filtro «'+esc(q)+'»':'')+'</h4><div class="tw exw"><table class="dl"><thead><tr><th>Factura</th><th>Pedido</th><th>Artículo</th><th>Fecha física</th><th class="n">Cantidad</th><th class="n">Importe de coste</th><th>Tipo</th><th>Libro IVA</th></tr></thead><tbody>'+filas+'</tbody></table></div>'
+   +(LV.length>MOD.lim?'<div class="bar"><button class="ghost" data-dlmas="1">Mostrar 500 más</button><span class="msg" style="margin:0">'+MOD.lim+' de '+LV.length+'</span></div>':''))
+   +(vista==='lin'&&sinLin.length?'<h4 class="sb">Facturas del libro sin ninguna línea de stock (servicio) · '+sinLin.length+'</h4><p class="msg" style="margin:0 0 4px">Solo es fiable si cargaste todos los movimientos de ese mes por fecha financiera.</p><div class="tw exw"><table class="dl"><thead><tr><th>Factura</th><th>Nombre</th><th>Código</th><th class="n">Base</th><th>Tipo</th></tr></thead><tbody>'+sl+'</tbody></table></div>':'')
    :'<p class="msg">Todavía no hay líneas cargadas.</p>');
 }
 function dlIr(f,V){RETORNO=true;abrirLib(V?'Libro facturas cliente':'Libro facturas proveedor');F.factura=f;pintaLib();
@@ -1905,6 +1912,7 @@ function dlIr(f,V){RETORNO=true;abrirLib(V?'Libro facturas cliente':'Libro factu
 pmod.addEventListener('click',ev=>{if(MOD.id!=='DLV'&&MOD.id!=='DLC')return;const t=ev.target;if(!t.closest)return;
  if(t.closest('#dldrop')){document.getElementById('dlfile').click();return}
  const a=t.closest('[data-dlf]');if(a){ev.preventDefault();return dlIr(a.dataset.dlf,MOD.id==='DLV')}
+ const cv=t.closest('[data-dlv]');if(cv){MOD.vista=cv.dataset.dlv;MOD.lim=300;return pintaDl()}
  if(t.closest('[data-dlmas]')){MOD.lim+=500;return pintaDl()}
  if(t.closest('[data-dldel]')){const tp=MOD.id==='DLV'?'V':'C';if(!confirm('¿Borrar las líneas de '+(tp==='V'?'venta':'compra')+' cargadas?'))return;LIBS.DL=(LIBS.DL||[]).filter(l=>l.t!==tp);save();MOD.per='';pintaDl()}});
 pmod.addEventListener('change',ev=>{if(MOD.id!=='DLV'&&MOD.id!=='DLC')return;const t=ev.target;
