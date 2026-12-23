@@ -234,7 +234,7 @@ table.mov td:first-child input{min-width:92px}table.mov td:nth-child(2) input{mi
 <body>
 <div class="glow"></div>
 <div id="toast" style="display:none;position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:50;background:#d63b3b;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px"></div>
-<header><div class="logo">GESTION CONTABLE <small id="appver" style="font-weight:600;font-size:11px;opacity:.7;margin-left:8px;letter-spacing:0" title="Versión de la app">v1.0.224</small></div><div class="mid" id="mid"></div><div class="lang" id="empsel"></div></header>
+<header><div class="logo">GESTION CONTABLE <small id="appver" style="font-weight:600;font-size:11px;opacity:.7;margin-left:8px;letter-spacing:0" title="Versión de la app">v1.0.225</small></div><div class="mid" id="mid"></div><div class="lang" id="empsel"></div></header>
 <button class="back" id="back" title="Volver" aria-label="Volver">←</button>
 <div class="stage" id="stage"><div class="wall" id="wall"></div></div>
 
@@ -612,6 +612,10 @@ const catDe=sen=>sen==='E'?CAT_E:CAT_R,grpDe=sen=>sen==='E'?GRP_E:GRP_R;
 // Devuelve [{i, sev:'e'|'a', r:'Regla', t:'detalle', fix?}] para toda la lista
 // Clientes de D365: fichero de clientes + fichero de direcciones, cruzados por Id. de parte. e.cli={f:fecha,l:[[cuenta,nombre,nif,pais(3),estado,ciudad,cp,grupo,divisa,tel]]}
 const PAIS3={ESPX:'XC',ESP:'ES',PRT:'PT',ITA:'IT',DEU:'DE',FRA:'FR',AUT:'AT',BEL:'BE',BGR:'BG',CYP:'CY',CZE:'CZ',DNK:'DK',EST:'EE',GRC:'EL',FIN:'FI',HRV:'HR',HUN:'HU',IRL:'IE',LTU:'LT',LUX:'LU',LVA:'LV',MLT:'MT',NLD:'NL',POL:'PL',ROU:'RO',SWE:'SE',SVN:'SI',SVK:'SK',GBR:'GB',CHE:'CH',CHN:'CN',USA:'US',MAR:'MA',AND:'AD'};
+// países y territorios que acepta el programa para clientes y proveedores (Anexo II de la AEAT, códigos de país): se añaden a los de la UE de arriba
+Object.assign(PAIS3,{ABW:'AW',AFG:'AF',AGO:'AO',AIA:'AI',ALB:'AL',ARE:'AE',ARG:'AR',ARM:'AM',ASM:'AS',ATA:'AQ',ATF:'TF',ATG:'AG',AUS:'AU',AZE:'AZ',BDI:'BI',BEN:'BJ',BES:'BQ',BFA:'BF',BGD:'BD',BHR:'BH',BHS:'BS',BIH:'BA',BLR:'BY',BLZ:'BZ',BMU:'BM',BOL:'BO',BRA:'BR',BRB:'BB',BRN:'BN',BTN:'BT',BVT:'BV',BWA:'BW',CAF:'CF',CAN:'CA',CCK:'CC',CHL:'CL',CIV:'CI',CMR:'CM',COD:'CD',COG:'CG',COK:'CK',COL:'CO',COM:'KM',CPV:'CV',CRI:'CR',CUB:'CU',CUW:'CW',CXR:'CX',CYM:'KY',DJI:'DJ',DMA:'DM',DOM:'DO',DZA:'DZ',ECU:'EC',EGY:'EG',ERI:'ER',ETH:'ET',FJI:'FJ',FLK:'FK',FRO:'FO',FSM:'FM',GAB:'GA',GEO:'GE',GGY:'GG',GHA:'GH',GIB:'GI',GIN:'GN',GMB:'GM',GNB:'GW',GNQ:'GQ',GRD:'GD',GRL:'GL',GTM:'GT',GUM:'GU',GUY:'GY',HKG:'HK',HMD:'HM',HND:'HN',HTI:'HT',IDN:'ID',IMN:'IM',IND:'IN',IOT:'IO',IRN:'IR',IRQ:'IQ',ISL:'IS',ISR:'IL',JAM:'JM',JEY:'JE',JOR:'JO',JPN:'JP',KAZ:'KZ',KEN:'KE',KGZ:'KG',KHM:'KH',KIR:'KI',KNA:'KN',KOR:'KR',KWT:'KW',LAO:'LA',LBN:'LB',LBR:'LR',LBY:'LY',LCA:'LC',LIE:'LI',LKA:'LK',LSO:'LS',MAC:'MO',MCO:'MC',MDA:'MD',MDG:'MG',MDV:'MV',MEX:'MX',MHL:'MH',MKD:'MK',MLI:'ML',MMR:'MM',MNE:'ME',MNG:'MN',MNP:'MP',MOZ:'MZ',MRT:'MR',MSR:'MS',MUS:'MU',MWI:'MW',MYS:'MY',MYT:'YT',NAM:'NA',NCL:'NC',NER:'NE',NFK:'NF',NGA:'NG',NIC:'NI',NIU:'NU',NOR:'NO',NPL:'NP',NRU:'NR',NZL:'NZ',OMN:'OM',PAK:'PK',PAN:'PA',PCN:'PN',PER:'PE',PHL:'PH',PLW:'PW',PRI:'PR',PRK:'KP',PRY:'PY',PSE:'PS',PYF:'PF',QAT:'QA',RUS:'RU',RWA:'RW',SAU:'SA',SDN:'SD',SEN:'SN',SGP:'SG',SGS:'GS',SHN:'SH',SLB:'SB',SLE:'SL',SLV:'SV',SMR:'SM',SOM:'SO',SPM:'PM',SRB:'RS',SSD:'SS',STP:'ST',SUR:'SR',SWZ:'SZ',SXM:'SX',SYR:'SY',TCA:'TC',TCD:'TD',TGO:'TG',THA:'TH',TJK:'TJ',TKL:'TK',TKM:'TM',TLS:'TL',TON:'TO',TTO:'TT',TUN:'TN',TUR:'TR',TUV:'TV',TWN:'TW',TZA:'TZ',UGA:'UG',UKR:'UA',UMI:'UM',URY:'UY',UZB:'UZ',VAT:'VA',VCT:'VC',VEN:'VE',VGB:'VG',VIR:'VI',VNM:'VN',VUT:'VU',WLF:'WF',WSM:'WS',YEM:'YE',ZAF:'ZA',ZMB:'ZM',ZWE:'ZW'});
+// acepta el código de 3 letras o el de 2 del anexo y devuelve el de 3 (o '' si no es un país admitido)
+const pais3De=v=>{v=String(v||'').trim().toUpperCase();if(PAIS3[v])return v;if(v==='GR')return 'GRC';if(v==='XC')return 'ESPX';if(v.length===2){for(const k in PAIS3)if(PAIS3[k]===v)return k}return ''};
 const nkCli=n=>String(n??'').toUpperCase().replace(/[^A-Z0-9]/g,'');
 const CLI_MAP=new WeakMap();
 function cliMapa(e,k0){const l=e&&e[k0||'cli']&&e[k0||'cli'].l;if(!l)return null;let m=CLI_MAP.get(l);if(m)return m;m=new Map();
@@ -899,7 +903,7 @@ function ponPais(h,v){const e=empActiva(),k=SEN==='E'?'cli':'prv';if(!e)return f
  if(!r){r=['MAN-'+(nk||nkCli(h.nombre)),h.nombre||'',h.nif||'',v,'','','','','',''];if(k==='prv')r.push('');o.l.push(r)}else r[3]=v;
  (o.man??={})[r[0]+'|3']=v;CLI_MAP.delete(o.l);return true}
 pdet.addEventListener('change',e=>{const t=e.target;if(!DET)return;
- if(t.dataset.pais){const v=t.value.trim().toUpperCase();if(v&&!PAIS3[v]){t.value=paisFicha(DET.lines[0]);return detMsg('País no válido: usa el código de 3 letras (ESP, PRT, FRA…).',1)}if(!v)return;ponPais(DET.lines[0],v);detMsg('País guardado en la ficha del '+(SEN==='E'?'cliente':'proveedor')+'.');save();return}
+ if(t.dataset.pais){let v=t.value.trim().toUpperCase();if(v&&!pais3De(v)){t.value=paisFicha(DET.lines[0]);return detMsg('País no válido: usa un código de la lista de países del programa (ESP, PRT, FRA, MAR…).',1)}if(v)v=pais3De(v);if(!v)return;ponPais(DET.lines[0],v);detMsg('País guardado en la ficha del '+(SEN==='E'?'cliente':'proveedor')+'.');save();return}
  if(t.dataset.h){const k=t.dataset.h;let v=t.value.trim();
   if(k==='fecha'||k==='ff'){const x=fIso(v);if(!x){t.value=fmt(DET.lines[0][k]);return detMsg('Fecha no válida (dd/mm/aaaa).',1)}v=x}
   else if(k==='nif'||k==='factura'){if(k==='nif')v=v.toUpperCase();if(!v){t.value=DET.lines[0][k];return detMsg('No puede quedar vacío.',1)}}
@@ -3475,7 +3479,7 @@ async function cliCarga(files){const e=empActiva(),k=CLI.k,s=CS(),prv=k==='prv';
 const enCli=()=>MOD.id==='CLI'||MOD.id==='PRV';
 pmod.addEventListener('change',ev=>{const t=ev.target;if(!t||!enCli())return;if(t.id==='clif'){cliCarga([...t.files]);t.value=''}else if(t.dataset&&t.dataset.clif==='p'){CS().p=t.value;CS().lim=300;document.getElementById('clit').innerHTML=cliTabla()}});
 pmod.addEventListener('change',ev=>{const t=ev.target,d=t&&t.dataset&&t.dataset.clie;if(!d||!enCli())return;const e=empActiva(),k=CLI.k;if(!e||!e[k])return;const [ix,c]=d.split('|').map(Number),r=e[k].l[ix];if(!r)return;
- let v=t.value.trim();if(c===3||c===2)v=v.toUpperCase();r[c]=v;t.value=v;(e[k].man??={})[r[0]+'|'+c]=v;t.classList.add('ed');CLI_MAP.delete(e[k].l);save();if(c===3)pintaCli()});
+ let v=t.value.trim();if(c===3||c===2)v=v.toUpperCase();if(c===3&&v){const p=pais3De(v);if(!p){t.value=paisEf(r,e[k].man||{});alert('País no válido: «'+v+'». Solo se aceptan los países y territorios de la lista de la AEAT (códigos de 3 letras, como ESP, PRT, FRA, MAR…, o el código de 2 letras).');return}v=p}r[c]=v;t.value=v;(e[k].man??={})[r[0]+'|'+c]=v;t.classList.add('ed');CLI_MAP.delete(e[k].l);save();if(c===3)pintaCli()});
 pmod.addEventListener('input',ev=>{const t=ev.target;if(t&&t.dataset&&t.dataset.clif==='q'&&enCli()){CS().q=t.value;CS().lim=300;document.getElementById('clit').innerHTML=cliTabla()}});
 pmod.addEventListener('click',ev=>{const bt=ev.target.closest&&ev.target.closest('[data-climas]');if(bt&&enCli()){CS().lim+=500;document.getElementById('clit').innerHTML=cliTabla()}});
 function concDocCss(){if(!document.getElementById('concst')){const s=document.createElement('style');s.id='concst';s.textContent=CN_CSS;document.head.appendChild(s)}}
