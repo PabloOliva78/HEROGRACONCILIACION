@@ -38,6 +38,21 @@ function impLista(anio) {
   return salida;
 }
 
+// DUA de importación (carpeta DUAS, una subcarpeta por año y empresa): solo lectura y solo PDF, para que la app los lea sin soltarlos a mano
+const DUAS = path.resolve(process.env.DUAS_DIR || 'C:\\Users\\PabloOliva\\OneDrive - Grupo Herogra\\DUAS');
+function duasLista(anio) {
+  const salida = [];
+  const rec = (dir, rel, prof) => {
+    let ents; try { ents = fs.readdirSync(dir, { withFileTypes: true }); } catch { return; }
+    for (const e of ents) {
+      if (e.isDirectory()) { if (prof < 4) rec(path.join(dir, e.name), rel + e.name + '/', prof + 1); }
+      else if (/\.pdf$/i.test(e.name)) { const st = fs.statSync(path.join(dir, e.name)); salida.push({ r: anio + '/' + rel + e.name, n: e.name, sz: st.size, mt: st.mtimeMs }); }
+    }
+  };
+  rec(path.join(DUAS, anio), '', 0);
+  return salida;
+}
+
 fs.mkdirSync(CARPETA, { recursive: true });
 const db = new DatabaseSync(BD);
 db.exec(`
@@ -185,6 +200,16 @@ http.createServer((req, res) => {
     if (url.pathname === '/api/imp/fichero') {
       const f = path.resolve(IMP, url.searchParams.get('r') || '');
       if (!f.startsWith(IMP + path.sep) || !/\.pdf$/i.test(f) || !IMP_PDF.test(path.basename(f)) || !fs.existsSync(f)) return fin(404, '{"error":"no existe"}');
+      return fin(200, fs.readFileSync(f), 'application/pdf');
+    }
+    if (url.pathname === '/api/dua/lista') {
+      const anio = url.searchParams.get('anio') || '';
+      if (!/^\d{4}$/.test(anio)) return fin(400, '{"error":"año"}');
+      return fin(200, JSON.stringify(duasLista(anio)));
+    }
+    if (url.pathname === '/api/dua/fichero') {
+      const f = path.resolve(DUAS, url.searchParams.get('r') || '');
+      if (!f.startsWith(DUAS + path.sep) || !/\.pdf$/i.test(f) || !fs.existsSync(f)) return fin(404, '{"error":"no existe"}');
       return fin(200, fs.readFileSync(f), 'application/pdf');
     }
     if (url.pathname === '/api/d365/fichero') {

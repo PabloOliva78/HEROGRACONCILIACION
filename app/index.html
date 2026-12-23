@@ -234,7 +234,7 @@ table.mov td:first-child input{min-width:92px}table.mov td:nth-child(2) input{mi
 <body>
 <div class="glow"></div>
 <div id="toast" style="display:none;position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:50;background:#d63b3b;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px"></div>
-<header><div class="logo">GESTION CONTABLE <small id="appver" style="font-weight:600;font-size:11px;opacity:.7;margin-left:8px;letter-spacing:0" title="Versión de la app">v1.0.221</small></div><div class="mid" id="mid"></div><div class="lang" id="empsel"></div></header>
+<header><div class="logo">GESTION CONTABLE <small id="appver" style="font-weight:600;font-size:11px;opacity:.7;margin-left:8px;letter-spacing:0" title="Versión de la app">v1.0.222</small></div><div class="mid" id="mid"></div><div class="lang" id="empsel"></div></header>
 <button class="back" id="back" title="Volver" aria-label="Volver">←</button>
 <div class="stage" id="stage"><div class="wall" id="wall"></div></div>
 
@@ -2024,24 +2024,46 @@ async function duaTexto(f){
  for(let p=1;p<=doc.numPages;p++){const tc=await(await doc.getPage(p)).getTextContent();pags.push(PRE_LEC.lineasPagina(tc.items.filter(i=>i.str&&i.str.trim()).map(i=>({x:i.transform[4],y:i.transform[5],str:i.str}))).join('\n'))}
  if(pags.join('').replace(/\s/g,'').length<60*doc.numPages)throw new Error('es un escaneo sin texto (haría falta OCR) y no lo puedo leer');
  return pags.join('\n')}
-async function cargaDua(f){
- const e=empActiva();if(!e)return;
+// lee los PDF de la carpeta DUAS (del equipo, a través del servidor local) del ejercicio activo y trae la información; no se guarda ningún PDF y un DUA ya leído se actualiza sin duplicarse
+async function leeDua(){
+ const e=empActiva();if(!e||MOD.leyendo)return;
+ MOD.leyendo=true;MOD.msg=['Buscando los PDF de la carpeta DUAS…',0];pintaCbam();
+ const anio=String(A.ejercicio),n={nuevo:0,act:0,otra:0,noDua:0,esc:0,err:0};
  try{
-  if(!/\.pdf$/i.test(f.name)){MOD.msg=[f.name+': solo se leen PDF de DUA.',1];return pintaCbam()}
-  const R=duaDeTexto(await duaTexto(f));
-  // el número del nombre del archivo manda si el PDF no lo trae o se ha leído con un par de errores
-  const fm=/\d\dES\d{6}[A-Z0-9]{8}/i.exec(String(f.name).replace(/\s/g,'')),fn=fm?fm[0].toUpperCase():'';
-  if(fn&&(!R.num||[...fn].filter((ch,i)=>ch!==R.num[i]).length<=2))R.num=fn;
-  if(!R.num){MOD.msg=[f.name+': no parece un DUA de importación (no encuentro «Importación. Detallada» ni «Consulta del D.U.A.»).',1];return pintaCbam()}
-  e.dua=e.dua||[];const i=e.dua.findIndex(r=>r.num===R.num),prev=i>=0?e.dua[i]:null;
-  const rec={...R,archivo:f.name,man:prev?(prev.man||{}):{}};
-  if(i>=0)e.dua[i]=rec;else e.dua.push(rec);
-  save();const fe=duaFecha(R.levante||R.grab);MOD.sel=R.num;if(fe){MOD.anio=String(fe.y);MOD.mes=fe.y+'-'+String(fe.m).padStart(2,'0')}
-  const nifImp=(/^ES([A-Z0-9]+)/.exec(R.importador)||[])[1],nifE=String(e.nif||'').toUpperCase();
-  MOD.msg=['DUA '+R.num+' leído de '+f.name+(nifImp&&nifE&&nifImp!==nifE?' · ojo: el importador ('+nifImp+') no es la empresa activa':'')+'.',0];
- }catch(x){MOD.msg=['No se pudo leer '+f.name+': '+x.message,1]}
- pintaCbam()}
-LOTES.dua=fs=>cargaVarios(fs,cargaDua,()=>MOD.msg,()=>{MOD.msg=['',0]});
+  const rl=await fetch('/api/dua/lista?anio='+anio);
+  if(rl.status===404||rl.status===405){MOD.msg=['El servidor de la app todavía no conoce la carpeta DUAS: ciérralo y ábrelo otra vez (Iniciar servidor Conta.bat) y pulsa de nuevo.',1];return}
+  if(!rl.ok)throw new Error('el servidor respondió '+rl.status);
+  let L=await rl.json();
+  const sg=String(e.siglas||'').toUpperCase().replace(/[^A-Z0-9]/g,''),prop=sg?L.filter(x=>x.r.toUpperCase().startsWith(anio+'/'+sg+'/')):[];
+  if(prop.length)L=prop;
+  if(!L.length){MOD.msg=['No hay PDF en la carpeta DUAS de '+anio+'.',1];return}
+  progIni(L.length);
+  const nifE=String(e.nif||'').toUpperCase().replace(/[^A-Z0-9]/g,'');let cambios=false;e.dua=e.dua||[];
+  for(const x of L){
+   MOD.msg=['Leyendo '+(n.nuevo+n.act+n.otra+n.noDua+n.esc+n.err+1)+' de '+L.length+': '+x.n,0];pintaCbam();
+   try{
+    const rf=await fetch('/api/dua/fichero?r='+encodeURIComponent(x.r));if(!rf.ok)throw new Error('no se pudo abrir');
+    const f=new File([await rf.blob()],x.n);let T;
+    try{T=await duaTexto(f)}catch(er){n.esc++;continue}
+    const R=duaDeTexto(T);
+    // el número del nombre del archivo manda si el PDF no lo trae o se ha leído con un par de errores
+    const fm=/\d\dES\d{6}[A-Z0-9]{8}/i.exec(x.n.replace(/\s/g,'')),fn=fm?fm[0].toUpperCase():'';
+    if(fn&&(!R.num||[...fn].filter((ch,i)=>ch!==R.num[i]).length<=2))R.num=fn;
+    if(!R.num){n.noDua++;continue}
+    const nifImp=((/^ES([A-Z0-9]+)/.exec(R.importador)||[])[1]||'');
+    if(nifE&&nifImp&&nifImp!==nifE){n.otra++;continue}
+    const i=e.dua.findIndex(r=>r.num===R.num),prev=i>=0?e.dua[i]:null;
+    e.dua[i>=0?i:e.dua.length]={...R,archivo:x.n,man:prev?(prev.man||{}):{}};
+    cambios=true;if(prev)n.act++;else n.nuevo++;
+   }catch(er){n.err++}
+   finally{await progPaso()}
+  }
+  if(cambios)save();
+  MOD.anio=anio;MOD.mes='todos';
+  const om=[n.esc?n.esc+' escaneo(s) sin texto':'',n.noDua?n.noDua+' que no son DUA':'',n.otra?n.otra+' de otra empresa':'',n.err?n.err+' con error':''].filter(Boolean);
+  MOD.msg=['Leídos '+(n.nuevo+n.act)+' DUA de la carpeta DUAS '+anio+(prop.length?' ('+sg+')':'')+': '+n.nuevo+' nuevos y '+n.act+' que ya estaban (actualizados, sin duplicar).'+(om.length?' Omitidos: '+om.join(', ')+'.':''),0];
+ }catch(er){MOD.msg=['No se pudo leer la carpeta DUAS: '+er.message,1]}
+ finally{progFin();MOD.leyendo=false;if(MOD.id==='CBM')pintaCbam()}}
 function pintaCbam(){
  const e=empActiva(),el=document.getElementById('pmodc');
  const cab='<h2>DUA-H1</h2>';
@@ -2064,7 +2086,7 @@ function pintaCbam(){
    +lista.map(R=>'<tr data-duasel="'+esc(R.num)+'" style="cursor:pointer'+(R.num===MOD.sel?';background:#fff6d6':'')+'"><td>'+esc(R.num)+'</td><td>'+esc(String(duaVal(R,'importador')).replace(/^ES[A-Z0-9]+\s*-\s*/,''))+'</td><td>'+esc(duaVal(R,'expedidor'))+'</td><td>'+esc(duaVal(R,'paisExp'))+'</td><td>'+esc((String(duaVal(R,'taric')).replace(/\s/g,'').match(/\d{8,10}/g)||[]).join(' · '))+'</td><td class="n">'+neta(R)+'</td><td>'+esc(duaVal(R,'lugar'))+'</td><td>'+esc(duaVal(R,'transporte'))+'</td>'+cods.map(c=>celdas(R,c)).join('')+'</tr>').join('')
    +'<tr style="font-weight:700;background:#f3f5f9"><td colspan="8">Total '+esc(tit)+'</td>'+cods.map(c=>'<td class="n">'+(tot[c][2]&&!tot[c][0]?'':duaNf(rr(tot[c][0])))+'</td><td></td><td class="n">'+duaNf(rr(tot[c][1]))+'</td>').join('')+'</tr></tbody></table></div>'};
  const porMes=mesSel==='todos'?meses:[mesSel];
- const tablas=regs.length?porMes.map(k=>tabla(regs.filter(R=>mesDe(R)===k).sort((a,b)=>String(a.levante||'').localeCompare(String(b.levante||''))),nomM(k))).join(''):'<p class="msg">Todavía no hay DUA cargados para esta empresa. Suelta arriba los PDF de los DUA.</p>';
+ const tablas=regs.length?porMes.map(k=>tabla(regs.filter(R=>mesDe(R)===k).sort((a,b)=>String(a.levante||'').localeCompare(String(b.levante||''))),nomM(k))).join(''):'<p class="msg">Todavía no hay DUA leídos para esta empresa. Pulsa «Leer PDF de DUAS».</p>';
  const lstSel=regs.filter(R=>porMes.includes(mesDe(R))),codsR=cods.filter(c=>lstSel.some(R=>tr(R,c)));
  const resumen=porMes.length>1&&lstSel.length?'<h4 class="sb">Total '+(anioSel==='todos'?'de todos los ejercicios':'del ejercicio '+anioSel)+' · '+lstSel.length+' DUA</h4><div class="tw"><table class="dl dlc"><thead><tr><th>Tributo</th><th class="n">Base imponible</th><th class="n">Importe</th></tr></thead><tbody>'+codsR.map(c=>{let b=0,i=0,kg=false;lstSel.forEach(R=>{const t=tr(R,c);if(t){if(t.ud==='kg')kg=true;else b+=t.base||0;i+=t.imp||0}});return '<tr><td><b>'+esc(c)+'</b>'+(DUA_TRIB[c]?' · '+DUA_TRIB[c]:'')+'</td><td class="n">'+(kg&&!b?'':duaNf(rr(b)))+'</td><td class="n">'+duaNf(rr(i))+'</td></tr>'}).join('')+'</tbody></table></div>':'';
  const Sel=regs.find(R=>R.num===MOD.sel)||null;
@@ -2072,22 +2094,19 @@ function pintaCbam(){
  const ficha=Sel?'<div style="margin-top:14px;border:2px solid #1a73e8;background:#f4f8ff;border-radius:18px;padding:10px 14px"><h3 style="margin:0">DUA '+esc(Sel.num)+' <button type="button" class="small" data-duadel="'+esc(Sel.num)+'" style="border:1.5px solid #d93025;background:#fdecea;color:#d93025;border-radius:99px;padding:1px 12px;font-weight:700;cursor:pointer">Eliminar</button></h3><p class="msg" style="margin:2px 0 8px">Leído de '+esc(Sel.archivo||'')+'. Los campos se pueden corregir.</p>'
    +'<div style="display:flex;gap:24px;align-items:flex-start;flex-wrap:wrap"><table style="border-collapse:collapse;font-size:12px;width:auto"><tbody>'+DUA_CAMPOS.map(([k,t])=>'<tr><td style="padding:2px 10px 2px 0;opacity:.8">'+esc(t)+'</td><td><input data-duacampo="'+esc(Sel.num)+'|'+k+'" value="'+esc(duaVal(Sel,k))+'" size="'+Math.max(8,String(duaVal(Sel,k)).length+1)+'" style="width:320px;max-width:100%;border:1px solid #c9d3e3;border-radius:8px;padding:1px 8px;background:#fff"></td></tr>').join('')+'</tbody></table>'
    +'<div>'+tribT(Sel.calculados,'Tributos calculados')+tribT(Sel.declarados,'Tributos declarados')+(Sel.ivaDif?'<p><b>Importe IVA diferido: '+duaNf(duaNum(Sel.ivaDif))+'</b></p>':'')+'</div></div></div>':'';
- el.innerHTML=cab+'<h3 style="margin:0 0 6px">Importaciones con IVA diferido · '+esc(e.nombre)+'</h3><p class="msg '+(MOD.msg&&MOD.msg[1]?'err':'')+'">'+(esc(MOD.msg&&MOD.msg[0])||'Suelta los PDF de los DUA de importación (formato nuevo o antiguo): se leen en el equipo, no salen de él, y se ordenan por el mes de la fecha de levante. Los escaneos sin texto no se pueden leer.')+'</p>'
-  +'<div class="drop" id="duadrop" style="margin:8px 0">Suelta aquí los PDF de los DUA (H1), o haz clic para elegirlos<input type="file" id="duafile" accept=".pdf" hidden multiple></div>'
+ el.innerHTML=cab+'<h3 style="margin:0 0 6px">Importaciones con IVA diferido · '+esc(e.nombre)+'</h3><p class="msg '+(MOD.msg&&MOD.msg[1]?'err':'')+'">'+(esc(MOD.msg&&MOD.msg[0])||'Pulsa «Leer PDF de DUAS» para traer la información de los DUA de la carpeta DUAS del ejercicio activo (formato nuevo o antiguo). Se leen en el equipo, no se guarda ningún PDF y los que ya estén leídos se actualizan sin duplicarse. Los escaneos sin texto no se pueden leer.')+'</p>'
+  +'<p style="margin:8px 0"><button type="button" id="dualeer"'+(MOD.leyendo?' disabled':'')+' style="border:1.5px solid #1a73e8;background:#e8f0fe;color:#0b3d91;border-radius:99px;padding:6px 18px;font-weight:700;cursor:pointer">'+(MOD.leyendo?'Leyendo…':'Leer PDF de DUAS')+'</button></p>'
   +(regs.length?'<div class="bar" style="margin:6px 0"><label>Ejercicio <select id="duaanio"><option value="todos"'+(anioSel==='todos'?' selected':'')+'>Todos los ejercicios</option>'+anios.map(y=>'<option value="'+y+'"'+(y===anioSel?' selected':'')+'>'+y+'</option>').join('')+'</select></label> <label>Mes <select id="duames"><option value="todos">Todos</option>'+meses.map(k=>'<option value="'+k+'"'+(k===mesSel?' selected':'')+'>'+nomM(k)+'</option>').join('')+'</select></label> <small style="opacity:.7">Pulsa una fila para ver su detalle.</small></div>':'')
   +tablas+resumen+ficha}
 pmod.addEventListener('click',ev=>{if(MOD.id!=='CBM')return;const t=ev.target;if(!t.closest)return;
- if(t.closest('#duadrop')){document.getElementById('duafile').click();return}
+ if(t.closest('#dualeer'))return leeDua();
  const d=t.closest('[data-duadel]');if(d){const em=empActiva(),n=d.dataset.duadel;if(!em||!confirm('¿Eliminar el DUA '+n+'?'))return;em.dua=(em.dua||[]).filter(r=>r.num!==n);if(MOD.sel===n)MOD.sel=null;save();return pintaCbam()}
  const r=t.closest('[data-duasel]');if(r){MOD.sel=MOD.sel===r.dataset.duasel?null:r.dataset.duasel;return pintaCbam()}
  });
 pmod.addEventListener('change',ev=>{if(MOD.id!=='CBM')return;const t=ev.target;
- if(t.id==='duafile'&&t.files.length)return LOTES.dua(archivosDe(t));
  if(t.id==='duaanio'){MOD.anio=t.value;MOD.mes='todos';return pintaCbam()}
  if(t.id==='duames'){MOD.mes=t.value;return pintaCbam()}
  if(t.dataset&&t.dataset.duacampo){const em=empActiva(),[n,k]=t.dataset.duacampo.split('|'),R=((em&&em.dua)||[]).find(r=>r.num===n);if(!R)return;R.man={...(R.man||{}),[k]:String(t.value).trim()};save();pintaCbam()}});
-pmod.addEventListener('dragover',ev=>{if(MOD.id==='CBM')ev.preventDefault()});
-pmod.addEventListener('drop',ev=>{if(MOD.id==='CBM'&&ev.dataTransfer.files.length){ev.preventDefault();LOTES.dua([...ev.dataTransfer.files])}});
 
 // ficha de la factura: líneas de stock de D365 y reparto bienes / servicio
 function dlFicha(h,L){
