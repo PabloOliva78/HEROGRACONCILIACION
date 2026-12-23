@@ -234,7 +234,7 @@ table.mov td:first-child input{min-width:92px}table.mov td:nth-child(2) input{mi
 <body>
 <div class="glow"></div>
 <div id="toast" style="display:none;position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:50;background:#d63b3b;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px"></div>
-<header><div class="logo">CONCILIACIÓN FISCAL - CONTABLE <small id="appver" style="font-weight:600;font-size:11px;opacity:.7;margin-left:8px;letter-spacing:0" title="Versión de la app">v1.0.211</small></div><div class="mid" id="mid"></div><div class="lang" id="empsel"></div></header>
+<header><div class="logo">CONCILIACIÓN FISCAL - CONTABLE <small id="appver" style="font-weight:600;font-size:11px;opacity:.7;margin-left:8px;letter-spacing:0" title="Versión de la app">v1.0.212</small></div><div class="mid" id="mid"></div><div class="lang" id="empsel"></div></header>
 <button class="back" id="back" title="Volver" aria-label="Volver">←</button>
 <div class="stage" id="stage"><div class="wall" id="wall"></div></div>
 
@@ -1847,11 +1847,12 @@ function leeDl(fl){
  const H=fl[h].map(nz),ix=(n,ex)=>H.findIndex(x=>ex?x===n:x.startsWith(n));
  const c={f:ix('factura',1),r:ix('referencia',1),n:ix('numero',1),a:ix('codigo de art'),fd:ix('fecha fisica'),ff:ix('fecha financiera'),q:ix('cantidad',1),u:ix('unidad',1),c:ix('importe de coste'),al:ix('almacen')};
  if(c.f<0||c.r<0||c.n<0||c.a<0||c.q<0||c.c<0)return null;
- const out=[];let otras=0;
+ const out=[];let otras=0,uf=null;
  for(let i=h+1;i<fl.length;i++){const r=fl[i];if(!r)continue;const ref=nz(r[c.r]),t=/venta/.test(ref)?'V':/compra/.test(ref)?'C':'';
   if(!t){if(ref)otras++;continue}
-  const sg=t==='V'?-1:1;
-  out.push({t,f:String(r[c.f]??'').trim(),p:String(r[c.n]??'').trim(),a:String(r[c.a]??'').trim(),fd:c.fd>=0?dlIso(r[c.fd]):'',ff:c.ff>=0?dlIso(r[c.ff]):'',q:Math.round((+r[c.q]||0)*sg*1000)/1000+0,u:c.u>=0?String(r[c.u]??'').trim():'',c:rr((+r[c.c]||0)*sg)+0,al:c.al>=0?String(r[c.al]??'').trim():''})}
+  const sg=t==='V'?-1:1,fa=String(r[c.f]??'').trim(),pe=String(r[c.n]??'').trim();
+  let fac=fa;if(fa)uf={t,p:pe,f:fa};else if(uf&&uf.t===t&&uf.p===pe&&pe)fac=uf.f;/* línea en blanco = misma factura que la de arriba si es el mismo pedido */
+  out.push({t,f:fac,p:pe,a:String(r[c.a]??'').trim(),fd:c.fd>=0?dlIso(r[c.fd]):'',ff:c.ff>=0?dlIso(r[c.ff]):'',q:Math.round((+r[c.q]||0)*sg*1000)/1000+0,u:c.u>=0?String(r[c.u]??'').trim():'',c:rr((+r[c.c]||0)*sg)+0,al:c.al>=0?String(r[c.al]??'').trim():''})}
  return {l:out,otras}}
 async function cargaDl(f){progIni(3);await progPaso(0);
  try{const fl=await filasExcel(f);await progPaso();const R=leeDl(fl);
