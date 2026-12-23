@@ -234,7 +234,7 @@ table.mov td:first-child input{min-width:92px}table.mov td:nth-child(2) input{mi
 <body>
 <div class="glow"></div>
 <div id="toast" style="display:none;position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:50;background:#d63b3b;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px"></div>
-<header><div class="logo">GESTION CONTABLE <small id="appver" style="font-weight:600;font-size:11px;opacity:.7;margin-left:8px;letter-spacing:0" title="Versión de la app">v1.0.229</small></div><div class="mid" id="mid"></div><div class="lang" id="empsel"></div></header>
+<header><div class="logo">GESTION CONTABLE <small id="appver" style="font-weight:600;font-size:11px;opacity:.7;margin-left:8px;letter-spacing:0" title="Versión de la app">v1.0.230</small></div><div class="mid" id="mid"></div><div class="lang" id="empsel"></div></header>
 <button class="back" id="back" title="Volver" aria-label="Volver">←</button>
 <div class="stage" id="stage"><div class="wall" id="wall"></div></div>
 
@@ -293,7 +293,7 @@ const save=()=>{if(CLC)CLC.s=1;try{CONC.ca=null}catch(_){}let txt;try{txt=estado
 // Bloques principales; al abrir uno salen sus módulos. [nombre, descripción, siglas, activo]
 const BLOQUES=[
  {n:'Contabilidad',d:'Libros y cuentas',ic:'CO',h:[['Cuentas contables','Cuentas de la empresa','CC',1],['Libros IVA','Facturas de clientes y proveedores','LI',1],['Clientes - Proveedores','Clientes, proveedores y transacciones','CP',1],['Desglose línea Facturas Cliente','Líneas de D365: bienes y servicios','DC',1],['Desglose línea Facturas Proveedor','Líneas de D365: bienes y servicios','DP',1]]},
- {n:'Fiscal',d:'IVA y modelos',ic:'FI',h:[['Libros SII','Emitidas y recibidas','LS',1],['Autoliquidaciones','303, 111, 115, 123, 202, 349','AU',1],['Informativas','180, 190, 193, 232, 390, Intrastat','IN',1],['Liquidaciones presentadas','Importes presentados por modelo','LP',1],['Calendario fiscal','Plazos y estado','CF',1]]},
+ {n:'Fiscal',d:'IVA y modelos',ic:'FI',h:[['Libros SII','Emitidas y recibidas','LS',1],['Autoliquidaciones','303, 111, 115, 123, 202, 349','AU',1],['Informativas','180, 190, 193, 232, 390, Intrastat','IN',1],['Liquidaciones presentadas','Importes presentados por modelo','LP',1],['Impuestos Locales','IBI · IAE · IVTM · vados','IL',1],['Calendario fiscal','Plazos y estado','CF',1]]},
  {n:'Laboral',d:'Nóminas y personal',ic:'LA',h:[['Nómina mes','Resumen contable de nómina','NM',1],['Nómina anual','Cuadrante por mes y concepto','NA',1],['RLC Liquidación de cotizaciones','Seguridad Social por mes','RL',1]]},
  {n:'Conciliación',d:'Cruces y control',ic:'CN',h:[['Fiscales','Conciliación de impuestos','CF',1],['Laborales','Conciliación de nóminas y seguros sociales','CL',1],['Contables','Conciliación de cuentas','CC',1]]},
  {n:'Configuración',d:'Empresa y accesos',ic:'CF',h:[['Empresa','Empresas dadas de alta','EM',1],['Crear empresa','Alta de empresa','CE',1],['Ajustes','Ejercicio y moneda','AJ',1],['Tareas','Tareas de D365 de la empresa','TA',1]]}
@@ -450,7 +450,7 @@ wall.addEventListener('click',e=>{if(moved>=6)return;
  const mo=e.target.closest('[data-mod]');if(mo)return abrirMod(mo.dataset.mod);
  const ca=e.target.closest('[data-cta]');if(ca)return abrirExt(+ca.dataset.cta);
  if(e.target.closest('[data-cta-edit]'))return abrirCta();
- const c=e.target.closest('[data-open]');if(c)c.dataset.open==='Ajustes'?abrir():c.dataset.open==='Crear empresa'?abrirEmp():c.dataset.open==='Empresa'?abrirVer():c.dataset.open==='Calendario fiscal'?abrirObl():c.dataset.open==='Cuentas contables'?(SUBV=SUBV==='cuentas'?'':'cuentas',pintaMuro()):c.dataset.open==='Libros SII'?(SUBV=SUBV==='sii'?'':'sii',pintaMuro()):c.dataset.open==='Libros IVA'?(SUBV=SUBV==='iva'?'':'iva',pintaMuro()):c.dataset.open==='Autoliquidaciones'?(SUBV=SUBV==='auto'?'':'auto',pintaMuro()):c.dataset.open==='Informativas'?(SUBV=SUBV==='info'?'':'info',SUB3='',pintaMuro()):c.dataset.open==='CBAM'?(SUB3=SUB3==='cbam'?'':'cbam',pintaMuro()):c.dataset.open==='Fiscales'?(SUBV=SUBV==='cfi'?'':'cfi',pintaMuro()):c.dataset.open==='Liquidaciones presentadas'?abrirMod('PRE'):c.dataset.open==='Tareas'?abrirMod('TAR'):c.dataset.open==='Desglose línea Facturas Cliente'?abrirMod('DLV'):c.dataset.open==='Desglose línea Facturas Proveedor'?abrirMod('DLC'):NOMS.some(m=>m[0]===c.dataset.open)?abrirMod(NOMS.find(m=>m[0]===c.dataset.open)[2]):CONCS.some(m=>m[0]===c.dataset.open)?abrirMod(CONCS.find(m=>m[0]===c.dataset.open)[2]):/^Libro SII/.test(c.dataset.open)?abrirSii(c.dataset.open):c.dataset.open==='Clientes - Proveedores'?(SUBV=SUBV==='cp'?'':'cp',pintaMuro()):CPS.some(m=>m[0]===c.dataset.open)?abrirMod(CPS.find(m=>m[0]===c.dataset.open)[2]):c.dataset.open==='Modelo 303'?abrir303():abrirLib(c.dataset.open)});
+ const c=e.target.closest('[data-open]');if(c)c.dataset.open==='Ajustes'?abrir():c.dataset.open==='Crear empresa'?abrirEmp():c.dataset.open==='Empresa'?abrirVer():c.dataset.open==='Calendario fiscal'?abrirObl():c.dataset.open==='Cuentas contables'?(SUBV=SUBV==='cuentas'?'':'cuentas',pintaMuro()):c.dataset.open==='Libros SII'?(SUBV=SUBV==='sii'?'':'sii',pintaMuro()):c.dataset.open==='Libros IVA'?(SUBV=SUBV==='iva'?'':'iva',pintaMuro()):c.dataset.open==='Autoliquidaciones'?(SUBV=SUBV==='auto'?'':'auto',pintaMuro()):c.dataset.open==='Informativas'?(SUBV=SUBV==='info'?'':'info',SUB3='',pintaMuro()):c.dataset.open==='CBAM'?(SUB3=SUB3==='cbam'?'':'cbam',pintaMuro()):c.dataset.open==='Fiscales'?(SUBV=SUBV==='cfi'?'':'cfi',pintaMuro()):c.dataset.open==='Liquidaciones presentadas'?abrirMod('PRE'):c.dataset.open==='Impuestos Locales'?abrirMod('ILO'):c.dataset.open==='Tareas'?abrirMod('TAR'):c.dataset.open==='Desglose línea Facturas Cliente'?abrirMod('DLV'):c.dataset.open==='Desglose línea Facturas Proveedor'?abrirMod('DLC'):NOMS.some(m=>m[0]===c.dataset.open)?abrirMod(NOMS.find(m=>m[0]===c.dataset.open)[2]):CONCS.some(m=>m[0]===c.dataset.open)?abrirMod(CONCS.find(m=>m[0]===c.dataset.open)[2]):/^Libro SII/.test(c.dataset.open)?abrirSii(c.dataset.open):c.dataset.open==='Clientes - Proveedores'?(SUBV=SUBV==='cp'?'':'cp',pintaMuro()):CPS.some(m=>m[0]===c.dataset.open)?abrirMod(CPS.find(m=>m[0]===c.dataset.open)[2]):c.dataset.open==='Modelo 303'?abrir303():abrirLib(c.dataset.open)});
 document.getElementById('cerrar').onclick=cerrar;
 panel.addEventListener('click',e=>{if(e.target===panel)cerrar()});
 form.addEventListener('submit',e=>{e.preventDefault();const d=Object.fromEntries(new FormData(form));A=Object.assign(A,d,{ejercicio:+d.ejercicio});save();pintaCab();document.getElementById('ok').textContent='Guardado'});
@@ -1536,6 +1536,7 @@ function pintaMod(){
  if(MOD.id==='NAN')return pintaNomAnual();
  if(MOD.id==='RLC')return pintaRlc();
  if(MOD.id==='PRE')return pintaPre();
+  if(MOD.id==='ILO')return pintaIlo();
   if(MOD.id==='DLV'||MOD.id==='DLC')return pintaDl();
   if(/^C(111|115|123|303|349)$/.test(MOD.id))return pintaConc();
   if(MOD.id==='CSE')return pintaCse();
@@ -2076,6 +2077,101 @@ async function duaTexto(f){
  for(let p=1;p<=doc.numPages;p++){const tc=await(await doc.getPage(p)).getTextContent();pags.push(PRE_LEC.lineasPagina(tc.items.filter(i=>i.str&&i.str.trim()).map(i=>({x:i.transform[4],y:i.transform[5],str:i.str}))).join('\n'))}
  if(pags.join('').replace(/\s/g,'').length<60*doc.numPages)throw new Error('es un escaneo sin texto (haría falta OCR) y no lo puedo leer');
  return pags.join('\n')}
+// ================= Fiscal · Impuestos Locales: recibos de IBI, IAE, IVTM y vados (periodo voluntario, domiciliación y pago) =================
+// Los PDF se leen en el equipo (recibos pendientes y justificantes de pago); no se guarda ningún PDF y un recibo ya leído se actualiza sin duplicarse. Lector copiado de ContaGestión (ilPdf).
+const IL_TIPOS=['IBI','IAE','IVTM','Vado','Otro'],IL_CAMPOS=[['tipo','Impuesto'],['objeto','Objeto (ref. catastral / epígrafe / matrícula)'],['muni','Municipio'],['ej','Ej.'],['imp','Importe'],['ini','Inicio vol.'],['fin','Fin vol.'],['dom','Domic.'],['cargo','Fecha cargo'],['pag','Pagado']];
+const ilSinAc=s=>String(s==null?'':s).normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+const ilTipo=s=>{const u=ilSinAc(s).toUpperCase();return /\bIBI\b|BIENES INMUEBLES/.test(u)?'IBI':/ACTIVIDADES ECONOM|\bIAE\b/.test(u)?'IAE':/\bIVTM\b|VEHICULOS DE TRACCION/.test(u)?'IVTM':/VADO/.test(u)?'Vado':'Otro'};
+const ilFmtF=s=>{const m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(String(s||''));return m?m[3]+'/'+m[2]+'/'+m[1]:''};
+function iloPdf(texto){
+ const ls=texto.split('\n').filter(l=>l&&!l.startsWith('--- página')),t=ls.join('\n'),iso=d=>{const m=/(\d{2})\/(\d{2})\/(\d{4})/.exec(String(d==null?'':d));return m?m[3]+'-'+m[2]+'-'+m[1]:''};
+ const sig=re=>{const i=ls.findIndex(l=>re.test(l));return i>=0?ls[i+1]||'':''},nums=l=>(l.match(/-?\d{1,3}(?:\.\d{3})*,\d{2}/g)||[]);
+ let nif=(/Identificador Fiscal:?\s*([A-Z]\d{7}[A-Z0-9]|\d{8}[A-Z])/.exec(t)||/\b([A-Z]\d{7}[A-Z0-9]|\d{8}[A-Z])\b/.exec(sig(/Identificador Fiscal/))||[])[1]||'';
+ const r={dom:'No'};
+ const pag=/consta como PAGADA la siguiente deuda relativa a\s*(.+)/i.exec(t);
+ if(pag){
+  r.tipo=ilTipo(pag[1]);r.pag='Sí';
+  const v=/\n\s*(.+?)\s+-\s+((?:19|20)\d{2})-[A-Z]*\s*-?\s*ID:\s*(\S+)/.exec(t);
+  if(v){r.muni=v[1].trim();r.ej=v[2];r.id=v[3]}
+  const o=sig(/^Objeto Tributario/),fc=/(\d{2}\/\d{2}\/\d{4})\s*$/.exec(o);
+  r.objeto=o.replace(/\s*\d{2}\/\d{2}\/\d{4}\s*$/,'').replace(/\s+/g,' ').trim();if(fc)r.cargo=iso(fc[1]);
+  const n=nums(sig(/^Principal\s+Recargo/));if(n.length)r.imp=parseES(n[n.length-1]);
+  r.obs='Justificante de pago'+(r.id?' · '+r.id:'');
+ }else if(/RECIBO DE\s/i.test(t)){
+  r.tipo=ilTipo((/RECIBO DE\s+(.+)/i.exec(t)||[])[1]||'');r.pag='No';
+  r.muni=((/\bAYTO\.? DE\s+([^\n]+)/i.exec(t)||[])[1]||'').trim();r.ej=(/PERIODO:\s*((?:19|20)\d{2})/.exec(t)||[])[1]||'';
+  r.objeto=sig(/^Objeto Tributario$/).trim();
+  const rc=/Catast\D{0,6}?(\d{7}[A-Z]{2}\d{4}[A-Z]\d{4}[A-Z]{2}|\d{7}[A-Z]{2}\d{4}[A-Z])/.exec(t);if(rc)r.objeto=rc[1]+' · '+r.objeto;
+  r.id=(/\b(\d{8,}[A-Z0-9]+)\b/.exec(sig(/Identificaci[oó]n del Recibo/))||[])[1]||'';
+  const u=sig(/[UÚ]ltimo d[ií]a de pago/),f=/\d{2}\/\d{2}\/\d{4}/.exec(u);if(f)r.fin=iso(f[0]);
+  const n=nums(u);if(n.length)r.imp=parseES(n[n.length-1]);
+  if(r.imp===undefined){const n2=nums(sig(/Importe a Ingresar$/));if(n2.length)r.imp=parseES(n2[n2.length-1])}
+  const ref=(/Referencia de Pago\s*:?\s*(\d+)/.exec(t)||[])[1],rec=/Recargo pendiente[\s\S]{0,80}?\b(\d+)%\s+([\d.,]+)/.exec(t)||[];
+  r.obs='Recibo pendiente'+(r.id?' · '+r.id:'')+(ref?' · ref. pago '+ref:'')+(rec[1]?' · recargo '+rec[1]+'% '+rec[2]+' fuera de plazo':'');
+ }else if(/Informe de estado de valor/i.test(t)){
+  const fl=ls.find(l=>/\b(?:19|20)\d{2}\s+\d{2}\/\d{2}\/\d{4}\s*$/.test(l.trim())&&/\b(AYTO|AYUNTAMIENTO)\b/i.test(l))||'';
+  const fm=/((?:19|20)\d{2})\s+(\d{2}\/\d{2}\/\d{4})\s*$/.exec(fl.trim());
+  r.tipo=ilTipo(fl);if(fm){r.ej=fm[1];r.fin=iso(fm[2])}
+  r.muni=((/\b(?:AYTO\.?|AYUNTAMIENTO)\s+DE\s+(.+?)\s+(?:IBI|IAE|IVTM|VADO|IMPUESTO|TASA|BASURA|RESIDUOS)/i.exec(fl)||[])[1]||'').trim();
+  const o=(/Objeto Tributario:?\s*(.+)/i.exec(t)||[])[1]||'',rc=(/REF\. CATASTRAL\.*:?\s*([0-9A-Z]{14,20})/i.exec(t)||[])[1];
+  r.objeto=(rc?rc+' · ':'')+o.replace(/\s+/g,' ').trim();
+  r.id=(/Ref\. Valor[^:]*:\s*R\s*-\s*(\S+)/i.exec(t)||[])[1]||'';
+  const pr=/PRINCIPAL:\.*\s*(-?[\d.]+,\d{2})/.exec(t);if(pr)r.imp=parseES(pr[1]);
+  const td=/TOTAL DEUDA:\.*\s*(-?[\d.]+,\d{2})/.exec(t);r.pag=td&&parseES(td[1])===0?'Sí':'No';
+  const ing=/(\d{2}\/\d{2}\/\d{4})\s+Ingreso/.exec(t);if(ing&&r.pag==='Sí')r.cargo=iso(ing[1]);
+  if(/se encuentra domiciliado/i.test(t))r.dom='Sí';
+  const bo=/Bonificaci[oó]n\s+por\s+Domiciliaci[oó]n[^\n]*?([\d.]+,\d{2})\s*€/i.exec(t);
+  nif=(/D\.N\.I\s*\/\s*C\.I\.F\s*\/\s*N\.I\.F[\s\S]{0,160}?\b([A-Z]\d{7}[A-Z0-9]|\d{8}[A-Z])\b/.exec(t)||[])[1]||nif;
+  if(bo)r.bonif=parseES(bo[1]);
+  r.obs='Estado de valor'+(r.id?' · '+r.id:'')+(bo?' · incluye bonificación por domiciliación '+bo[1]+' (se pagó '+fnum(r.imp-parseES(bo[1]))+')':'');
+ }else return{error:'no reconozco el recibo ni el justificante de pago'};
+ if(!r.ej)return{error:'no encuentro el ejercicio'};
+ return{r,nif}}
+async function leeIlo(files){
+ const e=empActiva();if(!e||MOD.leyendo)return;MOD.leyendo=true;e.iloc=e.iloc||[];
+ const nifE=String(e.nif||'').toUpperCase().replace(/[^A-Z0-9]/g,''),mal=[];let nuevo=0,act=0,otra=0;
+ try{
+  for(const f of files){
+   const mp=document.querySelector('#pmodc p.msg');if(mp)mp.textContent='Leyendo '+f.name+'…';
+   try{
+    const T=await duaTexto(f),x=iloPdf(T);if(x.error){mal.push(f.name+' ('+x.error+')');continue}
+    const r=x.r,nf=String(x.nif||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(nifE&&nf&&nf!==nifE){otra++;continue}
+    const rid=r.id||'',i=e.iloc.findIndex(q=>rid?q.rid===rid:(q.tipo===r.tipo&&q.objeto===r.objeto&&String(q.ej)===String(r.ej)&&Number(q.imp)===r.imp));
+    const prev=i>=0?e.iloc[i]:null,nuevoR={...(prev||{}),...r,rid,u:prev?prev.u:Date.now()+'-'+(nuevo+act)};delete nuevoR.id;
+    if(prev){nuevoR.dom=prev.dom==='Sí'?'Sí':nuevoR.dom;if(prev.cta)nuevoR.cta=prev.cta;e.iloc[i]=nuevoR;act++}else{e.iloc.push(nuevoR);nuevo++}
+   }catch(er){mal.push(f.name+' ('+er.message+')')}}
+  if(nuevo||act)save();
+  MOD.msg=[nuevo+' recibo(s) nuevo(s)'+(act?' · '+act+' actualizado(s)':'')+(otra?' · '+otra+' de otras empresas, sin traer':'')+(mal.length?' · sin leer: '+mal.join(', '):''),mal.length&&!nuevo&&!act?1:0]
+ }finally{MOD.leyendo=false;if(MOD.id==='ILO')pintaIlo()}}
+function pintaIlo(){
+ const e=empActiva(),el=document.getElementById('pmodc'),cab='<h2>Impuestos Locales</h2>';
+ if(!e){el.innerHTML=cab+'<p class="msg">Crea y activa una empresa en Configuración → Crear empresa.</p>';return}
+ const D=(e.iloc||[]),anios=[...new Set(D.map(r=>String(r.ej||'')).filter(Boolean))].sort().reverse();
+ const ver=MOD.ej&&(anios.includes(MOD.ej)||MOD.ej==='todos')?MOD.ej:(anios.includes(String(A.ejercicio))?String(A.ejercicio):'todos');
+ const L=D.filter(r=>ver==='todos'||String(r.ej||'')===ver).sort((a,b)=>String(b.ej||'').localeCompare(String(a.ej||''))||String(a.tipo||'').localeCompare(String(b.tipo||''))||String(a.fin||a.cargo||'').localeCompare(String(b.fin||b.cargo||'')));
+ const hoy=Date.now(),est=r=>{if(r.pag==='Sí')return '<span style="color:#188038">✓ pagado'+(r.cargo?' el '+ilFmtF(r.cargo):'')+'</span>';const m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(String(r.fin||''));if(!m)return '';const d=Math.round((Date.UTC(+m[1],+m[2]-1,+m[3])-hoy)/864e5);return d<0?'<b style="color:#a50e0e">vencido</b>':d<=15?'<b style="color:#b06000">vence en '+d+' día(s)</b>':'en plazo'};
+ const sel=(r,k,ops)=>'<select data-ilo="'+r.u+'|'+k+'" class="il">'+ops.map(o=>'<option'+(o===(r[k]||(k==='tipo'?'IBI':'No'))?' selected':'')+'>'+o+'</option>').join('')+'</select>';
+ const cel=(r,k)=>{if(k==='tipo')return sel(r,k,IL_TIPOS);if(k==='dom'||k==='pag')return sel(r,k,['No','Sí']);
+  if(k==='ini'||k==='fin'||k==='cargo')return '<input type="date" data-ilo="'+r.u+'|'+k+'" value="'+esc(r[k]||'')+'" class="il">';
+  if(k==='imp')return '<input data-ilo="'+r.u+'|imp" value="'+(r.imp===''||r.imp==null?'':fnum(r.imp))+'" size="10" style="text-align:right" class="il">';
+  return '<input data-ilo="'+r.u+'|'+k+'" value="'+esc(r[k]||'')+'" size="'+(k==='objeto'?30:k==='muni'?16:6)+'" class="il">'};
+ const imp=r=>Number(r.imp)||0,tot=tp=>rr(L.filter(r=>r.tipo===tp).reduce((s,r)=>s+imp(r),0)),pend=rr(L.filter(r=>r.pag!=='Sí').reduce((s,r)=>s+imp(r),0));
+ const filas=L.map(r=>'<tr>'+IL_CAMPOS.map(c=>'<td>'+cel(r,c[0])+'</td>').join('')+'<td>'+est(r)+'</td><td><a href="#" data-ilodel="'+r.u+'" title="Quitar este recibo">✕</a></td></tr>').join('');
+ el.innerHTML=cab+'<h3 style="margin:0 0 6px">Recibos de IBI, IAE, IVTM y vados · '+esc(e.nombre)+'</h3>'
+  +'<p class="msg '+(MOD.msg&&MOD.msg[1]?'err':'')+'">'+(esc(MOD.msg&&MOD.msg[0])||'Pulsa «Leer PDF de recibos» y elige los PDF de recibos o de justificantes de pago (IBI, IAE, IVTM, vados…). Se lee el impuesto, el objeto, el municipio, el ejercicio, el importe, el último día de pago y si está pagado. No se guarda ningún PDF y un recibo ya leído se actualiza sin duplicarse.')+'</p>'
+  +'<p style="margin:8px 0"><button type="button" id="iloleer"'+(MOD.leyendo?' disabled':'')+' style="border:1.5px solid #1a73e8;background:#e8f0fe;color:#0b3d91;border-radius:99px;padding:6px 18px;font-weight:700;cursor:pointer">'+(MOD.leyendo?'Leyendo…':'Leer PDF de recibos')+'</button> <button type="button" id="iloadd" class="ghost">+ Añadir recibo</button><input type="file" id="ilofile" accept=".pdf,application/pdf" multiple hidden></p>'
+  +(D.length?'<div class="bar" style="margin:6px 0"><label>Ejercicio <select id="iloej"><option value="todos"'+(ver==='todos'?' selected':'')+'>Todos</option>'+anios.map(y=>'<option value="'+y+'"'+(y===ver?' selected':'')+'>'+y+'</option>').join('')+'</select></label></div>':'')
+  +'<div class="tw exw"><table class="dl dlc"><thead><tr>'+IL_CAMPOS.map(c=>'<th>'+c[1]+'</th>').join('')+'<th>Situación</th><th></th></tr></thead><tbody>'+(filas||'<tr><td colspan="'+(IL_CAMPOS.length+2)+'" style="text-align:center;opacity:.7">Sin recibos'+(ver==='todos'?'':' de '+ver)+': lee un PDF o añade una línea.</td></tr>')+'</tbody></table></div>'
+  +(L.length?'<p style="margin:10px 0 0;color:#46506a">Total '+(ver==='todos'?'de todos los ejercicios':ver)+': IBI '+fnum(tot('IBI'))+' · IAE '+fnum(tot('IAE'))+' · IVTM '+fnum(tot('IVTM'))+(tot('Vado')?' · Vados '+fnum(tot('Vado')):'')+(tot('Otro')?' · Otros '+fnum(tot('Otro')):'')+' · pendiente de pago '+fnum(pend)+'</p>':'')}
+pmod.addEventListener('click',ev=>{if(MOD.id!=='ILO')return;const t=ev.target;if(!t.closest)return;
+ if(t.closest('#iloleer')){document.getElementById('ilofile').click();return}
+ if(t.closest('#iloadd')){const e=empActiva();if(!e)return;e.iloc=e.iloc||[];const ej=MOD.ej&&/^\d{4}$/.test(MOD.ej)?MOD.ej:String(A.ejercicio);e.iloc.push({u:Date.now()+'-m',tipo:'IBI',ej,dom:'No',pag:'No',imp:''});save();return pintaIlo()}
+ const d=t.closest('[data-ilodel]');if(d){ev.preventDefault();const e=empActiva();if(!e||!confirm('¿Quitar este recibo?'))return;e.iloc=(e.iloc||[]).filter(r=>r.u!==d.dataset.ilodel);save();pintaIlo()}});
+pmod.addEventListener('change',ev=>{if(MOD.id!=='ILO')return;const t=ev.target;
+ if(t.id==='ilofile'&&t.files.length){const fs=[...t.files].filter(f=>/\.pdf$/i.test(f.name));t.value='';return leeIlo(fs)}
+ if(t.id==='iloej'){MOD.ej=t.value;return pintaIlo()}
+ if(t.dataset&&t.dataset.ilo){const e=empActiva(),[u,k]=t.dataset.ilo.split('|'),R=((e&&e.iloc)||[]).find(r=>r.u===u);if(!R)return;const v=String(t.value).trim();
+  if(k==='imp'){const n=parseES(v);R.imp=v===''||!isFinite(n)?'':n}else R[k]=v;save();pintaIlo()}});
 // lee los PDF de la carpeta DUAS (del equipo, a través del servidor local) de TODOS los años y trae la información de los DUA de la empresa seleccionada; no se guarda ningún PDF y un DUA ya leído se actualiza sin duplicarse
 async function leeDua(){
  const e=empActiva();if(!e||MOD.leyendo)return;
