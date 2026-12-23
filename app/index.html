@@ -234,7 +234,7 @@ table.mov td:first-child input{min-width:92px}table.mov td:nth-child(2) input{mi
 <body>
 <div class="glow"></div>
 <div id="toast" style="display:none;position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:50;background:#d63b3b;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px"></div>
-<header><div class="logo">GESTION CONTABLE <small id="appver" style="font-weight:600;font-size:11px;opacity:.7;margin-left:8px;letter-spacing:0" title="Versión de la app">v1.0.226</small></div><div class="mid" id="mid"></div><div class="lang" id="empsel"></div></header>
+<header><div class="logo">GESTION CONTABLE <small id="appver" style="font-weight:600;font-size:11px;opacity:.7;margin-left:8px;letter-spacing:0" title="Versión de la app">v1.0.227</small></div><div class="mid" id="mid"></div><div class="lang" id="empsel"></div></header>
 <button class="back" id="back" title="Volver" aria-label="Volver">←</button>
 <div class="stage" id="stage"><div class="wall" id="wall"></div></div>
 
@@ -1910,12 +1910,56 @@ function pintaDl(){
   +'<p class="msg '+(MOD.msg&&MOD.msg[1]?'err':'')+'">'+(esc(MOD.msg&&MOD.msg[0])||'Carga el fichero de D365 «Transacciones de inventario» filtrado por Referencia (Pedido de ventas y Pedido de compra) y por Fecha financiera del mes. Las ventas se guardan con el signo cambiado. Una factura con líneas es de bienes; una factura del libro sin líneas de stock es un servicio; con ambas es mixta y se declara la parte de bienes y la de servicios por separado.')+'</p>'
   +'<div class="drop" id="dldrop" style="margin:8px 0">Suelta aquí el fichero de D365 (Excel o CSV), o haz clic para elegirlo<input type="file" id="dlfile" accept=".xlsx,.xls,.csv,.txt" hidden multiple></div>'
   +(todas.length?'<div class="bar" style="margin:6px 0"><label>Periodo <select id="dlper">'+meses.map(m=>'<option value="'+m+'"'+(m===per?' selected':'')+'>'+m.slice(5)+'/'+m.slice(0,4)+'</option>').join('')+'<option value="todo"'+(per==='todo'?' selected':'')+'>Todo lo cargado</option></select></label> <label>Buscar <input id="dlq" value="'+esc(MOD.q||'')+'" placeholder="factura, pedido o artículo" style="width:210px"></label> <button class="ghost" data-dldel="1">Borrar las líneas cargadas</button></div>'
-   +'<div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0">'+chip('lin','Líneas',L.length,'#188038','#e4f5ec')+chip('fcl','Facturas con líneas',facL.size,'#1a73e8','#e8f0fe')+chip('mix','Facturas mixtas',mixtas,'#b26a00','#fff6cf')+chip('lib','Facturas del libro',lf.size,'#1a73e8','#e8f0fe')+chip('sl','Del libro sin líneas (servicio)',sinLin.length,'#8a4fd6','#f1e8fc')+chip('sf','Líneas sin factura',sinFac,'#f2c200','#fff6cf')+'</div>'
-   +(LI?tablaF:'<h4 class="sb">Líneas de '+(V?'venta':'compra')+(vista==='sf'?' sin factura':'')+(q?' · filtro «'+esc(q)+'»':'')+'</h4><div class="tw exw"><table class="dl dlc"><thead><tr><th>Factura</th><th>Pedido</th><th>Artículo</th><th>Fecha física</th><th class="n">Cantidad</th><th class="n">Importe de coste</th><th>Tipo</th><th>Libro IVA</th></tr></thead><tbody>'+filas+'</tbody></table></div>'
+   +'<div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0">'+chip('lin','Líneas',L.length,'#188038','#e4f5ec')+chip('fcl','Facturas con líneas',facL.size,'#1a73e8','#e8f0fe')+chip('mix','Facturas mixtas',mixtas,'#b26a00','#fff6cf')+chip('lib','Facturas del libro',lf.size,'#1a73e8','#e8f0fe')+chip('sl','Del libro sin líneas (servicio)',sinLin.length,'#8a4fd6','#f1e8fc')+chip('sf','Líneas sin factura',sinFac,'#f2c200','#fff6cf')+(V?chip('sii','SII frente a D365','→','#d93025','#fdecea'):'')+'</div>'
+   +(vista==='sii'&&V?siiHtml(e,per,tipoDe,idx,lf):LI?tablaF:'<h4 class="sb">Líneas de '+(V?'venta':'compra')+(vista==='sf'?' sin factura':'')+(q?' · filtro «'+esc(q)+'»':'')+'</h4><div class="tw exw"><table class="dl dlc"><thead><tr><th>Factura</th><th>Pedido</th><th>Artículo</th><th>Fecha física</th><th class="n">Cantidad</th><th class="n">Importe de coste</th><th>Tipo</th><th>Libro IVA</th></tr></thead><tbody>'+filas+'</tbody></table></div>'
    +(LV.length>MOD.lim?'<div class="bar"><button class="ghost" data-dlmas="1">Mostrar 500 más</button><span class="msg" style="margin:0">'+MOD.lim+' de '+LV.length+'</span></div>':''))
    +(vista==='lin'&&sinLin.length?'<h4 class="sb">Facturas del libro sin ninguna línea de stock (servicio) · '+sinLin.length+'</h4><p class="msg" style="margin:0 0 4px">Solo es fiable si cargaste todos los movimientos de ese mes por fecha financiera.</p><div class="tw exw"><table class="dl dlc"><thead><tr><th>Factura</th><th>Nombre</th><th>Código</th><th class="n">Base</th><th>Tipo</th></tr></thead><tbody>'+sl+'</tbody></table></div>':'')
    :'<p class="msg">Todavía no hay líneas cargadas.</p>');
 }
+// ---- SII (facturas emitidas) frente a las líneas de D365: bienes / servicio de cada factura ----
+// El SII separa en cada factura emitida lo que es «(Bienes)» y lo que es «(Servicio)»; D365 lo dice por sus líneas (stock = bien, ZZZ o código .S = servicio). Se lee el CSV del mes (solo lectura, no se guarda).
+const SIIC={};
+async function siiCarga(e,ym){
+ const sg=String(e.siglas||'').toUpperCase().replace(/[^A-Z0-9]/g,''),k=sg+ym;if(SIIC[k])return SIIC[k];
+ const r=await fetch('/api/d365/fichero?d=sii&n='+encodeURIComponent('SII_'+sg+'_Emitidas_'+ym+'.csv'));
+ if(!r.ok)return SIIC[k]={err:'No hay fichero del SII de emitidas de '+ym.slice(5)+'/'+ym.slice(0,4)+' (SII_'+sg+'_Emitidas_'+ym+'.csv). Se descarga con la tarea del SII.'};
+ const b=await r.arrayBuffer();let tx=new TextDecoder('utf-8').decode(b);if(tx.includes('\uFFFD'))tx=new TextDecoder('windows-1252').decode(b);
+ const L=tx.replace(/^\uFEFF/,'').split(/\r?\n/).filter(x=>x.trim()),sep=L[0].includes(';')?';':(L[0].includes('\t')?'\t':','),H=L[0].split(sep).map(s=>s.trim());
+ const ix=re=>H.map((h,i)=>re.test(h)?i:-1).filter(i=>i>=0),iS=ix(/^\(Servicio\) Base Imponible \d/),iB=ix(/^\(Bienes\) Base Imponible \d/),iF=ix(/^\(Factura\) Base Imponible \d/),iN=H.findIndex(h=>/^Nombre o Raz/i.test(h)),iE=H.findIndex(h=>/^Estado/i.test(h));
+ const N=s=>{const v=parseFloat(String(s||'').replace(/\./g,'').replace(',','.'));return isNaN(v)?0:v},rows=[];
+ for(const ln of L.slice(1)){const c=ln.split(sep),f=(c[0]||'').trim();if(!f)continue;if(iE>=0&&/anulad/i.test(c[iE]||''))continue;
+  const s=rr(iS.reduce((a,i)=>a+N(c[i]),0)),bi=rr(iB.reduce((a,i)=>a+N(c[i]),0)),fa=rr(iF.reduce((a,i)=>a+N(c[i]),0));
+  const sc=(Math.abs(s)>.004&&Math.abs(bi)>.004)?'Mixta':Math.abs(bi)>.004?'Bien':Math.abs(s)>.004?'Servicio':'Sin importe';
+  rows.push({f,nom:iN>=0?(c[iN]||'').trim():'',s,b:bi,fa,sc})}
+ return SIIC[k]={rows}}
+function siiHtml(e,per,tipoDe,idx,lf){
+ if(!/^\d{4}-\d\d$/.test(per))return '<p class="msg">Elige un mes concreto en «Periodo»: el SII se contrasta mes a mes.</p>';
+ const sg=String(e.siglas||'').toUpperCase().replace(/[^A-Z0-9]/g,''),D=SIIC[sg+per];
+ if(!D){siiCarga(e,per).then(()=>{if(MOD.id==='DLV'&&MOD.vista==='sii')pintaDl()}).catch(x=>{SIIC[sg+per]={err:'No se pudo leer el SII: '+x.message};if(MOD.id==='DLV'&&MOD.vista==='sii')pintaDl()});return '<p class="msg">Leyendo el SII de '+per.slice(5)+'/'+per.slice(0,4)+'…</p>'}
+ if(D.err)return '<p class="msg err">'+esc(D.err)+'</p>';
+ const R=[],mat={};let fuera=0;
+ for(const x of D.rows){const ls=idx.get(x.f)||[];if(!lf.has(x.f)&&!ls.length){fuera++;continue}
+  const dl=tipoDe(x.f),est=x.sc===dl?'ok':x.sc==='Sin importe'?'sin':(x.sc==='Mixta'&&dl==='Bien')?'zzz':'rev',k=x.sc+'\u0001'+dl+'\u0001'+est;mat[k]=(mat[k]||0)+1;R.push({...x,dl,est})}
+ const n=est=>R.filter(r=>r.est===est).length,fl=MOD.siif||'rev',COL={ok:'#34a853',zzz:'#f2c200',rev:'#d93025',sin:'#b8c2d6'},TXT={ok:'Coinciden',zzz:'Los bienes coinciden; falta la línea ZZZ del servicio (anticipo anulado) en D365',rev:'A revisar',sin:'Sin desglose de bienes/servicios en el SII (exenta o no sujeta)'};
+ const chip=(k,l,v,c,bg)=>'<span data-siif="'+k+'" style="cursor:pointer;'+(fl===k?'box-shadow:0 0 0 2px '+c+';':'')+'border:1.5px solid '+c+';background:'+bg+';border-radius:99px;padding:3px 12px;margin-right:6px"><b>'+l+' '+v+'</b></span>';
+ const filas=R.filter(r=>fl==='todas'||r.est===fl).slice(0,MOD.lim||300);
+ const dot=c=>'<span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:'+c+';margin-right:6px"></span>';
+ const zz=R.filter(r=>r.est==='zzz'&&!(idx.get(r.f)||[]).some(l=>DLZ(l.a)));
+ let h='<h4 class="sb">SII frente a D365 · facturas emitidas de '+per.slice(5)+'/'+per.slice(0,4)+' · '+R.length+' facturas comparadas</h4><p class="msg" style="margin:0 0 6px">El SII dice si cada factura es de bienes o de servicios; D365 lo dice por sus líneas (stock = bien, línea ZZZ o código .S = servicio).'+(fuera?' '+fuera+' facturas del SII de ese mes no están en el libro ni en las líneas de D365 cargadas y no se comparan.':'')+'</p>'
+  +'<table class="dl dlc" style="width:auto"><thead><tr><th>Tipo en el SII</th><th>Tipo en D365</th><th class="n">Facturas</th><th>Resultado</th></tr></thead><tbody>'
+  +Object.entries(mat).sort((a,b)=>b[1]-a[1]).map(([k,v])=>{const [a,b2,es]=k.split('\u0001');return '<tr><td>'+a+'</td><td>'+b2+'</td><td class="n">'+v+'</td><td>'+dot(COL[es])+TXT[es]+'</td></tr>'}).join('')+'</tbody></table>'
+  +'<div style="margin:10px 0 6px">'+chip('rev','A revisar',n('rev'),'#d93025','#fdecea')+chip('zzz','Falta línea ZZZ',n('zzz'),'#b26a00','#fff6cf')+chip('sin','Sin importe',n('sin'),'#5f6b85','#f1f3f8')+chip('ok','Coinciden',n('ok'),'#188038','#e4f5ec')+chip('todas','Todas',R.length,'#1a73e8','#e8f0fe')
+  +(zz.length?'<button type="button" class="ghost" data-siiz="todas" style="margin-left:8px">+ Añadir las '+zz.length+' líneas ZZZ que faltan</button>':'')+'</div>'
+  +'<div class="tw exw"><table class="dl dlc"><thead><tr><th>Factura</th><th>Cliente</th><th>SII</th><th>D365</th><th class="n">SII servicios</th><th class="n">SII bienes</th><th>Qué pasa</th><th></th></tr></thead><tbody>'
+  +filas.map(r=>'<tr><td><a href="#" data-dlf="'+esc(r.f)+'" style="color:#1a73e8;text-decoration:underline">'+esc(r.f)+'</a></td><td>'+esc(r.nom)+'</td><td>'+r.sc+'</td><td>'+dlPill(r.dl)+'</td><td class="n">'+dlNf(r.s)+'</td><td class="n">'+dlNf(r.b)+'</td><td>'+dot(COL[r.est])+TXT[r.est]+'</td><td>'+(r.est==='zzz'&&!(idx.get(r.f)||[]).some(l=>DLZ(l.a))?'<a href="#" data-siiz="'+esc(r.f)+'" title="Añade a D365 la línea de servicio ZZZ con el importe que declara el SII">+ ZZZ</a>':'')+'</td></tr>').join('')+(filas.length?'':'<tr><td colspan="8" style="text-align:center;color:#188038">No hay facturas en este grupo.</td></tr>')+'</tbody></table></div>'
+  +(R.filter(r=>fl==='todas'||r.est===fl).length>(MOD.lim||300)?'<div class="bar"><button class="ghost" data-dlmas="1">Mostrar 500 más</button></div>':'');
+ return h}
+// añade al desglose la línea de servicio ZZZ con el importe de servicio que declara el SII (una factura o todas las que faltan)
+function siiZzz(e,per,quien){
+ const sg=String(e.siglas||'').toUpperCase().replace(/[^A-Z0-9]/g,''),D=SIIC[sg+per];if(!D||!D.rows)return 0;
+ const idx=dlIdx('V'),pend=D.rows.filter(x=>x.sc==='Mixta'&&(quien==='todas'||x.f===quien)&&(idx.get(x.f)||[]).length&&!(idx.get(x.f)||[]).some(l=>DLZ(l.a)));let n=0;
+ for(const x of pend){const b=(idx.get(x.f)||[]).find(l=>!l.man)||{};LIBS.DL.push({t:'V',f:x.f,p:b.p||'',a:'ZZZ',fd:b.fd||'',ff:b.ff||b.fd||'',q:0,u:'',c:rr(x.s),al:'',man:1,id:Date.now()+n});n++}
+ if(n)save();return n}
 function dlIr(f,V){RETORNO=true;abrirLib(V?'Libro facturas cliente':'Libro facturas proveedor');F.factura=f;pintaLib();
  const pn=document.getElementById('plib');pn.style.zIndex='12';const box=pn.querySelector('.box');let b=box.querySelector('.cse-volver');
  if(!b){b=document.createElement('button');b.className='cse-volver';b.type='button';box.insertBefore(b,box.firstChild)}
@@ -1924,7 +1968,9 @@ function dlIr(f,V){RETORNO=true;abrirLib(V?'Libro facturas cliente':'Libro factu
 pmod.addEventListener('click',ev=>{if(MOD.id!=='DLV'&&MOD.id!=='DLC')return;const t=ev.target;if(!t.closest)return;
  if(t.closest('#dldrop')){document.getElementById('dlfile').click();return}
  const a=t.closest('[data-dlf]');if(a){ev.preventDefault();return dlIr(a.dataset.dlf,MOD.id==='DLV')}
- const cv=t.closest('[data-dlv]');if(cv){MOD.vista=cv.dataset.dlv;MOD.lim=300;return pintaDl()}
+ const sf=t.closest('[data-siif]');if(sf){MOD.siif=sf.dataset.siif;MOD.lim=300;return pintaDl()}
+  const sz=t.closest('[data-siiz]');if(sz){ev.preventDefault();const e0=empActiva(),q0=sz.dataset.siiz;if(q0==='todas'&&!confirm('Se añadirá una línea de servicio ZZZ, con el importe que declara el SII, a cada factura mixta que aún no la tiene. ¿Continuar?'))return;const n0=siiZzz(e0,MOD.per,q0);MOD.msg=[n0?'Añadidas '+n0+' línea(s) ZZZ de servicio.':'No había nada que añadir.',0];return pintaDl()}
+  const cv=t.closest('[data-dlv]');if(cv){MOD.vista=cv.dataset.dlv;MOD.lim=300;return pintaDl()}
  if(t.closest('[data-dlmas]')){MOD.lim+=500;return pintaDl()}
  if(t.closest('[data-dldel]')){const tp=MOD.id==='DLV'?'V':'C';if(!confirm('¿Borrar las líneas de '+(tp==='V'?'venta':'compra')+' cargadas?'))return;LIBS.DL=(LIBS.DL||[]).filter(l=>l.t!==tp);save();MOD.per='';pintaDl()}});
 pmod.addEventListener('change',ev=>{if(MOD.id!=='DLV'&&MOD.id!=='DLC')return;const t=ev.target;
