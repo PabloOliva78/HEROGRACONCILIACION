@@ -234,7 +234,7 @@ table.mov td:first-child input{min-width:92px}table.mov td:nth-child(2) input{mi
 <body>
 <div class="glow"></div>
 <div id="toast" style="display:none;position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:50;background:#d63b3b;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px"></div>
-<header><div class="logo">GESTION CONTABLE <small id="appver" style="font-weight:600;font-size:11px;opacity:.7;margin-left:8px;letter-spacing:0" title="Versión de la app">v1.0.227</small></div><div class="mid" id="mid"></div><div class="lang" id="empsel"></div></header>
+<header><div class="logo">GESTION CONTABLE <small id="appver" style="font-weight:600;font-size:11px;opacity:.7;margin-left:8px;letter-spacing:0" title="Versión de la app">v1.0.228</small></div><div class="mid" id="mid"></div><div class="lang" id="empsel"></div></header>
 <button class="back" id="back" title="Volver" aria-label="Volver">←</button>
 <div class="stage" id="stage"><div class="wall" id="wall"></div></div>
 
@@ -2085,7 +2085,7 @@ async function leeDua(){
   const hoy=new Date().getFullYear();let L=[],ok=false;
   for(let y=2019;y<=hoy;y++){
    const rl=await fetch('/api/dua/lista?anio='+y);
-   if(rl.status===404||rl.status===405){MOD.msg=['El servidor de la app todavía no conoce la carpeta DUAS: ciérralo y ábrelo otra vez (Iniciar servidor Conta.bat) y pulsa de nuevo.',1];return}
+   if(rl.status===404||rl.status===405){MOD.msg=['El servidor al que está conectada esta ventana no conoce la carpeta DUAS (respuesta '+rl.status+' de '+location.origin+'/api/dua/lista?anio='+y+'). Ciérralo y ábrelo otra vez (Iniciar servidor Conta.bat), recarga con Ctrl+F5 y pulsa de nuevo.',1];return}
    if(!rl.ok)throw new Error('el servidor respondió '+rl.status);
    ok=true;const li=await rl.json();
    // si el año tiene una carpeta de la empresa (la sigla o su nombre) se lee solo esa; si no, se lee todo el año y se queda lo de su NIF
