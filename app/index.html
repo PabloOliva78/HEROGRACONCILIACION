@@ -234,7 +234,7 @@ table.mov td:first-child input{min-width:92px}table.mov td:nth-child(2) input{mi
 <body>
 <div class="glow"></div>
 <div id="toast" style="display:none;position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:50;background:#d63b3b;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px"></div>
-<header><div class="logo">GESTION CONTABLE <small id="appver" style="font-weight:600;font-size:11px;opacity:.7;margin-left:8px;letter-spacing:0" title="Versión de la app">v1.0.232</small></div><div class="mid" id="mid"></div><div class="lang" id="empsel"></div></header>
+<header><div class="logo">GESTION CONTABLE <small id="appver" style="font-weight:600;font-size:11px;opacity:.7;margin-left:8px;letter-spacing:0" title="Versión de la app">v1.0.233</small></div><div class="mid" id="mid"></div><div class="lang" id="empsel"></div></header>
 <button class="back" id="back" title="Volver" aria-label="Volver">←</button>
 <div class="stage" id="stage"><div class="wall" id="wall"></div></div>
 
@@ -1249,6 +1249,8 @@ function pintaSii(){
   return `<tr data-sii="${ix0.get(e)}" class="${r.tipo==='difiere'?'er':r.tipo==='solo SII'?'av':''}">${cols.map((n,k)=>`<td class="${esNum[k]?'n':''}">${esc(conMiles[k]?miles(val(e,n)):val(e,n))}</td>`).join('')}<td title="${esc(r.dif.join(' | '))}">${e.orig?'✎ ':''}${r.tipo==='coincide'?'✔ coincide':esc(r.tipo)}${r.dif.length?': '+esc(r.dif.join(' · ')):''}</td></tr>`}).join('');
  document.getElementById('siic').innerHTML=`
  <div class="drop" id="siidrop">Suelta aquí el CSV del libro SII de la AEAT (${E?'facturas emitidas':'facturas recibidas'}) o haz clic para elegirlo<input type="file" id="siifile" accept=".csv,.txt" hidden multiple></div>
+  <p style="margin:6px 0"><button type="button" id="siirec" class="ghost"${SIIREC.on?' disabled':''}>${SIIREC.on?'Recogiendo…':'Recoger de D365 · '+(SIIQ.ej||A.ejercicio)}</button> <small style="opacity:.7">Lee los CSV que descarga la tarea del SII de D365 (los meses que faltan o que se han vuelto a descargar). No se incorporan solos: hay que pulsar el botón.</small></p>
+
  <p class="msg ${SIIMSG[1]?'err':''}">${esc(SIIMSG[0])}</p>
  ${S0.length?`<div class="bar">${selSii('Ejercicio','siiej',[['','Todos'],...ejs.map(y=>[y,y])],SIIQ.ej)}${selSii('Mes','siimes',[['','Todos los meses'],...MN.map((m,i)=>[i+1,m])],SIIQ.mes)}<input type="search" id="siiq" placeholder="Buscar factura, NIF o nombre" value="${esc(SIIQ.q)}" style="width:240px">
   <span class="msg" style="margin:0">${f.length} de ${S0.length} facturas · ${cols.length} columnas con datos</span></div>
@@ -1307,7 +1309,26 @@ addEventListener('keydown',ev=>{if(ev.key==='Escape'&&siiFEl.classList.contains(
  }catch(e){SIIMSG=['No se pudo leer el fichero: '+e.message,1]}finally{progFin()}
  pintaSii();
 }
+// recoge del servidor los CSV del libro SII que descarga la tarea de D365 (carpeta sii) y los incorpora como si se hubieran soltado a mano
+const SIIREC={on:false};
+async function siiRecoger(){
+ const e=empActiva();if(!e||SIIREC.on)return;SIIREC.on=true;
+ try{
+  SIIMSG=['Buscando los ficheros del SII de D365…',0];pintaSii();
+  const r=await fetch(SRV_URL+'/api/d365/lista');if(!r.ok)throw new Error('el servidor respondió '+r.status);
+  const sg=String(e.siglas||'').toUpperCase().replace(/[^A-Z0-9]/g,''),tp=SIIQ.tipo==='E'?'Emitidas':'Recibidas',K=siiK(),ej=String(SIIQ.ej||A.ejercicio),re=new RegExp('^SII_'+sg+'_'+tp+'_(\\d{4})-(\\d\\d)\\.csv$','i');
+  const lo=new Set((LIBS[K]||[]).map(x=>x.ej+'|'+x.per));e.siiMt=e.siiMt||{};
+  const L=(await r.json()).filter(x=>x.d==='sii').map(x=>({x,m:re.exec(x.n)})).filter(o=>o.m&&o.m[1]===ej)
+   .filter(o=>{const mt=e.siiMt[tp+'|'+o.m[1]+'-'+o.m[2]];return mt?o.x.mt>mt:!lo.has(o.m[1]+'|'+o.m[2])}).sort((a,b)=>a.x.n.localeCompare(b.x.n));
+  if(!L.length){SIIMSG=['Nada que recoger: las '+tp.toLowerCase()+' de '+ej+' que hay en D365 ya están cargadas. Si vuelves a ejecutar la tarea de un mes ya cargado, el fichero será más nuevo y se recogerá otra vez.',0];return}
+  const fs=[];for(const o of L){const rf=await fetch(SRV_URL+'/api/d365/fichero?d=sii&n='+encodeURIComponent(o.x.n));if(!rf.ok)throw new Error(o.x.n+' no se pudo abrir ('+rf.status+')');fs.push(new File([await rf.blob()],o.x.n))}
+  await LOTES.sii(fs);
+  L.forEach(o=>{e.siiMt[tp+'|'+o.m[1]+'-'+o.m[2]]=o.x.mt});save();
+  if(!SIIMSG[1])SIIMSG=[L.length+' fichero(s) de D365 recogido(s): '+L.map(o=>o.m[1]+'-'+o.m[2]).join(', ')+'.',0];
+ }catch(er){SIIMSG=['No se pudo recoger: '+er.message+'. ¿Está abierto el servidor de la app?',1]}
+ finally{SIIREC.on=false;pintaSii()}}
 psii.addEventListener('click',e=>{const t=e.target;if(t===psii)return cerrarSii();
+  if(t.closest&&t.closest('#siirec'))return siiRecoger();
  const tr=t.closest&&t.closest('tr[data-sii]');if(tr&&!t.closest('button'))return abrirSiiF(+tr.dataset.sii);
  if(t.closest('#siidrop'))return document.getElementById('siifile').click();
  if(t.dataset.sq){const [k,v]=t.dataset.sq.split('|');if(k==='x'){SIIQ.cmp='';SIIQ.est='';SIIQ.ej='';SIIQ.mes=''}else if(k==='mas')SIIQ.lim=(SIIQ.lim||800)+1000;else{SIIQ[k]=SIIQ[k]===v?'':v;SIIQ.lim=800}pintaSii()}});
