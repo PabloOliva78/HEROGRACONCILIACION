@@ -234,7 +234,7 @@ table.mov td:first-child input{min-width:92px}table.mov td:nth-child(2) input{mi
 <body>
 <div class="glow"></div>
 <div id="toast" style="display:none;position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:50;background:#d63b3b;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px"></div>
-<header><div class="logo">GESTION CONTABLE <small id="appver" style="font-weight:600;font-size:11px;opacity:.7;margin-left:8px;letter-spacing:0" title="Versión de la app">v1.0.235</small></div><div class="mid" id="mid"></div><div class="lang" id="empsel"></div></header>
+<header><div class="logo">GESTION CONTABLE <small id="appver" style="font-weight:600;font-size:11px;opacity:.7;margin-left:8px;letter-spacing:0" title="Versión de la app">v1.0.236</small></div><div class="mid" id="mid"></div><div class="lang" id="empsel"></div></header>
 <button class="back" id="back" title="Volver" aria-label="Volver">←</button>
 <div class="stage" id="stage"><div class="wall" id="wall"></div></div>
 
@@ -1888,7 +1888,7 @@ function leeDl(fl){
   let fac=fa;if(fa)uf={t,p:pe,f:fa};else if(uf&&uf.t===t&&uf.p===pe&&pe)fac=uf.f;/* línea en blanco = misma factura que la de arriba si es el mismo pedido */
   out.push({t,f:fac,p:pe,a:String(r[c.a]??'').trim(),fd:c.fd>=0?dlIso(r[c.fd]):'',ff:c.ff>=0?dlIso(r[c.ff]):'',q:Math.round((+r[c.q]||0)*sg*1000)/1000+0,u:c.u>=0?String(r[c.u]??'').trim():'',c:rr((+r[c.c]||0)*sg)+0,al:c.al>=0?String(r[c.al]??'').trim():''})}
  return {l:out,otras}}
-async function cargaDl(f){if(/_LineasCompra_/i.test(f.name))return cargaLc(f);progIni(3);await progPaso(0);
+async function cargaDl(f){if(/_LineasCompra_/i.test(f.name))return cargaLc(f);if(/_LineasVenta_/i.test(f.name))return cargaLv(f);progIni(3);await progPaso(0);
  try{const fl=await filasExcel(f);await progPaso();const R=leeDl(fl);
   if(!R||!R.l.length){const nzx=s=>String(s??'').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,''),cab=fl.slice(0,15).map(r=>(r||[]).map(nzx)),sinFac=cab.some(r=>r.includes('referencia'))&&!cab.some(r=>r.includes('factura'));MOD.msg=['No reconozco '+f.name+': faltan las columnas Factura, Referencia, Número, Código de artículo, Cantidad e Importe de coste (Transacciones de inventario de D365, con Referencia «Pedido de ventas» o «Pedido de compra»).'+(sinFac?' Este fichero no trae la columna Factura: hay que añadirla a la rejilla de D365 antes de exportar.':''),1];return pintaDl()}
   const e=empActiva();if(!e)return;await progPaso();
@@ -1916,6 +1916,29 @@ async function cargaLc(f){progIni(3);await progPaso(0);
   MOD.msg=['Cargadas de '+f.name+': '+out.length+' líneas de '+nf+' facturas de proveedor ('+ns+' de servicio). Sustituyen a las que había de ese mes. Las líneas de inventario de esas mismas facturas dejan de contar.',0];
   MOD.per='';
  }catch(x){MOD.msg=['No se pudo leer el fichero: '+x.message,1]}finally{progFin()}pintaDl()}
+// Líneas de los pedidos de venta de las facturas de cliente (D365_<SIGLA>_LineasVenta_AAAA-MM.xlsx, tarea «Líneas de pedidos de venta»): hoja «Facturas» (cada factura con su pedido) y hoja «Lineas» (las líneas de cada pedido). Un pedido con una sola factura pasa sus líneas a esa factura; los pedidos con varias facturas (anticipo y entrega, por ejemplo) no se reparten solos: se cuentan y esas facturas siguen con las líneas de inventario. Una línea de la categoría F9… (servicios) o de artículo ZZZ cuenta como servicio.
+async function cargaLv(f){progIni(3);await progPaso(0);
+ try{const wb=XLSX.read(await f.arrayBuffer());await progPaso();
+  const nz=s=>String(s??'').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,''),hoja=n=>{const k=wb.SheetNames.find(x=>nz(x)===n);return k?XLSX.utils.sheet_to_json(wb.Sheets[k],{header:1,defval:null,raw:true}):null};
+  const F=hoja('facturas'),Lh=hoja('lineas');
+  if(!F||!Lh){MOD.msg=['No reconozco '+f.name+': faltan las hojas Facturas y Lineas (tarea «Líneas de pedidos de venta» de D365).',1];return pintaDl()}
+  const ixf=n=>(F[0]||[]).map(nz).findIndex(x=>x===n),ixl=n=>(Lh[0]||[]).map(nz).findIndex(x=>x===n);
+  const cf={f:ixf('factura'),p:ixf('pedido de ventas'),fe:ixf('fecha')},cl={p:ixl('pedido de ventas'),a:ixl('codigo de articulo'),cat:ixl('categoria de ventas'),q:ixl('cantidad'),im:ixl('importe neto'),al:ixl('almacen')};
+  if(cf.f<0||cf.p<0||cf.fe<0||cl.p<0||cl.a<0||cl.q<0||cl.im<0){MOD.msg=['No reconozco las columnas de '+f.name+': hacen falta Factura, Pedido de ventas, Fecha, Código de artículo, Cantidad e Importe neto.',1];return pintaDl()}
+  const e=empActiva();if(!e)return;await progPaso();
+  const fp=new Map();for(let i=1;i<F.length;i++){const r=F[i];if(!r)continue;const fa=String(r[cf.f]??'').trim(),pe=String(r[cf.p]??'').trim();if(!fa||!pe)continue;const a=fp.get(pe)||fp.set(pe,new Map()).get(pe);a.set(fa,dlIso(r[cf.fe]))}
+  const lp=new Map();for(let i=1;i<Lh.length;i++){const r=Lh[i];if(!r)continue;const pe=String(r[cl.p]??'').trim();if(!pe)continue;(lp.get(pe)||lp.set(pe,[]).get(pe)).push(r)}
+  const out=[];let varias=0,sinFactura=0,nPed=0;
+  for(const [pe,ls] of lp){const fs=fp.get(pe);if(!fs){sinFactura++;continue}if(fs.size>1){varias++;continue}nPed++;const [fa,ff]=[...fs][0];
+   for(const r of ls){const art=String(r[cl.a]??'').trim(),cat=cl.cat>=0?String(r[cl.cat]??'').trim():'',sv=/^F9\d{3}\b/i.test(cat)||DLZ(art);if(!art)continue;
+    out.push({t:'V',src:'F',f:fa,p:pe,a:sv&&!DLZ(art)?'ZZZ·'+art:art,fd:'',ff,q:Math.round((+r[cl.q]||0)*1000)/1000+0,u:'',c:rr(+r[cl.im]||0)+0,al:cl.al>=0?String(r[cl.al]??'').trim():'',cat})}}
+  if(!out.length){MOD.msg=['De '+f.name+' no entra ninguna línea: '+varias+' pedidos tienen varias facturas (no se reparten solos) y '+sinFactura+' pedidos no tienen factura en la hoja Facturas.',varias||sinFactura?0:1];return pintaDl()}
+  const ms=new Set(out.map(dlMk));
+  LIBS.DL=(LIBS.DL||[]).filter(l=>l.man||!(l.src==='F'&&l.t==='V'&&ms.has(dlMk(l)))).concat(out);save();
+  const nf=new Set(out.map(l=>l.f)).size,ns=out.filter(l=>DLZ(l.a)).length;
+  MOD.msg=['Cargadas de '+f.name+': '+out.length+' líneas de '+nf+' facturas de cliente ('+ns+' de servicio), de '+nPed+' pedidos. Sustituyen a las que había de ese mes y las líneas de inventario de esas facturas dejan de contar.'+(varias?' Pedidos con varias facturas sin repartir: '+varias+' (esas facturas siguen con las líneas de inventario).':'')+(sinFactura?' Pedidos sin factura en el fichero: '+sinFactura+'.':''),0];
+  MOD.per='';
+ }catch(x){MOD.msg=['No se pudo leer el fichero: '+x.message,1]}finally{progFin()}pintaDl()}
 LOTES.dl=f=>cargaVarios(f,cargaDl,()=>MOD.msg,()=>{MOD.msg=['',0]});
 // recoge del servidor los ficheros de inventario que deja la tarea de D365 (carpeta raíz) y los carga como si se hubieran soltado a mano
 const DLREC={on:false};
@@ -1924,7 +1947,7 @@ async function dlRecoger(){
  try{
   MOD.msg=['Buscando los ficheros de D365…',0];pintaDl();
   const r=await fetch(SRV_URL+'/api/d365/lista');if(!r.ok)throw new Error('el servidor respondió '+r.status);
-  const sg=String(e.siglas||'').toUpperCase().replace(/[^A-Z0-9]/g,''),re=new RegExp('^D365_'+sg+'_(Inventario|LineasCompra)_(\\d{4})-(\\d\\d)\\.xlsx$','i');
+  const sg=String(e.siglas||'').toUpperCase().replace(/[^A-Z0-9]/g,''),re=new RegExp('^D365_'+sg+'_(Inventario|LineasCompra|LineasVenta)_(\\d{4})-(\\d\\d)\\.xlsx$','i');
   e.dlMt=e.dlMt||{};
   const L=(await r.json()).filter(x=>x.d==='raiz').map(x=>({x,m:re.exec(x.n)})).filter(o=>o.m).filter(o=>{const mt=e.dlMt[o.m[1]+'|'+o.m[2]+'-'+o.m[3]];return !mt||o.x.mt>mt}).sort((a,b)=>a.x.n.localeCompare(b.x.n));
   if(!L.length){MOD.msg=['Nada que recoger: los ficheros de inventario y de líneas de factura que hay en D365 ya están cargados. Si vuelves a ejecutar la tarea de un mes ya cargado, el fichero será más nuevo y se recogerá otra vez.',0];return}
@@ -1964,7 +1987,7 @@ function pintaDl(){
  tablaF=LI?'<h4 class="sb">'+titV+' · '+LI.length+(q?' · filtro «'+esc(q)+'»':'')+'</h4><div class="tw exw"><table class="dl dlc"><thead><tr><th>Factura</th><th>Nombre</th><th>Código en el libro</th><th class="n">Base del libro</th><th class="n">Líneas de stock</th><th class="n">Importe de coste</th><th>Tipo</th></tr></thead><tbody>'+LI.slice(0,MOD.lim).map(filaF).join('')+'</tbody></table></div>'+(LI.length>MOD.lim?'<div class="bar"><button class="ghost" data-dlmas="1">Mostrar 500 más</button><span class="msg" style="margin:0">'+MOD.lim+' de '+LI.length+'</span></div>':''):'';
  el.innerHTML='<h2>'+tit+'</h2>'
   +'<p class="msg '+(MOD.msg&&MOD.msg[1]?'err':'')+'">'+(esc(MOD.msg&&MOD.msg[0])||'Pulsa «Recoger de D365» para traer lo que descarga la tarea «Transacciones de inventario» (Referencia Pedido de ventas y Pedido de compra, Fecha financiera del mes). Las ventas se guardan con el signo cambiado. Una factura con líneas es de bienes; una factura del libro sin líneas de stock es un servicio; con ambas es mixta y se declara la parte de bienes y la de servicios por separado.')+'</p>'
-  +'<p style="margin:8px 0"><button type="button" id="dlrec" class="ghost"'+(DLREC.on?' disabled':'')+'>'+(DLREC.on?'Recogiendo…':'Recoger de D365')+'</button> <small style="opacity:.7">Lee los ficheros que dejan las tareas «Transacciones de inventario» y «Líneas de facturas de proveedor» de D365 (los meses que faltan o que se han vuelto a descargar). No se incorporan solos: hay que pulsar el botón.</small></p>'
+  +'<p style="margin:8px 0"><button type="button" id="dlrec" class="ghost"'+(DLREC.on?' disabled':'')+'>'+(DLREC.on?'Recogiendo…':'Recoger de D365')+'</button> <small style="opacity:.7">Lee los ficheros que dejan las tareas «Transacciones de inventario», «Líneas de facturas de proveedor» y «Líneas de pedidos de venta» de D365 (los meses que faltan o que se han vuelto a descargar). No se incorporan solos: hay que pulsar el botón.</small></p>'
   +(todas.length?'<div class="bar" style="margin:6px 0"><label>Periodo <select id="dlper">'+meses.map(m=>'<option value="'+m+'"'+(m===per?' selected':'')+'>'+m.slice(5)+'/'+m.slice(0,4)+'</option>').join('')+'<option value="todo"'+(per==='todo'?' selected':'')+'>Todo lo cargado</option></select></label> <label>Buscar <input id="dlq" value="'+esc(MOD.q||'')+'" placeholder="factura, pedido o artículo" style="width:210px"></label> <button class="ghost" data-dldel="1">Borrar las líneas cargadas</button></div>'
    +'<div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0">'+chip('lin','Líneas',L.length,'#188038','#e4f5ec')+chip('fcl','Facturas con líneas',facL.size,'#1a73e8','#e8f0fe')+chip('mix','Facturas mixtas',mixtas,'#b26a00','#fff6cf')+chip('lib','Facturas del libro',lf.size,'#1a73e8','#e8f0fe')+chip('sl','Del libro sin líneas (servicio)',sinLin.length,'#8a4fd6','#f1e8fc')+chip('sf','Líneas sin factura',sinFac,'#f2c200','#fff6cf')+(V?chip('sii','SII frente a D365','→','#d93025','#fdecea'):'')+'</div>'
    +(vista==='sii'&&V?siiHtml(e,per,tipoDe,idx,lf):LI?tablaF:'<h4 class="sb">Líneas de '+(V?'venta':'compra')+(vista==='sf'?' sin factura':'')+(q?' · filtro «'+esc(q)+'»':'')+'</h4><div class="tw exw"><table class="dl dlc"><thead><tr><th>Factura</th><th>Pedido</th><th>Artículo</th><th>Fecha física</th><th class="n">Cantidad</th><th class="n">Importe de coste</th><th>Tipo</th><th>Libro IVA</th></tr></thead><tbody>'+filas+'</tbody></table></div>'
@@ -3009,7 +3032,8 @@ function tarDef(){const h=new Date(),ma=`${h.getFullYear()}-${tarP2(h.getMonth()
  {id:'cuentas',n:'Cuentas contables',d:'Mayor de las cuentas 465, 470, 472, 475, 476, 477, 631, 640 y 642 en PDF, entre dos fechas.',c:['desde','hasta'],desde:tarIso(lu),hasta:tarIso(dom)},
  {id:'intrastat',n:'Intrastat',d:'Intrastat del mes, solo HER, ESP e HIS.',c:['mes'],mes:mp,solo:e=>CIF_INTRA.has(String(e.nif||'').toUpperCase())},
   {id:'inventario',n:'Transacciones de inventario',d:'Líneas de pedido de venta y de compra de D365 (fecha financiera del mes), en Excel: se cargan en Contabilidad › Desglose línea Facturas Cliente y Proveedor.',c:['mes'],mes:mp},
-  {id:'lineascompra',n:'Líneas de facturas de proveedor',d:'Líneas de cada factura de proveedor del mes (fecha de contabilización) del Diario de facturas de D365: pedido, artículo, categoría de compras, cantidad e importe. Abre las facturas una a una (unos 5 s cada una), solo consulta. Se cargan con «Recoger de D365» en Contabilidad › Desglose línea Facturas Proveedor.',c:['mes'],mes:mp}]}
+  {id:'lineascompra',n:'Líneas de facturas de proveedor',d:'Líneas de cada factura de proveedor del mes (fecha de contabilización) del Diario de facturas de D365: pedido, artículo, categoría de compras, cantidad e importe. Abre las facturas una a una (unos 5 s cada una), solo consulta. Se cargan con «Recoger de D365» en Contabilidad › Desglose línea Facturas Proveedor.',c:['mes'],mes:mp},
+  {id:'lineasventa',n:'Líneas de pedidos de venta',d:'Líneas de los pedidos de venta de las facturas de cliente del mes (fecha de contabilización): el Diario de facturas de venta no trae líneas, así que abre cada pedido distinto y copia artículo, categoría de ventas, cantidad e importe neto. Solo consulta; tarda más que la de proveedores. Se cargan con «Recoger de D365» en Contabilidad › Desglose línea Facturas Cliente.',c:['mes'],mes:mp}]}
 const tarV=(t,c)=>TAR.vals[t.id+'|'+c]??t[c];
 const tarEmp=()=>EMP.find(x=>x.id===TAR.emp)||empActiva()||EMP[0];
 async function tarPide(ruta){const c=new AbortController(),t=setTimeout(()=>c.abort(),15000);

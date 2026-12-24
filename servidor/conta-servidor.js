@@ -18,7 +18,7 @@ const ORIGENES = new Set([`http://127.0.0.1:${PUERTO}`, `http://localhost:${PUER
 
 const D365 = process.env.D365_OUT || 'G:\\Mi unidad\\LIBROS IVA D365';
 const D365_OK = {
-  raiz: [D365, /^D365_[A-Za-z0-9]{2,5}_(Repercutido|Soportado|Intrastat|Inventario|LineasCompra)_\d{4}-\d{2}\.xlsx$/],
+  raiz: [D365, /^D365_[A-Za-z0-9]{2,5}_(Repercutido|Soportado|Intrastat|Inventario|LineasCompra|LineasVenta)_\d{4}-\d{2}\.xlsx$/],
   sii: [path.join(D365, 'sii'), /^SII_[A-Za-z0-9]{2,12}_(Emitidas|Recibidas)_\d{4}-\d{2}\.csv$/],
   sumas: [path.join(D365, 'sumas'), /^D365_[A-Za-z0-9]{2,5}_SumasSaldos_\d{4}-\d{2}\.xlsx$/]
 };
