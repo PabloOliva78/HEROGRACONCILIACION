@@ -117,7 +117,9 @@ const servidor = http.createServer((req, res) => {
         tr.estado = cod === 0 ? 'hecho' : 'error'; tr.motivo = motivo || (cod === 0 ? '' : `terminó con código ${cod}`);
         log(`tarea ${tr.id} ${tr.estado} · ${tr.ficheros.length} archivo(s)`); fin();
       };
-      const corte = setTimeout(() => { try { hijo.kill(); } catch { /* ya terminó */ } termina(1, 'tiempo agotado (100 min)'); }, 6000000);
+      // las tareas que abren los documentos de uno en uno (líneas de facturas y pedidos) son largas: 6 h; el resto, 100 min
+      const largo = tarea === 'lineasventa' || tarea === 'lineascompra', limite = largo ? 6 * 3600 * 1000 : 6000000;
+      const corte = setTimeout(() => { try { hijo.kill(); } catch { /* ya terminó */ } termina(1, `tiempo agotado (${largo ? '6 h' : '100 min'})`); }, limite);
       hijo.on('exit', (c) => termina(c ?? 1)); hijo.on('error', (e) => termina(1, e.message));
     }));
     return j(200, { id: tr.id });

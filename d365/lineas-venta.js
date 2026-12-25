@@ -123,25 +123,29 @@ async function leerCabeceras(page) {
       for (let k = 0; k < 16 && f1.length !== 1; k++) { await sleep(700); f1 = (await page.evaluate(FILAS)).filas.filter((f) => f.v[1] === c[1]); }
       if (f1.length !== 1) throw new Error(`no se pudo seleccionar la factura ${c[6]} (asiento ${c[1]}): ${f1.length} filas`);
       await page.mouse.click(900, 105); await sleep(500); // cierra la lista de sugerencias del filtro rápido, que tapa parte de la pantalla
-      await page.mouse.click(f1[0].x, f1[0].y); await sleep(1800);
-      // la tarjeta emergente trae el número de pedido como vínculo: se busca fuera de la rejilla
-      const enlace = await page.evaluate((ped) => {
-        const g = [...document.querySelectorAll('[role=grid]')].filter((x) => x.offsetParent).pop(); const gr = g ? g.getBoundingClientRect() : null;
-        const cand = [...document.querySelectorAll('a,span,div,input')].filter((e) => e.offsetParent && e.children.length === 0 && ((e.value ?? e.innerText) || '').trim() === ped).map((e) => { const r = e.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2, dentro: !!(gr && r.y > gr.y && r.y < gr.bottom && r.x > gr.x && r.x < gr.right && e.closest('[role=grid]')) }; });
-        return cand.filter((q) => !q.dentro)[0] || null;
-      }, p);
+      await page.mouse.click(f1[0].x, f1[0].y);
+      // la tarjeta emergente trae el número de pedido como vínculo: se busca fuera de la rejilla, esperando a que aparezca (hasta 8 s)
+      let enlace = null;
+      for (let k = 0; k < 16 && !enlace; k++) {
+        await sleep(500);
+        enlace = await page.evaluate((ped) => {
+          const g = [...document.querySelectorAll('[role=grid]')].filter((x) => x.offsetParent).pop(); const gr = g ? g.getBoundingClientRect() : null;
+          const cand = [...document.querySelectorAll('a,span,div,input')].filter((e) => e.offsetParent && e.children.length === 0 && ((e.value ?? e.innerText) || '').trim() === ped).map((e) => { const r = e.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2, dentro: !!(gr && r.y > gr.y && r.y < gr.bottom && r.x > gr.x && r.x < gr.right && e.closest('[role=grid]')) }; });
+          return cand.filter((q) => !q.dentro)[0] || null;
+        }, p);
+      }
       if (!enlace) throw new Error(`no aparece la tarjeta del pedido ${p}`);
       await page.mouse.click(enlace.x, enlace.y);
       let L = { cab: [], filas: [] };
       for (let k = 0; k < 20; k++) { await sleep(1000); L = await page.evaluate(FILAS); if (L.cab.includes('Código de artículo')) break; }
       if (!L.cab.includes('Código de artículo')) throw new Error(`el pedido ${p} no abrió la rejilla de líneas: ${L.cab.slice(0, 8).join(' | ')}`);
-      await sleep(1500); L = await page.evaluate(FILAS);
+      await sleep(1000); L = await page.evaluate(FILAS);
       if (SONDA) await page.screenshot({ path: path.join(__dirname, 'lineas-venta-sonda-2.png') });
       if (L.filas.length >= 18) log(`  AVISO: el pedido ${p} trae ${L.filas.length} líneas visibles; puede haber más sin leer`);
       // volver al Diario
       await page.getByRole('button', { name: 'Atrás' }).first().click({ timeout: 15000 });
       await page.locator('[role=columnheader]').filter({ hasText: /^\s*Factura\s*$/ }).first().waitFor({ timeout: 60000 });
-      await sleep(2500);
+      await sleep(1500);
       return L;
     };
     for (const [i, p] of lista.entries()) {
