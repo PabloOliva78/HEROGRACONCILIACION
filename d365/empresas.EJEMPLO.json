@@ -1,0 +1,4 @@
+[
+  { "sigla": "EJ1", "cmp": "EJ1", "cif": "A00000000", "nombre": "EMPRESA DE EJEMPLO 1", "tipo": "GE" },
+  { "sigla": "EJ2", "cmp": "EJ2", "cif": "B00000000", "nombre": "EMPRESA DE EJEMPLO 2", "tipo": "GE" }
+]

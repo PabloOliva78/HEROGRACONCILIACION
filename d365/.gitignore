@@ -1,0 +1,14 @@
+# Nada de esto se sube: sesiones de D365, datos de las empresas, registros y capturas
+perfil*/
+sii-prueba/
+node_modules/
+empresas.json
+registro.log
+*.log
+*.lock
+*.png
+*.parcial.json
+resultados.json
+cache-filas-*.json
+*.out
+*.err
