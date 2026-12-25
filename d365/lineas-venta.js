@@ -39,7 +39,7 @@ const FILAS = () => {
   const g = [...document.querySelectorAll('[role=grid]')].filter((x) => x.offsetParent).pop();
   if (!g) return { cab: [], filas: [] };
   const cab = [...g.querySelectorAll('[role=columnheader]')].map((c) => (c.innerText || '').trim()).filter((c, i, a) => !(c === '' && (i === 0 || i === a.length - 1)));
-  const filas = [...g.querySelectorAll('[role=row]')].map((r) => { const cs = [...r.querySelectorAll('[role=gridcell]')]; const b = cs[5] ? cs[5].getBoundingClientRect() : null; return { v: cs.map(v), x: b ? b.x + b.width / 2 : 0, y: b ? b.y + b.height / 2 : 0 }; }).filter((r) => r.v.length && r.v.some(Boolean));
+  const filas = [...g.querySelectorAll('[role=row]')].map((r) => { const cs = [...r.querySelectorAll('[role=gridcell]')]; const b = cs[5] ? cs[5].getBoundingClientRect() : null; return { v: cs.map(v), x: b ? b.x + b.width / 2 : 0, y: b ? b.y + b.height / 2 : 0, xf: cs[7] ? cs[7].getBoundingClientRect().x + 12 : 0, yf: cs[7] ? cs[7].getBoundingClientRect().y + cs[7].getBoundingClientRect().height / 2 : 0 }; }).filter((r) => r.v.length && r.v.some(Boolean));
   return { cab, filas };
 };
 const num = (s) => { const t = String(s ?? '').trim(); if (!/^-?[\d.]+(,\d+)?$/.test(t)) return t; return Number(t.replace(/\./g, '').replace(',', '.')); };
@@ -124,12 +124,14 @@ async function leerCabeceras(page) {
       let f1 = [];
       for (let k = 0; k < 16 && f1.length !== 1; k++) { await sleep(700); f1 = (await page.evaluate(FILAS)).filas.filter((f) => f.v[1] === c[1]); }
       if (f1.length !== 1) throw new Error(`no se pudo seleccionar la factura ${c[6]} (asiento ${c[1]}): ${f1.length} filas`);
-      await page.mouse.click(f1[0].x, f1[0].y);
+      // si la celda del pedido ya estaba seleccionada, volver a pulsarla no abre la tarjeta: antes se pulsa la celda de la fecha (texto sin vínculo) para sacarle el foco
+      const pulsaPedido = async () => { if (f1[0].xf) { await page.mouse.click(f1[0].xf, f1[0].yf); await sleep(400); } await page.mouse.click(f1[0].x, f1[0].y); };
+      await pulsaPedido();
       // la tarjeta emergente trae el número de pedido como vínculo: se busca fuera de la rejilla; si la primera pulsación solo selecciona la fila, se pulsa otra vez (hasta 9 s en total)
       let enlace = null;
-      for (let k = 0; k < 18 && !enlace; k++) {
+      for (let k = 0; k < 28 && !enlace; k++) {
         await sleep(500);
-        if (k === 6) await page.mouse.click(f1[0].x, f1[0].y);
+        if (k === 6 || k === 12 || k === 20) await pulsaPedido();
         enlace = await page.evaluate((ped) => {
           const g = [...document.querySelectorAll('[role=grid]')].filter((x) => x.offsetParent).pop(); const gr = g ? g.getBoundingClientRect() : null;
           const cand = [...document.querySelectorAll('a,span,div,input')].filter((e) => e.offsetParent && e.children.length === 0 && ((e.value ?? e.innerText) || '').trim() === ped).map((e) => { const r = e.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2, dentro: !!(gr && r.y > gr.y && r.y < gr.bottom && r.x > gr.x && r.x < gr.right && e.closest('[role=grid]')) }; });
@@ -157,17 +159,22 @@ async function leerCabeceras(page) {
         for (let intento = 1; !L; intento++) {
           try { L = await leerPedido(p); }
           catch (e) {
-            if (intento >= 3) { guardarCP(); throw e; }
-            log(`  reintento ${intento} del pedido ${p}: ${e.message.split('\n')[0]}`);
+            // un pedido cuya tarjeta no carga (ficha vacía en D365) se omite y se anota, para no parar todo el mes por una sola ficha
+            const omitir = intento >= 3 && /no aparece la tarjeta/.test(e.message);
+            if (intento >= 3 && !omitir) { guardarCP(); throw e; }
+            if (omitir) { log(`  OMITIDO el pedido ${p} (factura ${pedidos.get(p)[0][6]}): ${e.message.split('\n')[0]}`); L = { cab: [], filas: [], omit: true }; }
+            else log(`  reintento ${intento} del pedido ${p}: ${e.message.split('\n')[0]}`);
             try { await page.keyboard.press('Escape'); } catch { /* nada que cerrar */ }
             await sleep(3000);
             if (!(await page.locator('[role=columnheader]').filter({ hasText: /^\s*Factura\s*$/ }).count())) { await page.goto(URL_DIARIO, { waitUntil: 'commit', timeout: 90000 }); await page.locator('[role=grid]').first().waitFor({ timeout: 120000 }).catch(() => {}); await sleep(6000); }
           }
         }
-        if (!cabL) cabL = L.cab;
-        else if (L.cab.join('|') !== cabL.join('|')) throw new Error('las columnas de las líneas cambiaron entre pedidos: ' + L.cab.join(' | '));
-        if (!L.filas.length) log(`  sin líneas: pedido ${p}`);
-        it = { p, f: L.filas.map((l) => (l.v[0] === '' ? l.v.slice(1) : l.v).slice(0, cabL.length)) };
+        if (!L.omit) {
+          if (!cabL) cabL = L.cab;
+          else if (L.cab.join('|') !== cabL.join('|')) throw new Error('las columnas de las líneas cambiaron entre pedidos: ' + L.cab.join(' | '));
+          if (!L.filas.length) log(`  sin líneas: pedido ${p}`);
+        }
+        it = { p, f: L.omit ? [] : L.filas.map((l) => (l.v[0] === '' ? l.v.slice(1) : l.v).slice(0, cabL.length)), ...(L.omit ? { omit: true } : {}) };
         hechos.set(p, it);
         if (hechos.size % 10 === 0) guardarCP();
       }
@@ -183,6 +190,8 @@ async function leerCabeceras(page) {
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['Factura', 'Asiento', 'Cuenta de cliente', 'NIF', 'Nombre', 'Pedido de ventas', 'Fecha', 'Grupo', 'Grupo de impuestos', 'Importe subtotal', 'Impuestos', 'Importe de la factura', 'Divisa', 'País/región'], ...facts]), 'Facturas');
       XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['Pedido de ventas', ...cabL], ...lineas]), 'Lineas');
+      const omitidos = lista.filter((p) => hechos.get(p).omit);
+      if (omitidos.length) { XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['Pedido de ventas', 'Factura', 'Motivo'], ...omitidos.map((p) => [p, pedidos.get(p)[0][6], 'la tarjeta del pedido no carga en D365'])]), 'Omitidos'); log(`  AVISO: ${omitidos.length} pedido(s) omitido(s) por tarjeta vacía: ${omitidos.join(', ')}`); }
       fs.mkdirSync(OUT, { recursive: true });
       const dest = path.join(OUT, `D365_${emp.sigla}_LineasVenta_${mes}${MAX ? '_PRUEBA' : ''}.xlsx`); XLSX.writeFile(wb, dest);
       log(`  guardado ${path.basename(dest)} · ${facts.length} factura(s) · ${lista.length} pedido(s) · ${lineas.length} línea(s)`);
