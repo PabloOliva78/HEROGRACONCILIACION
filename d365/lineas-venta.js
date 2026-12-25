@@ -118,16 +118,18 @@ async function leerCabeceras(page) {
     // Abre el pedido de una de sus facturas (filtro rápido por la factura → clic en «Pedido de ventas» → vínculo de la tarjeta) y lee sus líneas; después vuelve al Diario
     const leerPedido = async (p) => {
       const c = pedidos.get(p)[0];
-      await page.mouse.click(140, 142); await page.keyboard.press('Control+A'); await page.keyboard.type(c[6], { delay: 20 }); await page.keyboard.press('Enter');
+      // filtro rápido: se busca por su nombre (la caja cambia de sitio según esté desplegada la cinta de opciones, así que no se usan coordenadas)
+      const caja = page.locator('input[name="QuickFilter_Input"]').filter({ visible: true }).first();
+      await caja.click({ timeout: 15000 }); await page.keyboard.press('Control+A'); await page.keyboard.type(c[6], { delay: 20 }); await page.keyboard.press('Enter');
       let f1 = [];
       for (let k = 0; k < 16 && f1.length !== 1; k++) { await sleep(700); f1 = (await page.evaluate(FILAS)).filas.filter((f) => f.v[1] === c[1]); }
       if (f1.length !== 1) throw new Error(`no se pudo seleccionar la factura ${c[6]} (asiento ${c[1]}): ${f1.length} filas`);
-      await page.mouse.click(900, 105); await sleep(500); // cierra la lista de sugerencias del filtro rápido, que tapa parte de la pantalla
       await page.mouse.click(f1[0].x, f1[0].y);
-      // la tarjeta emergente trae el número de pedido como vínculo: se busca fuera de la rejilla, esperando a que aparezca (hasta 8 s)
+      // la tarjeta emergente trae el número de pedido como vínculo: se busca fuera de la rejilla; si la primera pulsación solo selecciona la fila, se pulsa otra vez (hasta 9 s en total)
       let enlace = null;
-      for (let k = 0; k < 16 && !enlace; k++) {
+      for (let k = 0; k < 18 && !enlace; k++) {
         await sleep(500);
+        if (k === 6) await page.mouse.click(f1[0].x, f1[0].y);
         enlace = await page.evaluate((ped) => {
           const g = [...document.querySelectorAll('[role=grid]')].filter((x) => x.offsetParent).pop(); const gr = g ? g.getBoundingClientRect() : null;
           const cand = [...document.querySelectorAll('a,span,div,input')].filter((e) => e.offsetParent && e.children.length === 0 && ((e.value ?? e.innerText) || '').trim() === ped).map((e) => { const r = e.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2, dentro: !!(gr && r.y > gr.y && r.y < gr.bottom && r.x > gr.x && r.x < gr.right && e.closest('[role=grid]')) }; });
