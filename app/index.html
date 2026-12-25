@@ -234,7 +234,7 @@ table.mov td:first-child input{min-width:92px}table.mov td:nth-child(2) input{mi
 <body>
 <div class="glow"></div>
 <div id="toast" style="display:none;position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:50;background:#d63b3b;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px"></div>
-<header><div class="logo">GESTION CONTABLE <small id="appver" style="font-weight:600;font-size:11px;opacity:.7;margin-left:8px;letter-spacing:0" title="Versión de la app">v1.0.237</small></div><div class="mid" id="mid"></div><div class="lang" id="empsel"></div></header>
+<header><div class="logo">GESTION CONTABLE <small id="appver" style="font-weight:600;font-size:11px;opacity:.7;margin-left:8px;letter-spacing:0" title="Versión de la app">v1.0.238</small></div><div class="mid" id="mid"></div><div class="lang" id="empsel"></div></header>
 <button class="back" id="back" title="Volver" aria-label="Volver">←</button>
 <div class="stage" id="stage"><div class="wall" id="wall"></div></div>
 
@@ -1873,7 +1873,7 @@ const DLS=c=>/\.S$/.test(String(c||''));
 const dlNf=(v,d=2)=>Number(v||0).toLocaleString('es-ES',{minimumFractionDigits:d,maximumFractionDigits:d});
 const dlIso=v=>{if(v===null||v===undefined||v==='')return '';if(typeof v==='number'){if(v<30000)return '';return new Date(Math.round((v-25569)*864e5)).toISOString().slice(0,10)}
  const s=String(v),m=s.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})/);if(m)return m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0');const n=s.match(/^(\d{4})-(\d{2})-(\d{2})/);return n?n[0]:''};
-const dlMk=l=>String(l.ff||l.fd||'').slice(0,7),DLZ=a=>/^ZZZ/i.test(String(a||'').trim()),DLN={f:''};
+const dlMk=l=>String(l.ff||l.fd||'').slice(0,7),DLZ=a=>/^(ZZ|6)/i.test(String(a||'').trim()),DLN={f:''};
 function leeDl(fl){
  const nz=s=>String(s??'').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
  let h=-1;for(let i=0;i<Math.min(fl.length,15);i++){const r=(fl[i]||[]).map(nz);if(r.includes('factura')&&r.includes('referencia')&&r.some(x=>x.startsWith('codigo de art'))){h=i;break}}
@@ -1899,7 +1899,7 @@ async function cargaDl(f){if(/_LineasCompra_/i.test(f.name))return cargaLc(f);if
   MOD.msg=['Cargadas de '+f.name+': '+nV+' líneas de venta y '+nC+' de compra'+(R.otras?' ('+R.otras+' de otras referencias, ignoradas)':'')+'. Sustituyen a las que había de esos mismos meses (por fecha financiera): '+lista+'.',0];
   MOD.per='';
  }catch(x){MOD.msg=['No se pudo leer el fichero: '+x.message,1]}finally{progFin()}pintaDl()}
-// Líneas de las facturas de proveedor (D365_<SIGLA>_LineasCompra_AAAA-MM.xlsx): una fila por línea de factura. Una línea de la categoría F9… (servicios) o de artículo ZZZ cuenta como servicio (se guarda con el artículo ZZZ·…, como las líneas de servicio a mano); el resto, como bienes.
+// Líneas de las facturas de proveedor (D365_<SIGLA>_LineasCompra_AAAA-MM.xlsx): una fila por línea de factura. Un artículo que empieza por ZZ o por 6 es un servicio; el resto son bienes.
 async function cargaLc(f){progIni(3);await progPaso(0);
  try{const fl=await filasExcel(f);await progPaso();
   const nz=s=>String(s??'').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,''),H=(fl[0]||[]).map(nz),ix=n=>H.findIndex(x=>x===n);
@@ -1907,8 +1907,8 @@ async function cargaLc(f){progIni(3);await progPaso(0);
   if(c.f<0||c.p<0||c.a<0||c.q<0||c.im<0){MOD.msg=['No reconozco '+f.name+': faltan las columnas Factura, Pedido de compra, Artículo, Cantidad e Importe (tarea «Líneas de facturas de proveedor» de D365).',1];return pintaDl()}
   const e=empActiva();if(!e)return;await progPaso();
   const out=[];for(let i=1;i<fl.length;i++){const r=fl[i];if(!r)continue;const fa=String(r[c.f]??'').trim();if(!fa)continue;
-   const art=String(r[c.a]??'').trim(),cat=c.cat>=0?String(r[c.cat]??'').trim():'',sv=/^F9\d{3}\b/i.test(cat)||DLZ(art);
-   out.push({t:'C',src:'F',f:fa,p:String(r[c.p]??'').trim(),a:sv&&!DLZ(art)?'ZZZ·'+art:art,fd:'',ff:dlIso(r[c.fe]),q:Math.round((+r[c.q]||0)*1000)/1000+0,u:'',c:rr(+r[c.im]||0)+0,al:c.al>=0?String(r[c.al]??'').trim():'',cat,nif:c.nif>=0?String(r[c.nif]??'').trim():''})}
+   const art=String(r[c.a]??'').trim(),cat=c.cat>=0?String(r[c.cat]??'').trim():'';
+   out.push({t:'C',src:'F',f:fa,p:String(r[c.p]??'').trim(),a:art,fd:'',ff:dlIso(r[c.fe]),q:Math.round((+r[c.q]||0)*1000)/1000+0,u:'',c:rr(+r[c.im]||0)+0,al:c.al>=0?String(r[c.al]??'').trim():'',cat,nif:c.nif>=0?String(r[c.nif]??'').trim():''})}
   if(!out.length){MOD.msg=['El fichero '+f.name+' no trae ninguna línea.',1];return pintaDl()}
   const ms=new Set(out.map(dlMk));
   LIBS.DL=(LIBS.DL||[]).filter(l=>l.man||!(l.src==='F'&&l.t==='C'&&ms.has(dlMk(l)))).concat(out);save();
@@ -1916,7 +1916,7 @@ async function cargaLc(f){progIni(3);await progPaso(0);
   MOD.msg=['Cargadas de '+f.name+': '+out.length+' líneas de '+nf+' facturas de proveedor ('+ns+' de servicio). Sustituyen a las que había de ese mes. Las líneas de inventario de esas mismas facturas dejan de contar.',0];
   MOD.per='';
  }catch(x){MOD.msg=['No se pudo leer el fichero: '+x.message,1]}finally{progFin()}pintaDl()}
-// Líneas de los pedidos de venta de las facturas de cliente (D365_<SIGLA>_LineasVenta_AAAA-MM.xlsx, tarea «Líneas de pedidos de venta»): hoja «Facturas» (cada factura con su pedido) y hoja «Lineas» (las líneas de cada pedido). Un pedido con una sola factura pasa sus líneas a esa factura; los pedidos con varias facturas (anticipo y entrega, por ejemplo) no se reparten solos: se cuentan y esas facturas siguen con las líneas de inventario. Una línea de la categoría F9… (servicios) o de artículo ZZZ cuenta como servicio.
+// Líneas de los pedidos de venta de las facturas de cliente (D365_<SIGLA>_LineasVenta_AAAA-MM.xlsx, tarea «Líneas de pedidos de venta»): hoja «Facturas» (cada factura con su pedido) y hoja «Lineas» (las líneas de cada pedido). Un pedido con una sola factura pasa sus líneas a esa factura; los pedidos con varias facturas (anticipo y entrega, por ejemplo) no se reparten solos: se cuentan y esas facturas siguen con las líneas de inventario. Un artículo que empieza por ZZ o por 6 cuenta como servicio; el resto, como bienes.
 async function cargaLv(f){progIni(3);await progPaso(0);
  try{const wb=XLSX.read(await f.arrayBuffer());await progPaso();
   const nz=s=>String(s??'').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,''),hoja=n=>{const k=wb.SheetNames.find(x=>nz(x)===n);return k?XLSX.utils.sheet_to_json(wb.Sheets[k],{header:1,defval:null,raw:true}):null};
@@ -1930,8 +1930,8 @@ async function cargaLv(f){progIni(3);await progPaso(0);
   const lp=new Map();for(let i=1;i<Lh.length;i++){const r=Lh[i];if(!r)continue;const pe=String(r[cl.p]??'').trim();if(!pe)continue;(lp.get(pe)||lp.set(pe,[]).get(pe)).push(r)}
   const out=[];let varias=0,sinFactura=0,nPed=0;
   for(const [pe,ls] of lp){const fs=fp.get(pe);if(!fs){sinFactura++;continue}if(fs.size>1){varias++;continue}nPed++;const [fa,ff]=[...fs][0];
-   for(const r of ls){const art=String(r[cl.a]??'').trim(),cat=cl.cat>=0?String(r[cl.cat]??'').trim():'',sv=/^F9\d{3}\b/i.test(cat)||DLZ(art);if(!art)continue;
-    out.push({t:'V',src:'F',f:fa,p:pe,a:sv&&!DLZ(art)?'ZZZ·'+art:art,fd:'',ff,q:Math.round((+r[cl.q]||0)*1000)/1000+0,u:'',c:rr(+r[cl.im]||0)+0,al:cl.al>=0?String(r[cl.al]??'').trim():'',cat})}}
+   for(const r of ls){const art=String(r[cl.a]??'').trim(),cat=cl.cat>=0?String(r[cl.cat]??'').trim():'';if(!art)continue;
+    out.push({t:'V',src:'F',f:fa,p:pe,a:art,fd:'',ff,q:Math.round((+r[cl.q]||0)*1000)/1000+0,u:'',c:rr(+r[cl.im]||0)+0,al:cl.al>=0?String(r[cl.al]??'').trim():'',cat})}}
   if(!out.length){MOD.msg=['De '+f.name+' no entra ninguna línea: '+varias+' pedidos tienen varias facturas (no se reparten solos) y '+sinFactura+' pedidos no tienen factura en la hoja Facturas.',varias||sinFactura?0:1];return pintaDl()}
   const ms=new Set(out.map(dlMk));
   LIBS.DL=(LIBS.DL||[]).filter(l=>l.man||!(l.src==='F'&&l.t==='V'&&ms.has(dlMk(l)))).concat(out);save();
@@ -2669,7 +2669,7 @@ document.addEventListener('click',ev=>{const t=ev.target;if(!t||!t.closest)retur
  const di=t.closest('[data-dldeli]');if(di){ev.preventDefault();const l=(LIBS.DL||[])[+di.dataset.dldeli];if(!l||!confirm('¿Quitar esta línea de stock ('+l.a+', '+l.p+')? Si vuelves a cargar el fichero de D365 volverá a aparecer.'))return;LIBS.DL.splice(+di.dataset.dldeli,1);save();return pintaDet()}
   const d=t.closest('[data-dldelm]');if(d){ev.preventDefault();const id=+d.dataset.dldelm;LIBS.DL=(LIBS.DL||[]).filter(l=>l.id!==id);save();return pintaDet()}
  if(t.closest('[data-dlsave]')){const a=String(document.getElementById('dlnart').value||'').trim().toUpperCase(),v=parseES(String(document.getElementById('dlnimp').value||'').replace('−','-'));
-  if(!DLZ(a)||!isFinite(v)||!v){alert('El artículo debe empezar por ZZZ y el importe no puede ser cero.');return}
+  if(!DLZ(a)||!isFinite(v)||!v){alert('El artículo de un servicio debe empezar por ZZ o por 6 y el importe no puede ser cero.');return}
   const f=DLN.f,tp=SEN==='E'?'V':'C',b=(dlIdx(tp).get(f)||[]).find(x=>!x.man)||{};
   LIBS.DL.push({t:tp,f,p:b.p||'',a,fd:b.fd||'',ff:b.ff||b.fd||'',q:0,u:'',c:rr(v),al:'',man:1,id:Date.now()});DLN.f='';save();pintaDet()}});
 document.addEventListener('click',ev=>{const t=ev.target;if(!t||!t.closest||MOD.id!=='C349')return;const b=t.closest('[data-rev]'),u=t.closest('[data-revx]');if(!b&&!u)return;const e=empActiva();e.rev349=e.rev349||{};const R=e.rev349[CONC.ej]=e.rev349[CONC.ej]||{};if(b){const tr=b.closest('tr'),inp=tr&&tr.querySelector('[data-revnota]');R[b.dataset.rev]={n:(inp&&inp.value||'').trim(),d:new Date().toISOString().slice(0,10)}}else delete R[u.dataset.revx];save();pintaConc()});
