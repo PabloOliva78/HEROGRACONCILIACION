@@ -234,7 +234,7 @@ table.mov td:first-child input{min-width:92px}table.mov td:nth-child(2) input{mi
 <body>
 <div class="glow"></div>
 <div id="toast" style="display:none;position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:50;background:#d63b3b;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px"></div>
-<header><div class="logo">GESTION CONTABLE <small id="appver" style="font-weight:600;font-size:11px;opacity:.7;margin-left:8px;letter-spacing:0" title="Versión de la app">v1.0.239</small></div><div class="mid" id="mid"></div><div class="lang" id="empsel"></div></header>
+<header><div class="logo">GESTION CONTABLE <small id="appver" style="font-weight:600;font-size:11px;opacity:.7;margin-left:8px;letter-spacing:0" title="Versión de la app">v1.0.240</small></div><div class="mid" id="mid"></div><div class="lang" id="empsel"></div></header>
 <button class="back" id="back" title="Volver" aria-label="Volver">←</button>
 <div class="stage" id="stage"><div class="wall" id="wall"></div></div>
 
@@ -1923,20 +1923,38 @@ async function cargaLv(f){progIni(3);await progPaso(0);
   const F=hoja('facturas'),Lh=hoja('lineas');
   if(!F||!Lh){MOD.msg=['No reconozco '+f.name+': faltan las hojas Facturas y Lineas (tarea «Líneas de pedidos de venta» de D365).',1];return pintaDl()}
   const ixf=n=>(F[0]||[]).map(nz).findIndex(x=>x===n),ixl=n=>(Lh[0]||[]).map(nz).findIndex(x=>x===n);
-  const cf={f:ixf('factura'),p:ixf('pedido de ventas'),fe:ixf('fecha')},cl={p:ixl('pedido de ventas'),a:ixl('codigo de articulo'),cat:ixl('categoria de ventas'),q:ixl('cantidad'),im:ixl('importe neto'),al:ixl('almacen')};
+  const cf={f:ixf('factura'),p:ixf('pedido de ventas'),fe:ixf('fecha'),s:ixf('importe subtotal')},cl={p:ixl('pedido de ventas'),a:ixl('codigo de articulo'),cat:ixl('categoria de ventas'),q:ixl('cantidad'),im:ixl('importe neto'),al:ixl('almacen')};
   if(cf.f<0||cf.p<0||cf.fe<0||cl.p<0||cl.a<0||cl.q<0||cl.im<0){MOD.msg=['No reconozco las columnas de '+f.name+': hacen falta Factura, Pedido de ventas, Fecha, Código de artículo, Cantidad e Importe neto.',1];return pintaDl()}
   const e=empActiva();if(!e)return;await progPaso();
-  const fp=new Map();for(let i=1;i<F.length;i++){const r=F[i];if(!r)continue;const fa=String(r[cf.f]??'').trim(),pe=String(r[cf.p]??'').trim();if(!fa||!pe)continue;const a=fp.get(pe)||fp.set(pe,new Map()).get(pe);a.set(fa,dlIso(r[cf.fe]))}
+  const fp=new Map(),libres=[];for(let i=1;i<F.length;i++){const r=F[i];if(!r)continue;const fa=String(r[cf.f]??'').trim(),pe=String(r[cf.p]??'').trim();if(!fa)continue;if(!pe){libres.push({fa,ff:dlIso(r[cf.fe]),s:cf.s>=0?rr(+r[cf.s]||0):0});continue}const a=fp.get(pe)||fp.set(pe,new Map()).get(pe);a.set(fa,{ff:dlIso(r[cf.fe]),s:cf.s>=0?rr(+r[cf.s]||0):0})}
   const lp=new Map();for(let i=1;i<Lh.length;i++){const r=Lh[i];if(!r)continue;const pe=String(r[cl.p]??'').trim();if(!pe)continue;(lp.get(pe)||lp.set(pe,[]).get(pe)).push(r)}
-  const out=[];let varias=0,sinFactura=0,nPed=0;
-  for(const [pe,ls] of lp){const fs=fp.get(pe);if(!fs){sinFactura++;continue}if(fs.size>1){varias++;continue}nPed++;const [fa,ff]=[...fs][0];
-   for(const r of ls){const art=String(r[cl.a]??'').trim(),cat=cl.cat>=0?String(r[cl.cat]??'').trim():'';if(!art)continue;
-    out.push({t:'V',src:'F',f:fa,p:pe,a:art,fd:'',ff,q:Math.round((+r[cl.q]||0)*1000)/1000+0,u:'',c:rr(+r[cl.im]||0)+0,al:cl.al>=0?String(r[cl.al]??'').trim():'',cat})}}
-  if(!out.length){MOD.msg=['De '+f.name+' no entra ninguna línea: '+varias+' pedidos tienen varias facturas (no se reparten solos) y '+sinFactura+' pedidos no tienen factura en la hoja Facturas.',varias||sinFactura?0:1];return pintaDl()}
+  const lib=new Map();for(const l of (LIBS.E||[])){const a=lib.get(l.factura)||lib.set(l.factura,{g:0,s:0,sv:false}).get(l.factura);if(DLS(l.codigo)){a.s+=+l.base||0;a.sv=true}else a.g+=+l.base||0}
+  const out=[];let varias=0,sinFactura=0,nPed=0,repart=0;
+  // reparto de un pedido entre sus facturas: a cada factura le tocan las líneas cuyo importe suma su subtotal (y, si el libro separa bienes y servicios por código .S, cuyos bienes y servicios suman lo que dice el libro)
+  const subs=(ls,T,tol,cond)=>{let n=0,res=null;const idx=[];const go=(i,s)=>{if(res||n++>300000)return;if(i===ls.length){if(idx.length&&Math.abs(s-T)<=tol&&cond(idx))res=[...idx];return}idx.push(i);go(i+1,s+ls[i].v);idx.pop();go(i+1,s)};go(0,0);return res};
+  for(const [pe,ls] of lp){const fs=fp.get(pe);if(!fs){sinFactura++;continue}
+   const L=ls.map(r=>({r,art:String(r[cl.a]??'').trim(),v:rr(+r[cl.im]||0)})).filter(x=>x.art);
+   const fl=[...fs].map(([fa,o])=>({fa,ff:o.ff,s:o.s})).sort((a,b)=>a.ff<b.ff?-1:a.ff>b.ff?1:a.fa<b.fa?-1:1);
+   const tot=rr(L.reduce((a,x)=>a+x.v,0)),asg=[];let rest=L.filter(x=>x.v),ok=true;
+   if(fl.length===1&&Math.abs(tot-fl[0].s)<=Math.max(0.02,0.005*L.length))asg.push([fl[0],L]);
+   else if(rest.length<=22){for(const inv of fl){const lb=lib.get(inv.fa),tol=Math.max(0.02,0.005*rest.length);
+     const cond=lb&&lb.sv?ix=>{let g=0,s=0;for(const i of ix){if(DLZ(rest[i].art))s+=rest[i].v;else g+=rest[i].v}return Math.abs(g-lb.g)<=tol&&Math.abs(s-lb.s)<=tol}:()=>true;
+     let sel=subs(rest,inv.s,tol,cond);if(!sel&&lb&&lb.sv)sel=subs(rest,inv.s,tol,()=>true);
+     if(!sel){ok=false;break}
+     asg.push([inv,sel.map(i=>rest[i])]);const st=new Set(sel);rest=rest.filter((_,i)=>!st.has(i))}}
+   else ok=false;
+   if(!ok||!asg.length){varias++;continue}
+   if(fl.length>1||asg[0][1]!==L)repart++;
+   nPed++;
+   for(const [inv,xs] of asg)for(const x of xs){const r=x.r,cat=cl.cat>=0?String(r[cl.cat]??'').trim():'';
+    out.push({t:'V',src:'F',f:inv.fa,p:pe,a:x.art,fd:'',ff:inv.ff,q:Math.round((+r[cl.q]||0)*1000)/1000+0,u:'',c:x.v+0,al:cl.al>=0?String(r[cl.al]??'').trim():'',cat})}}
+  // facturas libres de cliente (sin pedido de ventas): todas son servicios; se anota una línea de servicio con el importe de la factura
+  for(const x of libres)out.push({t:'V',src:'F',f:x.fa,p:'',a:'ZZZ·LIBRE',fd:'',ff:x.ff,q:0,u:'',c:x.s+0,al:'',cat:'Factura libre (servicio)'});
+  if(!out.length){MOD.msg=['De '+f.name+' no entra ninguna línea: '+varias+' pedidos no se han podido repartir entre sus facturas y '+sinFactura+' pedidos no tienen factura en la hoja Facturas.',varias||sinFactura?0:1];return pintaDl()}
   const ms=new Set(out.map(dlMk));
   LIBS.DL=(LIBS.DL||[]).filter(l=>l.man||!(l.src==='F'&&l.t==='V'&&ms.has(dlMk(l)))).concat(out);save();
   const nf=new Set(out.map(l=>l.f)).size,ns=out.filter(l=>DLZ(l.a)).length;
-  MOD.msg=['Cargadas de '+f.name+': '+out.length+' líneas de '+nf+' facturas de cliente ('+ns+' de servicio), de '+nPed+' pedidos. Sustituyen a las que había de ese mes y las líneas de inventario de esas facturas dejan de contar.'+(varias?' Pedidos con varias facturas sin repartir: '+varias+' (esas facturas siguen con las líneas de inventario).':'')+(sinFactura?' Pedidos sin factura en el fichero: '+sinFactura+'.':''),0];
+  MOD.msg=['Cargadas de '+f.name+': '+out.length+' líneas de '+nf+' facturas de cliente ('+ns+' de servicio), de '+nPed+' pedidos. Sustituyen a las que había de ese mes y las líneas de inventario de esas facturas dejan de contar.'+(repart?' Pedidos repartidos entre varias facturas: '+repart+'.':'')+(libres.length?' Facturas libres (sin pedido, servicios): '+libres.length+'.':'')+(varias?' Pedidos que no cuadran con sus facturas y no se han cargado: '+varias+' (esas facturas siguen con las líneas de inventario).':'')+(sinFactura?' Pedidos sin factura en el fichero: '+sinFactura+'.':''),0];
   MOD.per='';
  }catch(x){MOD.msg=['No se pudo leer el fichero: '+x.message,1]}finally{progFin()}pintaDl()}
 LOTES.dl=f=>cargaVarios(f,cargaDl,()=>MOD.msg,()=>{MOD.msg=['',0]});
