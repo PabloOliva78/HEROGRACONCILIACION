@@ -234,7 +234,7 @@ table.mov td:first-child input{min-width:92px}table.mov td:nth-child(2) input{mi
 <body>
 <div class="glow"></div>
 <div id="toast" style="display:none;position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:50;background:#d63b3b;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px"></div>
-<header><div class="logo">GESTION CONTABLE <small id="appver" style="font-weight:600;font-size:11px;opacity:.7;margin-left:8px;letter-spacing:0" title="Versión de la app">v1.0.247</small></div><div class="mid" id="mid"></div><div class="lang" id="empsel"></div></header>
+<header><div class="logo">GESTION CONTABLE <small id="appver" style="font-weight:600;font-size:11px;opacity:.7;margin-left:8px;letter-spacing:0" title="Versión de la app">v1.0.248</small></div><div class="mid" id="mid"></div><div class="lang" id="empsel"></div></header>
 <button class="back" id="back" title="Volver" aria-label="Volver">←</button>
 <div class="stage" id="stage"><div class="wall" id="wall"></div></div>
 
@@ -3101,7 +3101,8 @@ function tarDef(){const h=new Date(),ma=`${h.getFullYear()}-${tarP2(h.getMonth()
  {id:'intrastat',n:'Intrastat',d:'Intrastat del mes, solo HER, ESP e HIS.',c:['mes'],mes:mp,solo:e=>CIF_INTRA.has(String(e.nif||'').toUpperCase())},
   {id:'inventario',n:'Transacciones de inventario',d:'Líneas de pedido de venta y de compra de D365 (fecha financiera del mes), en Excel: se cargan en Contabilidad › Desglose línea Facturas Cliente y Proveedor.',c:['mes'],mes:mp},
   {id:'lineascompra',n:'Líneas de facturas de proveedor',d:'Líneas de cada factura de proveedor del mes (fecha de contabilización) del Diario de facturas de D365: pedido, artículo, categoría de compras, cantidad e importe. Abre las facturas una a una (unos 5 s cada una), solo consulta. Se cargan con «Recoger de D365» en Contabilidad › Desglose línea Facturas Proveedor.',c:['mes'],mes:mp},
-  {id:'lineasventa',n:'Líneas de pedidos de venta',d:'Líneas de los pedidos de venta de las facturas de cliente del mes (fecha de contabilización): el Diario de facturas de venta no trae líneas, así que abre cada pedido distinto y copia artículo, categoría de ventas, cantidad e importe neto. Solo consulta; tarda más que la de proveedores. Se cargan con «Recoger de D365» en Contabilidad › Desglose línea Facturas Cliente.',c:['mes'],mes:mp}]}
+  {id:'lineasventa',n:'Líneas de pedidos de venta',d:'Líneas de los pedidos de venta de las facturas de cliente del mes (fecha de contabilización): el Diario de facturas de venta no trae líneas, así que abre cada pedido distinto y copia artículo, categoría de ventas, cantidad e importe neto. Solo consulta; tarda más que la de proveedores. Se cargan con «Recoger de D365» en Contabilidad › Desglose línea Facturas Cliente.',c:['mes'],mes:mp},
+  {id:'lineasalbaran',n:'Líneas de albaranes de venta',d:'Líneas de los albaranes de venta del mes (fecha de envío): abre cada albarán del Diario del albarán, pestaña Líneas, y copia pedido, artículo, categoría de ventas, almacén y cantidades entregadas. Es lo que sale físicamente: sirve para cuadrar bienes con el Intrastat y el 349. Solo consulta; tarda como la de pedidos de venta. De momento deja el fichero en la carpeta de D365; la app todavía no lo recoge.',c:['mes'],mes:mp}]}
 const tarV=(t,c)=>TAR.vals[t.id+'|'+c]??t[c];
 const tarEmp=()=>EMP.find(x=>x.id===TAR.emp)||empActiva()||EMP[0];
 async function tarPide(ruta){const c=new AbortController(),t=setTimeout(()=>c.abort(),15000);

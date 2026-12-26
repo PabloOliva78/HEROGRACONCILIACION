@@ -99,6 +99,7 @@ const servidor = http.createServer((req, res) => {
     else if (tarea === 'inventario') { if (!M.test(mes)) return j(400, { error: 'Falta el mes (AAAA-MM).' }); script = 'inventario.js'; args = [`--empresa=${emp.sigla}`, `--mes=${mes}`]; carpeta = OUT_DIR; patron = `D365_${emp.sigla}_Inventario_`; }
     else if (tarea === 'lineascompra') { if (!M.test(mes)) return j(400, { error: 'Falta el mes (AAAA-MM).' }); script = 'lineas-compra.js'; args = [`--empresa=${emp.sigla}`, `--mes=${mes}`]; carpeta = OUT_DIR; patron = `D365_${emp.sigla}_LineasCompra_`; }
     else if (tarea === 'lineasventa') { if (!M.test(mes)) return j(400, { error: 'Falta el mes (AAAA-MM).' }); script = 'lineas-venta.js'; args = [`--empresa=${emp.sigla}`, `--mes=${mes}`]; carpeta = OUT_DIR; patron = `D365_${emp.sigla}_LineasVenta_`; }
+    else if (tarea === 'lineasalbaran') { if (!M.test(mes)) return j(400, { error: 'Falta el mes (AAAA-MM).' }); script = 'lineas-albaran.js'; args = [`--empresa=${emp.sigla}`, `--mes=${mes}`]; carpeta = OUT_DIR; patron = `D365_${emp.sigla}_LineasAlbaran_`; }
     else return j(400, { error: 'Tarea desconocida.' });
     const clave = [tarea, emp.sigla, mes, desde, hasta].join('|');
     const ya = TRABAJOS.find((x) => x.clave === clave && (x.estado === 'cola' || x.estado === 'en marcha'));
@@ -118,7 +119,7 @@ const servidor = http.createServer((req, res) => {
         log(`tarea ${tr.id} ${tr.estado} · ${tr.ficheros.length} archivo(s)`); fin();
       };
       // las tareas que abren los documentos de uno en uno (líneas de facturas y pedidos) son largas: 6 h; el resto, 100 min
-      const largo = tarea === 'lineasventa' || tarea === 'lineascompra', limite = largo ? 6 * 3600 * 1000 : 6000000;
+      const largo = tarea === 'lineasventa' || tarea === 'lineascompra' || tarea === 'lineasalbaran', limite = largo ? 6 * 3600 * 1000 : 6000000;
       const corte = setTimeout(() => { try { hijo.kill(); } catch { /* ya terminó */ } termina(1, `tiempo agotado (${largo ? '6 h' : '100 min'})`); }, limite);
       hijo.on('exit', (c) => termina(c ?? 1)); hijo.on('error', (e) => termina(1, e.message));
     }));
